@@ -66,8 +66,8 @@ On the owner's Windows PC the interpreter is `.venv-win/Scripts/python.exe` (pyt
 
 - Runs on the owner's Windows PC (`E:\telegram\bots\bot-tezmafia`), started by the supervisor (`scripts/windows/supervisor.py`),
   SQLite DB in `data/`, logs in `data/logs/`. Only that machine sets `TEZMAFIA_PRODUCTION=1`.
-- The DB currently holds **synthetic load-test data** (1M users/games). It is wiped before the public launch;
-  until then `NEWS_CHANNEL` stays off. Never post statistics from it anywhere public.
+- The 1M-row synthetic load-test data was wiped (checked 2026-11-28: the DB holds a few dozen rows, integrity ok).
+  `NEWS_CHANNEL` stays off until the public launch. Never post statistics from it anywhere public.
 
 ## Never
 
