@@ -1,15 +1,45 @@
+# === Secrets ===
 .env
-.venv/
-__pycache__/
-*.pyc
-*.sqlite3
+.env.*
+!.env.example
+*.session
+*.session-journal
+
+# === Databases (real user data) ===
 *.db
-data/
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# === Virtual environments ===
+venv/
+.venv/
+.venv-win/
+
+# === Python ===
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# === Caches and tool output ===
 .pytest_cache/
 .mypy_cache/
+.ruff_cache/
+.coverage
 dist/
 build/
-*.egg-info/
+*.log
+outputs/
+renders/
+uploads/
+
+# === OS ===
+.DS_Store
+
+# === TezMafia runtime ===
+data/
+.tgcloud/
+docs/qa/last-run.json
 assets/generated/
-.coverage
 channel/.state/

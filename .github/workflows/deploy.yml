@@ -1,0 +1,42 @@
+name: TezMafia Deploy
+
+# Optional SSH deploy to a Linux host (systemd user service). OFF by default: it runs only when started by hand or when
+# the repository variable TEZMAFIA_DEPLOY is "true". Production currently runs on the owner's Windows PC (see
+# scripts/windows/autodeploy.py), so leave the variable unset.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tezmafia/**"
+      - "pyproject.toml"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: systemd user service (SSH)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || vars.TEZMAFIA_DEPLOY == 'true'
+    # Optional: create `tezmafia-production` in GitHub Environments for approval gates.
+    # environment: tezmafia-production
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sync and restart on host
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.TEZMAFIA_SSH_HOST }}
+          username: ${{ secrets.TEZMAFIA_SSH_USER }}
+          key: ${{ secrets.TEZMAFIA_SSH_KEY }}
+          script_stop: true
+          script: |
+            set -euo pipefail
+            REPO="${{ secrets.TEZMAFIA_DEPLOY_PATH }}"
+            cd "$REPO"
+            git fetch origin main
+            git checkout main
+            git pull --ff-only origin main
+            .venv/bin/pip install -e ".[dev]" -q
+            systemctl --user restart tezmafia.service
+            systemctl --user is-active tezmafia.service

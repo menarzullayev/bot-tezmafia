@@ -11,5 +11,5 @@ $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoi
     -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) `
     -StartWhenAvailable -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName 'TezMafia Bot' -Action $action -Trigger $trigger -Settings $settings `
-    -Description 'TezMafia Telegram bot (D:\Linux\TelegramBots\tezmafia)' -Force | Out-Null
+    -Description 'TezMafia Telegram bot (E:\telegram\bots\bot-tezmafia)' -Force | Out-Null
 Write-Output "registered: TezMafia Bot -> $pythonw $supervisor"

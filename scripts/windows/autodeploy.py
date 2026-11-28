@@ -1,7 +1,8 @@
-"""Auto-deploy on the production PC: when origin/main moves and its CI is green, pull, restart, verify.
+"""Auto-deploy on the production PC: when origin/main moves and its local test gate is green, pull, restart, verify.
 
 Runs hidden as the "TezMafia AutoDeploy" scheduled task (pythonw). Cloud sessions merge PRs; this is the only
-thing that touches the live bot. Steps and outcomes go to data/logs/autodeploy.log; a failed deploy DMs the owner
+thing that touches the live bot. The gate does not depend on a CI service: it runs the same checks CI runs
+(ruff, pytest, the QA gate) on a throwaway checkout of the new commit. Steps and outcomes go to data/logs/autodeploy.log; a failed deploy DMs the owner
 once per commit. The supervisor restarts the bot after we stop it, so a deploy is: pull, stop, wait for /health to
 report the new commit.
 """
@@ -9,21 +10,26 @@ report the new commit.
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]  # .../tezmafia
-REPO = ROOT.parent
+ROOT = Path(__file__).resolve().parents[2]  # the repository root
+REPO = ROOT
 LOGS = ROOT / "data" / "logs"
 STATE = ROOT / "data" / "autodeploy.json"
 HEALTH = "http://127.0.0.1:8796/health"
 INTERVAL = 90
 HEALTH_TIMEOUT = 150
-CI_NAME = "pytest + QA gate"
+GATE_TIMEOUT = 1500  # seconds per check
+GATE_ENV = {"BOT_TOKEN": "0000000000:AAFakeTokenForCiOnlyNotReal", "DATABASE_URL": "sqlite+aiosqlite:///:memory:"}
+NON_BOT_PREFIXES = ("docs/", "design/", ".github/")  # changes that never need a restart, with any *.md
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -49,16 +55,53 @@ def decide(head: str, remote: str, touches_bot: bool, ci: str) -> str:
     return {"success": "deploy", "pending": "wait", "none": "wait"}.get(ci, "skip")
 
 
-def ci_state(sha: str) -> str:
-    """success | pending | failure | none for the TezMafia CI check of a commit (via the gh CLI)."""
-    raw = sh("gh", "api", f"repos/{{owner}}/{{repo}}/commits/{sha}/check-runs", "--jq",
-             f'[.check_runs[] | select(.name == "{CI_NAME}") | {{status, conclusion}}]')
-    runs = json.loads(raw or "[]")
-    if not runs:
-        return "none"
-    if any(r["status"] != "completed" for r in runs):
-        return "pending"
-    return "success" if all(r["conclusion"] == "success" for r in runs) else "failure"
+def touches_bot(changed: list[str]) -> bool:
+    """True when any changed file can alter the running bot (docs, design files, workflows and *.md cannot)."""
+    return any(not (p.startswith(NON_BOT_PREFIXES) or p.endswith(".md")) for p in changed)
+
+
+def gate_commands(py: str) -> list[list[str]]:
+    """The checks CI runs: lint, the test suite, the 100-ticket QA gate."""
+    return [
+        [py, "-m", "ruff", "check", "tezmafia", "tests", "scripts"],
+        [py, "-m", "pytest", "-q", "--tb=short", "-p", "no:cacheprovider"],
+        [py, "-m", "tezmafia.qa_gate"],
+    ]
+
+
+def local_gate(sha: str, runner=subprocess.run) -> str:
+    """success | failure for a commit, judged by running the checks on a throwaway checkout (no CI service needed).
+
+    Never runs against the live checkout or the live database, and never carries the production flag or token.
+    """
+    work = Path(tempfile.mkdtemp(prefix="tezmafia-gate-"))
+    try:
+        sh("git", "worktree", "add", "--detach", "--force", str(work), sha)
+        py = str(ROOT / ".venv-win" / "Scripts" / "python.exe")
+        env = {**os.environ, **GATE_ENV, "PYTHONPATH": str(work)}
+        env.pop("TEZMAFIA_PRODUCTION", None)
+        for cmd in gate_commands(py):
+            name = " ".join(cmd[1:4])
+            try:
+                done = runner(cmd, cwd=work, env=env, capture_output=True, text=True, timeout=GATE_TIMEOUT,
+                              creationflags=NO_WINDOW)
+            except subprocess.TimeoutExpired:
+                log(f"gate {sha[:7]}: timeout in {name}")
+                return "failure"
+            if done.returncode:
+                tail = " | ".join((done.stdout + done.stderr).strip().splitlines()[-5:])
+                log(f"gate {sha[:7]}: FAILED {name}: {tail}")
+                return "failure"
+        return "success"
+    except RuntimeError as exc:
+        log(f"gate {sha[:7]}: could not check out: {exc}")
+        return "failure"
+    finally:
+        try:
+            sh("git", "worktree", "remove", "--force", str(work))
+        except RuntimeError:
+            pass
+        shutil.rmtree(work, ignore_errors=True)
 
 
 def env_value(key: str) -> str:
@@ -110,16 +153,18 @@ def step(state: dict) -> None:
     head, remote = sh("git", "rev-parse", "HEAD"), sh("git", "rev-parse", "origin/main")
     if head == remote:
         return
+    if state.get("failed") == remote:
+        return  # already judged and reported; a newer commit is needed
     changed = sh("git", "diff", "--name-only", head, remote).splitlines()
-    touches_bot = any(p.startswith("tezmafia/") for p in changed)
-    ci = ci_state(remote) if touches_bot else "none"
-    action = decide(head, remote, touches_bot, ci)
+    bot_changed = touches_bot(changed)
+    ci = local_gate(remote) if bot_changed else "none"
+    action = decide(head, remote, bot_changed, ci)
     if action == "wait":
         return
     if action == "skip":
         if state.get("failed") != remote:
-            log(f"skip {remote[:7]}: CI {ci}")
-            notify(f"⚠️ TezMafia: {remote[:7]} not deployed, CI is {ci}.")
+            log(f"skip {remote[:7]}: gate {ci}")
+            notify(f"⚠️ TezMafia: {remote[:7]} not deployed, local gate is {ci}. See data/logs/autodeploy.log.")
             state["failed"] = remote
             save_state(state)
         return
@@ -127,7 +172,7 @@ def step(state: dict) -> None:
     if action == "pull":
         log(f"pulled {remote[:7]} (no bot changes, no restart)")
         return
-    if "tezmafia/pyproject.toml" in changed:
+    if "pyproject.toml" in changed:
         sh(str(ROOT / ".venv-win" / "Scripts" / "python.exe"), "-m", "pip", "install", "-q", "-e", ".", cwd=ROOT)
     log(f"deploy {head[:7]} -> {remote[:7]}")
     stop_bot()

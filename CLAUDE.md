@@ -19,9 +19,8 @@ https://mafia.bugvector.uz, news channel @TezMafia. Owner: **Saidakbar aka**.
   - `scripts/` — load tests (`loadtest/`), channel publishing, Windows supervisor and auto-deploy (`windows/`)
   - `docs/decisions/DECISION-*.md` — accepted decisions; read the relevant one before changing a feature.
   - `docs/RULES-VERIFICATION.md` — rules matrix and the open rule discrepancies (D1–D23) awaiting the owner.
-- Other folders in the repo (`tezmath/`, `GenderAnalyzerBot/`) are separate projects — leave them alone.
 
-## Commands (run from `tezmafia/`)
+## Commands (run from the repository root)
 
 ```bash
 pip install -e ".[dev]"
@@ -34,7 +33,7 @@ On the owner's Windows PC the interpreter is `.venv-win/Scripts/python.exe` (pyt
 
 ## Cloud environment
 
-- Setup script: `cd tezmafia && pip install -e ".[dev]"`. Python 3.12. Network access to PyPI and GitHub is enough.
+- Setup script: `pip install -e ".[dev]"`. Python 3.12. Network access to PyPI and GitHub is enough.
 - Environment variables the owner may add (production keys) are for reading/measuring only. The bot will not
   start there because `TEZMAFIA_PRODUCTION` is absent — keep it that way.
 - Local-only tools (Telegram accounts, Chrome, ChatGPT) are not available in the cloud; ask the owner to run
@@ -52,18 +51,21 @@ On the owner's Windows PC the interpreter is `.venv-win/Scripts/python.exe` (pyt
 
 1. Branch from `origin/main` → commit → push → PR (`gh pr create`).
 2. CI (`TezMafia CI`, check `pytest + QA gate`, GitHub-hosted ubuntu) must be green.
+   Note (2026-11-28): GitHub Actions billing is off, so CI cannot run. The production gate is local: the auto-deploy task
+   runs ruff, pytest and the QA gate on every new commit and deploys only when all pass. Merging while CI cannot run is
+   the owner's call: ask first.
 3. The owner pre-authorized merging **your own** PR once CI is green: `gh pr merge N --squash --delete-branch`.
    Never merge red or pending CI.
 4. **Deploy is automatic**: the "TezMafia AutoDeploy" task on the production PC (`scripts/windows/autodeploy.py`)
-   pulls `origin/main` within ~2 minutes once its CI is green, restarts the bot and checks `/health`; it DMs the
-   owner on failure. Do not try to reach the PC.
+   pulls `origin/main` within ~2 minutes once its local test gate is green, restarts the bot and checks `/health`;
+   it DMs the owner on failure. Do not try to reach the PC.
 5. Verify: `curl -s https://mafia.bugvector.uz/health` must report the merged commit (short sha) within ~3 minutes.
    Report the commit in your answer. If it does not appear, stop and tell the owner.
 
 ## Production facts
 
-- Runs on the owner's Windows PC (`D:\Linux\TelegramBots`), started by the supervisor (`scripts/windows/supervisor.py`),
-  SQLite DB in `tezmafia/data/`, logs in `tezmafia/data/logs/`. Only that machine sets `TEZMAFIA_PRODUCTION=1`.
+- Runs on the owner's Windows PC (`E:\telegram\bots\bot-tezmafia`), started by the supervisor (`scripts/windows/supervisor.py`),
+  SQLite DB in `data/`, logs in `data/logs/`. Only that machine sets `TEZMAFIA_PRODUCTION=1`.
 - The DB currently holds **synthetic load-test data** (1M users/games). It is wiped before the public launch;
   until then `NEWS_CHANNEL` stays off. Never post statistics from it anywhere public.
 
