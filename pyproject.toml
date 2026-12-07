@@ -3,7 +3,7 @@ name = "tezmafia"
 version = "1.0.0"
 description = "Production Telegram Mafia bot (group + DM engine)"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
   "aiogram>=3.34.0,<4",
   "aiosqlite>=0.22.1",

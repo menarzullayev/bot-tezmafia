@@ -13,7 +13,7 @@ https://mafia.bugvector.uz, news channel @TezMafia. Owner: **Saidakbar aka**.
 
 ## Layout
 
-- `tezmafia/` — the bot (Python 3.12, aiogram 3, SQLAlchemy async + aiosqlite, single process, long polling).
+- `tezmafia/` — the bot (Python 3.14, aiogram 3, SQLAlchemy async + aiosqlite, single process, long polling).
   - `engine.py` game rules · `bot.py` handlers/App · `db.py` Store · `webapp/` Mini App (aiohttp, served by the bot)
   - `locales/*.json` — 11 locales: uz en ru az br id kg kz tj tr ua (uz is the source; o‘ g‘ ‘ apostrophes)
   - `scripts/` — load tests (`loadtest/`), channel publishing, Windows supervisor and auto-deploy (`windows/`)
@@ -23,7 +23,7 @@ https://mafia.bugvector.uz, news channel @TezMafia. Owner: **Saidakbar aka**.
 ## Commands (run from the repository root)
 
 ```bash
-pip install -e ".[dev]"
+uv sync --frozen --extra dev        # then activate .venv
 BOT_TOKEN=0000000000:AAFakeTokenForCiOnlyNotReal DATABASE_URL='sqlite+aiosqlite:///:memory:' pytest -q -p no:warnings
 python -m tezmafia.qa_gate          # must stay 100/100
 ruff check tezmafia tests scripts
@@ -33,7 +33,7 @@ On the owner's Windows PC the interpreter is `.venv-win/Scripts/python.exe` (pyt
 
 ## Cloud environment
 
-- Setup script: `pip install -e ".[dev]"`. Python 3.12. Network access to PyPI and GitHub is enough.
+- Setup script: `uv sync --frozen --extra dev`. Python 3.14. Network access to PyPI and GitHub is enough.
 - Environment variables the owner may add (production keys) are for reading/measuring only. The bot will not
   start there because `TEZMAFIA_PRODUCTION` is absent — keep it that way.
 - Local-only tools (Telegram accounts, Chrome, ChatGPT) are not available in the cloud; ask the owner to run

@@ -10,6 +10,7 @@ on:
     paths:
       - "tezmafia/**"
       - "pyproject.toml"
+      - "uv.lock"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
@@ -37,6 +38,6 @@ jobs:
             git fetch origin main
             git checkout main
             git pull --ff-only origin main
-            .venv/bin/pip install -e ".[dev]" -q
+            uv sync --frozen --extra dev -q
             systemctl --user restart tezmafia.service
             systemctl --user is-active tezmafia.service

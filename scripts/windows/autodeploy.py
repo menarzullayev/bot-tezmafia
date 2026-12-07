@@ -104,6 +104,16 @@ def local_gate(sha: str, runner=subprocess.run) -> str:
         shutil.rmtree(work, ignore_errors=True)
 
 
+def install_locked() -> None:
+    """Install uv.lock's versions into the live venv. Not `uv sync`: that rebuilds a venv under the running bot."""
+    LOGS.mkdir(parents=True, exist_ok=True)
+    req = LOGS / "requirements.lock.txt"
+    sh("uv", "export", "--frozen", "--no-emit-project", "-q", "-o", str(req), cwd=ROOT)
+    py = str(ROOT / ".venv-win" / "Scripts" / "python.exe")
+    sh("uv", "pip", "install", "-q", "--python", py, "-r", str(req), cwd=ROOT)
+    sh("uv", "pip", "install", "-q", "--python", py, "--no-deps", "-e", ".", cwd=ROOT)
+
+
 def env_value(key: str) -> str:
     for line in (ROOT / ".env").read_text(encoding="utf-8").splitlines():
         if line.startswith(key + "="):
@@ -172,8 +182,8 @@ def step(state: dict) -> None:
     if action == "pull":
         log(f"pulled {remote[:7]} (no bot changes, no restart)")
         return
-    if "pyproject.toml" in changed:
-        sh(str(ROOT / ".venv-win" / "Scripts" / "python.exe"), "-m", "pip", "install", "-q", "-e", ".", cwd=ROOT)
+    if "pyproject.toml" in changed or "uv.lock" in changed:
+        install_locked()
     log(f"deploy {head[:7]} -> {remote[:7]}")
     stop_bot()
     deadline = time.time() + HEALTH_TIMEOUT
