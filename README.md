@@ -12,8 +12,7 @@ Production Telegram Mafia engine: group is public table, DM is private role/acti
 
 ```bash
 cd /home/nsn/Workspace/TelegramBots/tezmafia
-python3.12 -m venv .venv
-.venv/bin/pip install -e ".[dev]"
+uv sync --frozen --extra dev   # Python 3.14, versions from uv.lock
 cp .env.example .env   # token stays local, never commit
 .venv/bin/pytest
 .venv/bin/tezmafia

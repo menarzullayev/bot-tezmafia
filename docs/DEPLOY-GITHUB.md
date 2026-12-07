@@ -15,7 +15,7 @@ Fake `BOT_TOKEN` va in-memory sqlite — `.env` kerak emas.
 
 Workflow: `.github/workflows/tezmafia-deploy.yml`
 
-SSH orqali hostda `git pull` + `pip install -e ".[dev]"` + `systemctl --user restart tezmafia.service`.
+SSH orqali hostda `git pull` + `uv sync --frozen --extra dev` + `systemctl --user restart tezmafia.service`.
 
 **Avtomatik `main` deploy:** Repository → Settings → Secrets and variables → **Variables** → `TEZMAFIA_DEPLOY` = `true` (secrets qo‘yilgandan keyin). Aks holda faqat **Actions → Run workflow** (manual).
 
@@ -38,7 +38,7 @@ Secrets bo‘lmasa deploy job xato beradi; CI baribir yashil bo‘ladi.
 
 1. `git clone https://github.com/menarzullayev/TelegramBots.git`
 2. Saved Messages’dagi `tezmafia-secrets-backup-*.md` dan `tezmafia/.env` tiklang.
-3. `cd tezmafia && python -m venv .venv && .venv\\Scripts\\pip install -e ".[dev]"`
+3. `cd tezmafia && uv sync --frozen --extra dev`
 4. GitHub’da secrets qo‘ying, keyin `Actions → TezMafia Deploy → Run workflow` sinab ko‘ring.
 
 ## Branch protection (tavsiya)

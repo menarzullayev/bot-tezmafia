@@ -25,9 +25,8 @@ if ! grep -qs " $mount_point " /etc/fstab; then
   echo "         UUID=<uuid> $mount_point ntfs3 uid=$(id -u),gid=$(id -g),windows_names 0 0"
 fi
 
-python3 -m venv "$venv"
-"$venv/bin/pip" install -q --upgrade pip
-"$venv/bin/pip" install -q -e "$app_dir"
+# uv builds the venv with Python 3.14 (downloads it if needed) from uv.lock.
+(cd "$app_dir" && UV_PROJECT_ENVIRONMENT="$venv" uv sync -q --frozen --no-dev)
 
 mkdir -p "$unit_dir"
 cat > "$unit_dir/tezmafia.service" <<UNIT
