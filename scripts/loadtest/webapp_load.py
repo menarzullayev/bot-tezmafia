@@ -83,14 +83,22 @@ async def main() -> None:
             await asyncio.gather(*(one() for _ in range(args.requests)))
             wall = time.perf_counter() - t0
             lat.sort()
-            row = {"concurrency": level, "requests": args.requests, "rps": round(args.requests / wall, 1),
-                   "p50_ms": round(statistics.median(lat), 1), "p95_ms": round(lat[int(len(lat) * 0.95)], 1),
-                   "max_ms": round(lat[-1], 1), "status": codes}
+            row = {
+                "concurrency": level,
+                "requests": args.requests,
+                "rps": round(args.requests / wall, 1),
+                "p50_ms": round(statistics.median(lat), 1),
+                "p95_ms": round(lat[int(len(lat) * 0.95)], 1),
+                "max_ms": round(lat[-1], 1),
+                "status": codes,
+            }
             report["levels"].append(row)
             print(json.dumps(row), flush=True)
 
         # security under load
-        async with http.get(f"{base}/api/state", headers={"Authorization": "tma " + init_data(FAKE_USER + 5, "9:WRONG")}) as r:
+        async with http.get(
+            f"{base}/api/state", headers={"Authorization": "tma " + init_data(FAKE_USER + 5, "9:WRONG")}
+        ) as r:
             forged = r.status
         async with http.get(f"{base}/api/state") as r:
             missing = r.status
@@ -99,8 +107,9 @@ async def main() -> None:
             stale = r.status
         spam = []
         for _ in range(15):
-            async with http.post(f"{base}/api/badge", json={"key": "off"},
-                                 headers={"Authorization": "tma " + init_data(FAKE_USER + 6)}) as r:
+            async with http.post(
+                f"{base}/api/badge", json={"key": "off"}, headers={"Authorization": "tma " + init_data(FAKE_USER + 6)}
+            ) as r:
                 spam.append(r.status)
         report["security"] = {"forged": forged, "missing": missing, "stale_2d": stale, "badge_spam_codes": spam}
         print(json.dumps(report["security"]), flush=True)

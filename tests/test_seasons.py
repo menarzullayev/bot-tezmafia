@@ -65,7 +65,9 @@ def test_top_names_are_escaped() -> None:
 def _top_query(view: str, chat_type: str) -> SimpleNamespace:
     return SimpleNamespace(
         data=f"top:{view}",
-        message=SimpleNamespace(chat=Chat(id=-5, type=chat_type), photo=None, edit_text=AsyncMock(), edit_caption=AsyncMock()),
+        message=SimpleNamespace(
+            chat=Chat(id=-5, type=chat_type), photo=None, edit_text=AsyncMock(), edit_caption=AsyncMock()
+        ),
         answer=AsyncMock(),
     )
 
@@ -97,7 +99,7 @@ async def test_history_lists_recent_games(app: App) -> None:
     games = await app.store.recent_games(-100)
     text = texts.history_text(games)
     assert t("uz", "go.short.mafia") in text and t("uz", "history.cancelled") in text
-    assert texts.history_text([]) .endswith(t("uz", "history.empty"))
+    assert texts.history_text([]).endswith(t("uz", "history.empty"))
 
 
 def _dm(user_id: int, text: str) -> SimpleNamespace:

@@ -221,7 +221,8 @@ def missing_chars(cmaps: dict, families: list[str], text: str) -> list[str]:
         cp = ord(ch)
         ok = any(
             any(lo <= cp <= hi for lo, hi in spans) and cp in cps
-            for fam in families for spans, cps in cmaps.get(fam, [])
+            for fam in families
+            for spans, cps in cmaps.get(fam, [])
         )
         if not ok:
             gone.append(ch)
@@ -232,6 +233,7 @@ def rel_lum(c: tuple[float, float, float]) -> float:
     def lin(v: float) -> float:
         v /= 255
         return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+
     return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2])
 
 
@@ -248,13 +250,19 @@ def remeasure(page: Any, found: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         sel = f'[data-mxc="{it["mxc"]}"]'
         x, y, w, h = it["rect"]
-        page.evaluate("""s => { const e = document.querySelector(s); if (e) { e.style.setProperty('color', 'transparent', 'important');
-            e.style.setProperty('-webkit-text-fill-color', 'transparent', 'important'); e.style.setProperty('text-shadow', 'none', 'important'); } }""", sel)
+        page.evaluate(
+            """s => { const e = document.querySelector(s); if (e) { e.style.setProperty('color', 'transparent', 'important');
+            e.style.setProperty('-webkit-text-fill-color', 'transparent', 'important'); e.style.setProperty('text-shadow', 'none', 'important'); } }""",
+            sel,
+        )
         try:
             png = page.screenshot(clip={"x": x, "y": y, "width": max(w, 2), "height": max(h, 2)}, full_page=True)
         finally:
-            page.evaluate("""s => { const e = document.querySelector(s); if (e) { e.style.removeProperty('color');
-                e.style.removeProperty('-webkit-text-fill-color'); e.style.removeProperty('text-shadow'); } }""", sel)
+            page.evaluate(
+                """s => { const e = document.querySelector(s); if (e) { e.style.removeProperty('color');
+                e.style.removeProperty('-webkit-text-fill-color'); e.style.removeProperty('text-shadow'); } }""",
+                sel,
+            )
         im = Image.open(io.BytesIO(png)).convert("RGB")
         im = im.crop((2, 2, max(3, im.width - 2), max(3, im.height - 2))).resize((1, 1), Image.BOX)
         bg = im.getpixel((0, 0))
@@ -293,31 +301,66 @@ def run_theme(args: tuple[str, dict[str, Any]]) -> dict[str, Any]:
             browser = pw.chromium.launch()
         for lang in cfg["langs"]:
             for width in cfg["widths"]:
-                ctx = browser.new_context(viewport={"width": width, "height": HEIGHT}, device_scale_factor=2, is_mobile=True,
-                                          has_touch=True, reduced_motion="reduce", locale="en-US")
+                ctx = browser.new_context(
+                    viewport={"width": width, "height": HEIGHT},
+                    device_scale_factor=2,
+                    is_mobile=True,
+                    has_touch=True,
+                    reduced_motion="reduce",
+                    locale="en-US",
+                )
                 ctx.add_init_script(f"try{{localStorage.setItem('tm_theme','{theme}')}}catch(e){{}}")
-                ctx.route("**/telegram.org/**", lambda r: r.fulfill(status=200, content_type="application/javascript", body=""))
+                ctx.route(
+                    "**/telegram.org/**",
+                    lambda r: r.fulfill(status=200, content_type="application/javascript", body=""),
+                )
                 page = ctx.new_page()
                 cdp = ctx.new_cdp_session(page)
                 cdp.send("DOM.enable")
                 cdp.send("CSS.enable")
                 events: list[dict[str, Any]] = []
-                page.on("console", lambda m, ev=events: ev.append({"cat": "console_error", "detail": m.text[:200]}) if m.type == "error" else None)
+                page.on(
+                    "console",
+                    lambda m, ev=events: (
+                        ev.append({"cat": "console_error", "detail": m.text[:200]}) if m.type == "error" else None
+                    ),
+                )
                 page.on("pageerror", lambda e, ev=events: ev.append({"cat": "page_error", "detail": str(e)[:200]}))
-                page.on("requestfailed", lambda r, ev=events: ev.append({"cat": "request_failed", "detail": f"{r.url[-80:]} {r.failure}"}))
-                page.on("response", lambda r, ev=events: ev.append({"cat": "http_error", "detail": f"{r.status} {r.url[-80:]}"}) if r.status >= 400 else None)
-                page.on("request", lambda r, ev=events: ev.append({"cat": "external_request", "detail": r.url[:100]})
-                        if not r.url.startswith((base, "data:", "blob:")) and "telegram.org" not in r.url else None)
+                page.on(
+                    "requestfailed",
+                    lambda r, ev=events: ev.append({"cat": "request_failed", "detail": f"{r.url[-80:]} {r.failure}"}),
+                )
+                page.on(
+                    "response",
+                    lambda r, ev=events: (
+                        ev.append({"cat": "http_error", "detail": f"{r.status} {r.url[-80:]}"})
+                        if r.status >= 400
+                        else None
+                    ),
+                )
+                page.on(
+                    "request",
+                    lambda r, ev=events: (
+                        ev.append({"cat": "external_request", "detail": r.url[:100]})
+                        if not r.url.startswith((base, "data:", "blob:")) and "telegram.org" not in r.url
+                        else None
+                    ),
+                )
 
-                def record(state: str, found: list[dict[str, Any]], count: bool = True, _l: str = lang, _w: int = width) -> None:
+                def record(
+                    state: str, found: list[dict[str, Any]], count: bool = True, _l: str = lang, _w: int = width
+                ) -> None:
                     nonlocal states
                     states += count
                     stamp = f"{theme}-{_l}-{_w}-{state}"
                     for it in found:
                         it.update(theme=theme, lang=_l, width=_w, state=state)
                         issues.append(it)
-                    keys = {f"{it['cat']}|{it.get('sel', it['detail'][:40])}" for it in found
-                            if it["cat"] not in ("tap_target", "text_truncated")}
+                    keys = {
+                        f"{it['cat']}|{it.get('sel', it['detail'][:40])}"
+                        for it in found
+                        if it["cat"] not in ("tap_target", "text_truncated")
+                    }
                     fresh = [k for k in keys if sig_count[k] < SHOT_CAP]
                     for k in keys:
                         sig_count[k] += 1
@@ -345,7 +388,9 @@ def run_theme(args: tuple[str, dict[str, Any]]) -> dict[str, Any]:
                         found.append({"cat": "font_load_error", "sel": "@font-face", "detail": face})
                     if res["fonts"]:
                         doc = cdp.send("DOM.getDocument", {"depth": 0})
-                        nodes = cdp.send("DOM.querySelectorAll", {"nodeId": doc["root"]["nodeId"], "selector": "[data-mx]"})["nodeIds"]
+                        nodes = cdp.send(
+                            "DOM.querySelectorAll", {"nodeId": doc["root"]["nodeId"], "selector": "[data-mx]"}
+                        )["nodeIds"]
                         for f, nid in zip(res["fonts"], nodes, strict=False):
                             try:
                                 plat = cdp.send("CSS.getPlatformFontsForNode", {"nodeId": nid})["fonts"]
@@ -358,9 +403,16 @@ def run_theme(args: tuple[str, dict[str, Any]]) -> dict[str, Any]:
                             gone = missing_chars(cmaps, fams, f["shown"]) if cmaps else None
                             if gone == []:
                                 continue  # emoji / symbol fonts only
-                            found.append({"cat": "glyph_fallback", "sel": f["sel"], "text": f["shown"][:50],
-                                          "detail": f"system font {fb[0]['familyName']!r}" + (f", missing {''.join(gone)}" if gone else ""),
-                                          "missing": "".join(gone) if gone else ""})
+                            found.append(
+                                {
+                                    "cat": "glyph_fallback",
+                                    "sel": f["sel"],
+                                    "text": f["shown"][:50],
+                                    "detail": f"system font {fb[0]['familyName']!r}"
+                                    + (f", missing {''.join(gone)}" if gone else ""),
+                                    "missing": "".join(gone) if gone else "",
+                                }
+                            )
                     found.extend(events)
                     events.clear()
                     tab_texts = texts.setdefault(f"{lang}|{width}|{state}", [])
@@ -397,10 +449,15 @@ def summarise(report: dict[str, Any], same_en: dict[str, list[str]]) -> str:
     by_cat: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for it in issues:
         by_cat[it["cat"]].append(it)
-    lines = [f"# Mini App matrix ({report['tag']})", "",
-             f"States checked: **{report['states']}** (themes {len(report['themes'])} x langs {len(report['langs'])} x widths {len(report['widths'])}"
-             f" x [5 tabs + customize + language sheet]); elapsed {report['seconds']}s.", "",
-             "| category | issues | distinct | states hit |", "|---|---:|---:|---:|"]
+    lines = [
+        f"# Mini App matrix ({report['tag']})",
+        "",
+        f"States checked: **{report['states']}** (themes {len(report['themes'])} x langs {len(report['langs'])} x widths {len(report['widths'])}"
+        f" x [5 tabs + customize + language sheet]); elapsed {report['seconds']}s.",
+        "",
+        "| category | issues | distinct | states hit |",
+        "|---|---:|---:|---:|",
+    ]
     for cat in sorted(by_cat):
         items = by_cat[cat]
         sigs = {(i.get("sel"), i["detail"] if cat != "tap_target" else "") for i in items}
@@ -421,7 +478,9 @@ def summarise(report: dict[str, Any], same_en: dict[str, list[str]]) -> str:
                 extra = f" smallest {min(i['w'] for i in items)}x{min(i['h'] for i in items)}"
             elif cat == "glyph_fallback":
                 extra = f" missing `{''.join(sorted({c for i in items for c in i.get('missing', '')}))}`"
-            lines.append(f"- {len(items)}x `{key.strip(' :')[:110]}` e.g. {ex['detail'][:90]}{extra}  -> {', '.join(combos[:3])}")
+            lines.append(
+                f"- {len(items)}x `{key.strip(' :')[:110]}` e.g. {ex['detail'][:90]}{extra}  -> {', '.join(combos[:3])}"
+            )
         lines.append("")
     lines += ["## Strings identical to English (info, not counted as issues)", ""]
     for lang, strs in sorted(same_en.items()):
@@ -436,7 +495,9 @@ def contact_sheets(out_dir: Path) -> list[str]:
         return []
     made = []
     for theme in THEMES:
-        cells = [[out_dir / "sheet" / f"{theme}-{lang}-{tab}.png" for tab in [*TABS, "langsheet"]] for lang in SHEET_LANGS]
+        cells = [
+            [out_dir / "sheet" / f"{theme}-{lang}-{tab}.png" for tab in [*TABS, "langsheet"]] for lang in SHEET_LANGS
+        ]
         if not all(p.exists() for row in cells for p in row):
             continue
         ims = [[Image.open(p) for p in row] for row in cells]
@@ -462,7 +523,9 @@ def main() -> int:
     ap.add_argument("--langs", default=",".join(LANGS))
     ap.add_argument("--widths", default=",".join(map(str, WIDTHS)))
     ap.add_argument("--tabs", default=",".join(TABS))
-    ap.add_argument("--selftest", action="store_true", help="inject one defect per check and require every check to fire")
+    ap.add_argument(
+        "--selftest", action="store_true", help="inject one defect per check and require every check to fire"
+    )
     a = ap.parse_args()
     if a.selftest:
         a.themes, a.langs, a.widths, a.tabs, a.tag = "dossier", "en", "360", "dossier", "selftest"
@@ -471,8 +534,16 @@ def main() -> int:
     for old in (out / f"shots-{a.tag}").glob("*.png") if (out / f"shots-{a.tag}").exists() else []:
         old.unlink()
     themes = a.themes.split(",")
-    cfg = {"tag": a.tag, "base": a.base, "out": str(out), "langs": a.langs.split(","), "widths": [int(x) for x in a.widths.split(",")],
-           "tabs": a.tabs.split(","), "themes": themes, "inject": SELFTEST_JS if a.selftest else ""}
+    cfg = {
+        "tag": a.tag,
+        "base": a.base,
+        "out": str(out),
+        "langs": a.langs.split(","),
+        "widths": [int(x) for x in a.widths.split(",")],
+        "tabs": a.tabs.split(","),
+        "themes": themes,
+        "inject": SELFTEST_JS if a.selftest else "",
+    }
     t0 = time.time()
     with ProcessPoolExecutor(max_workers=min(a.workers, len(themes))) as pool:
         results = list(pool.map(run_theme, [(t, cfg) for t in themes]))
@@ -493,16 +564,41 @@ def main() -> int:
             elif lg == "en":
                 eng.update(v)
         same_en[lang] = sorted(s for s in mine & eng if not SAME_OK.match(s) and len(re.findall(r"[^\W\d_]", s)) >= 3)
-    report = {"tag": a.tag, "states": sum(r["states"] for r in results), "themes": themes, "langs": cfg["langs"],
-              "widths": cfg["widths"], "seconds": round(time.time() - t0), "issues": issues, "untranslated_same_as_en": same_en}
+    report = {
+        "tag": a.tag,
+        "states": sum(r["states"] for r in results),
+        "themes": themes,
+        "langs": cfg["langs"],
+        "widths": cfg["widths"],
+        "seconds": round(time.time() - t0),
+        "issues": issues,
+        "untranslated_same_as_en": same_en,
+    }
     (out / f"report-{a.tag}.json").write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (out / f"summary-{a.tag}.md").write_text(summarise(report, same_en), encoding="utf-8")
     sheets = contact_sheets(out)
-    print(f"{report['states']} states, {len(issues)} issues, {len(sheets)} contact sheets, {report['seconds']}s -> {out}")
+    print(
+        f"{report['states']} states, {len(issues)} issues, {len(sheets)} contact sheets, {report['seconds']}s -> {out}"
+    )
     if a.selftest:
-        want = {"overflow_doc", "overflow_el", "text_overflow", "text_truncated", "text_clipped", "tap_target", "contrast", "raw_key",
-                "placeholder", "glyph_fallback", "font_load_error", "console_error", "page_error", "http_error", "request_failed",
-                "external_request"}
+        want = {
+            "overflow_doc",
+            "overflow_el",
+            "text_overflow",
+            "text_truncated",
+            "text_clipped",
+            "tap_target",
+            "contrast",
+            "raw_key",
+            "placeholder",
+            "glyph_fallback",
+            "font_load_error",
+            "console_error",
+            "page_error",
+            "http_error",
+            "request_failed",
+            "external_request",
+        }
         got = {i["cat"] for i in issues}
         print("selftest:", "OK, every check fired" if want <= got else f"MISSED {sorted(want - got)}")
         return 0 if want <= got else 1

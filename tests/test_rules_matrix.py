@@ -51,6 +51,7 @@ def disc(code: str, *args, **kw):
 # Builders
 # --------------------------------------------------------------------------------------------
 
+
 def build(
     spec: list,
     *,
@@ -68,8 +69,13 @@ def build(
     items = [s if isinstance(s, tuple) else (s, {}) for s in spec] + [("citizen", {})] * pad
     for i, (role, attrs) in enumerate(items):
         p = Player(
-            user_id=(i + 1) * 10, first_name=f"P{i + 1}", username=None, seat=i + 1, role=role,
-            faction=ROLE_FACTION[Role(role)].value, dm_ok=True,
+            user_id=(i + 1) * 10,
+            first_name=f"P{i + 1}",
+            username=None,
+            seat=i + 1,
+            role=role,
+            faction=ROLE_FACTION[Role(role)].value,
+            dm_ok=True,
         )
         for key, value in attrs.items():
             setattr(p, key, value)
@@ -115,8 +121,13 @@ def day_votes(g: Game, votes: dict[int, int | None]) -> None:
 
 SOURCES = ["mafia", "don", "maniac", "killer", "shoot", "gun", "ignite"]
 ATTACKER = {
-    "mafia": "mafia", "don": "don", "maniac": "maniac", "killer": "killer", "shoot": "detective",
-    "gun": ("citizen", {"shop_gun": True}), "ignite": "arsonist",
+    "mafia": "mafia",
+    "don": "don",
+    "maniac": "maniac",
+    "killer": "killer",
+    "shoot": "detective",
+    "gun": ("citizen", {"shop_gun": True}),
+    "ignite": "arsonist",
 }
 # Do Doctor's protection rules apply? Mafia/Don/Maniac/Detective bullet/pistol yes; Executioner and fire no.
 RESPECTS_PROTECTION = {"mafia", "don", "maniac", "shoot", "gun"}
@@ -149,25 +160,25 @@ VICTIMS = {
 #         - combination cannot be played (the engine refuses the action)
 #                    mafia don maniac killer shoot gun ignite
 UNPROTECTED = {
-    "citizen":       "D D D D D D D",
-    "sergeant":      "D D D D D D D",
-    "mayor":         "D D D D D D D",
-    "suicide":       "D D D D D D D",
-    "kamikaze":      "B B B B B B B",
-    "lucky":         "S S S S S S S",
-    "lucky_spent":   "D D D D D D D",
-    "mage":          "X X X X X X X",
-    "werewolf":      "C C D C D D D",
-    "hobo_home":     "D D D D D D D",
-    "hobo_away":     "H H H H H H H",
-    "doctor":        "D D D D D D D",
-    "detective":     "D D D X - D D",
-    "lawyer":        "- - D - D D D",
-    "shield":        "S S S S S S S",
+    "citizen": "D D D D D D D",
+    "sergeant": "D D D D D D D",
+    "mayor": "D D D D D D D",
+    "suicide": "D D D D D D D",
+    "kamikaze": "B B B B B B B",
+    "lucky": "S S S S S S S",
+    "lucky_spent": "D D D D D D D",
+    "mage": "X X X X X X X",
+    "werewolf": "C C D C D D D",
+    "hobo_home": "D D D D D D D",
+    "hobo_away": "H H H H H H H",
+    "doctor": "D D D D D D D",
+    "detective": "D D D X - D D",
+    "lawyer": "- - D - D D D",
+    "shield": "S S S S S S S",
     "killer_shield": "D D D S D D D",
-    "mask":          "D D D D D D D",
-    "fake_id":       "D D D D D D D",
-    "vote_shield":   "D D D D D D D",
+    "mask": "D D D D D D D",
+    "fake_id": "D D D D D D D",
+    "vote_shield": "D D D D D D D",
 }
 # Same rows with the Doctor protecting the victim: only the sources that respect protection change.
 PROTECTED_SKIP = {"doctor"}  # the protector would be the second Doctor, and only the first Doctor acts
@@ -181,14 +192,14 @@ def _protected(victim: str, source: str, code: str) -> str:
 
 # Rows whose current engine behaviour is a documented discrepancy (code, text, ...).
 LETHAL_DISCREPANCY = {
-    ("hobo_away", "killer"): "D14",   # "No protection stops the Executioner" - an empty house does
+    ("hobo_away", "killer"): "D14",  # "No protection stops the Executioner" - an empty house does
     ("hobo_away", "ignite"): "D4",
     ("hobo_away", "mafia"): "D4",
     ("hobo_away", "don"): "D4",
     ("hobo_away", "maniac"): "D4",
     ("hobo_away", "shoot"): "D4",
     ("hobo_away", "gun"): "D4",
-    ("shield", "killer"): "D20",      # "No protection stops the Executioner" vs. the shop's Night shield
+    ("shield", "killer"): "D20",  # "No protection stops the Executioner" vs. the shop's Night shield
     ("lucky", "killer"): "D20",
 }
 
@@ -204,7 +215,11 @@ def _lethal_cases():
                     continue
                 expected = _protected(victim, source, code) if protect else code
                 pid = f"{source}>{victim}{'+doctor' if protect else ''}"
-                dcode = LETHAL_DISCREPANCY.get((victim, source)) if not protect or source not in RESPECTS_PROTECTION else None
+                dcode = (
+                    LETHAL_DISCREPANCY.get((victim, source))
+                    if not protect or source not in RESPECTS_PROTECTION
+                    else None
+                )
                 if dcode:
                     yield pytest.param(source, victim, protect, expected, id=f"{dcode}:{pid}", marks=D)
                 else:
@@ -345,6 +360,7 @@ def test_hanging_matrix_size() -> None:
 # --------------------------------------------------------------------------------------------
 # 3. The Lover (hooker): every night role is cancelled when blocked
 # --------------------------------------------------------------------------------------------
+
 
 @pytest.mark.parametrize("role", ["mafia", "don", "maniac", "killer", "detective-shoot"])
 def test_blocked_killers_do_not_kill(role: str) -> None:
@@ -616,6 +632,7 @@ def test_a_blocked_doctors_self_save_is_not_used_up() -> None:
 # 5. Executioner, Enchanter, Kamikaze, Traitor: the reactive roles
 # --------------------------------------------------------------------------------------------
 
+
 def test_executioner_dies_when_aiming_at_the_detective_whatever_protects_them() -> None:
     g = build(["killer", "detective", "doctor"])
     night(g, (0, 1), (2, 1))
@@ -673,11 +690,25 @@ def test_traitor_cannot_join_the_mafia_vote() -> None:
 
 # target -> expected "is_mafia" in the Detective's answer
 CHECK_TABLE = [
-    ("mafia", True), ("lawyer", True), ("journalist", True), ("killer", True),
+    ("mafia", True),
+    ("lawyer", True),
+    ("journalist", True),
+    ("killer", True),
     disc("D2", "don", False, id="don-looks-clean"),
-    ("citizen", False), ("sergeant", False), ("doctor", False), ("hooker", False), ("hobo", False),
-    ("lucky", False), ("kamikaze", False), ("mayor", False), ("werewolf", False),
-    ("maniac", False), ("suicide", False), ("arsonist", False), ("mage", False), ("crook", False),
+    ("citizen", False),
+    ("sergeant", False),
+    ("doctor", False),
+    ("hooker", False),
+    ("hobo", False),
+    ("lucky", False),
+    ("kamikaze", False),
+    ("mayor", False),
+    ("werewolf", False),
+    ("maniac", False),
+    ("suicide", False),
+    ("arsonist", False),
+    ("mage", False),
+    ("crook", False),
     ("snitch", False),
     (("mafia", {"shop_fake_id": True}), False),
     (("mafia", {"shop_mask": True}), True),
@@ -808,6 +839,7 @@ def test_D18_informer_killed_the_same_night_still_wins() -> None:
 
 # --- Swindler (crook) and the vote steal -----------------------------------------------------
 
+
 def _crook_day(extra_votes: dict[int, int], crook_vote: int | None, victim: int = 1, **kw):
     g = build(["crook", "citizen", "citizen", "citizen", "citizen", "mayor"], **kw)
     night(g, (0, victim))
@@ -848,6 +880,7 @@ def test_D15_swindler_can_make_the_victim_vote_for_themselves_and_double_a_mayor
 
 
 # --- Arsonist --------------------------------------------------------------------------------
+
 
 def test_arsonist_marks_accumulate_without_duplicates_and_ignite_clears_them() -> None:
     g = build(["arsonist", "citizen", "citizen", "citizen"])
@@ -915,6 +948,7 @@ def test_D21_attackers_killed_earlier_the_same_night_act_unevenly() -> None:
 
 # --- Sergeant --------------------------------------------------------------------------------
 
+
 def test_sergeant_becomes_detective_when_the_detective_dies_at_night() -> None:
     g = build(["detective", "sergeant", "mafia"])
     night(g, (2, 0))
@@ -938,6 +972,7 @@ def test_promoted_sergeant_is_a_night_role_afterwards() -> None:
 
 
 # --- Gun --------------------------------------------------------------------------------------
+
 
 def test_pistol_fires_once_from_the_first_night_and_not_at_oneself() -> None:
     g = build([("citizen", {"shop_gun": True}), "citizen"], night_no=1)
@@ -969,6 +1004,7 @@ def test_blocked_pistol_stays_loaded() -> None:
 
 
 # --- Idle (AFK) -------------------------------------------------------------------------------
+
 
 def test_a_night_role_idle_two_nights_in_a_row_is_removed() -> None:
     g = build(["doctor", "citizen"])
@@ -1021,6 +1057,7 @@ def test_D6_lucky_one_also_survives_an_idle_removal() -> None:
 
 # --- Hobo immunity, shared by every attack ------------------------------------------------------
 
+
 @D
 def test_D4_dervish_away_from_home_is_untouchable_by_every_kind_of_attack() -> None:
     for attacker, kind in (("mafia", ""), ("maniac", ""), ("killer", ""), ("detective", "shoot")):
@@ -1036,14 +1073,23 @@ def test_D4_dervish_away_from_home_is_untouchable_by_every_kind_of_attack() -> N
 
 # variant -> (role, mode); "ignite" is the Arsonist picking themself with the other two houses marked
 VARIANTS = {
-    "mafia": ("mafia", ""), "don": ("don", ""), "killer": ("killer", ""), "maniac": ("maniac", ""),
-    "shoot": ("detective", "shoot"), "check": ("detective", "check"), "doctor": ("doctor", ""),
-    "hooker": ("hooker", ""), "lawyer": ("lawyer", ""), "hobo": ("hobo", ""), "journalist": ("journalist", ""),
-    "mark": ("arsonist", "mark"), "ignite": ("arsonist", "ignite"), "crook": ("crook", ""), "snitch": ("snitch", ""),
+    "mafia": ("mafia", ""),
+    "don": ("don", ""),
+    "killer": ("killer", ""),
+    "maniac": ("maniac", ""),
+    "shoot": ("detective", "shoot"),
+    "check": ("detective", "check"),
+    "doctor": ("doctor", ""),
+    "hooker": ("hooker", ""),
+    "lawyer": ("lawyer", ""),
+    "hobo": ("hobo", ""),
+    "journalist": ("journalist", ""),
+    "mark": ("arsonist", "mark"),
+    "ignite": ("arsonist", "ignite"),
+    "crook": ("crook", ""),
+    "snitch": ("snitch", ""),
 }
-PAIRS = [
-    (a, b) for a, b in itertools.permutations(VARIANTS, 2) if VARIANTS[a][0] != VARIANTS[b][0]
-]
+PAIRS = [(a, b) for a, b in itertools.permutations(VARIANTS, 2) if VARIANTS[a][0] != VARIANTS[b][0]]
 SCENARIOS = ("same-target", "A-on-B", "mutual")
 HELPER_ROLES = {"detective", "sergeant", "doctor", "hooker", "hobo", "mayor"}
 LETHAL_RESPECTING_PROTECTION = {"mafia", "don", "maniac"}
@@ -1140,8 +1186,12 @@ def _spec(a: str, b: str, scenario: str):
         result["spy"] = (w + 1, visitors, roles[w] in HELPER_ROLES)
     sn = next((i for i in range(2) if roles[i] == "snitch"), None)
     result["snitch"] = bool(
-        sn is not None and det is not None and sn in acts and det in acts
-        and acts[sn] == acts[det] and mode[det] != "shoot"
+        sn is not None
+        and det is not None
+        and sn in acts
+        and det in acts
+        and acts[sn] == acts[det]
+        and mode[det] != "shoot"
     )
     result["refused"] = refused
     return result
@@ -1237,7 +1287,7 @@ def test_the_trial_needs_more_yes_than_no(yes: int, no: int, confirmed: bool) ->
     voters = [p for p in g.players if p.seat != 1]
     for p in voters[:yes]:
         assert set_lynch_vote(g, p.user_id, True)[0]
-    for p in voters[yes:yes + no]:
+    for p in voters[yes : yes + no]:
         assert set_lynch_vote(g, p.user_id, False)[0]
     out = resolve_lynch(g)
     assert out["confirmed"] is confirmed and (out["eliminated"] == 1) is confirmed
@@ -1334,6 +1384,7 @@ def test_secret_mode_never_reveals_the_role_of_the_hanged() -> None:
 # 9. Win conditions x who is left alive
 # --------------------------------------------------------------------------------------------
 
+
 def _win(roles: list, *, snitch_hit: bool = False, arson_kills: int = 0):
     g = build(roles, pad=0)
     g.snitch_hit, g.arson_kills = snitch_hit, arson_kills
@@ -1343,41 +1394,76 @@ def _win(roles: list, *, snitch_hit: bool = False, arson_kills: int = 0):
 WIN_TABLE = [
     # ------- nobody / one player
     ([], "draw"),
-    (["citizen"], "town"), (["detective"], "town"), (["sergeant"], "town"), (["doctor"], "town"),
-    (["lucky"], "town"), (["mayor"], "town"), (["hobo"], "town"), (["hooker"], "town"), (["kamikaze"], "town"),
+    (["citizen"], "town"),
+    (["detective"], "town"),
+    (["sergeant"], "town"),
+    (["doctor"], "town"),
+    (["lucky"], "town"),
+    (["mayor"], "town"),
+    (["hobo"], "town"),
+    (["hooker"], "town"),
+    (["kamikaze"], "town"),
     (["werewolf"], "town"),
-    (["mafia"], "mafia"), (["don"], "mafia"), (["lawyer"], "mafia"), (["journalist"], "mafia"), (["killer"], "mafia"),
+    (["mafia"], "mafia"),
+    (["don"], "mafia"),
+    (["lawyer"], "mafia"),
+    (["journalist"], "mafia"),
+    (["killer"], "mafia"),
     ([("werewolf", {"faction": "mafia"})], "mafia"),
-    (["maniac"], "maniac"), (["arsonist"], "arsonist"), (["mage"], "mage"), (["crook"], "crook"),
+    (["maniac"], "maniac"),
+    (["arsonist"], "arsonist"),
+    (["mage"], "mage"),
+    (["crook"], "crook"),
     disc("D13", ["suicide"], "town", id="lone-suicide-gives-the-town-the-win"),
     disc("D13", ["snitch"], None, id="lone-informer-nobody-wins"),
     # ------- mafia parity
-    (["mafia", "citizen"], "mafia"), (["mafia", "citizen", "citizen"], None),
-    (["mafia", "mafia", "citizen", "citizen"], "mafia"), (["mafia", "mafia", "citizen", "citizen", "citizen"], None),
-    (["don", "mafia", "doctor", "detective", "citizen"], None), (["don", "mafia", "doctor", "detective"], "mafia"),
-    (["mafia", "lawyer", "citizen", "citizen"], "mafia"), (["killer", "citizen"], "mafia"),
+    (["mafia", "citizen"], "mafia"),
+    (["mafia", "citizen", "citizen"], None),
+    (["mafia", "mafia", "citizen", "citizen"], "mafia"),
+    (["mafia", "mafia", "citizen", "citizen", "citizen"], None),
+    (["don", "mafia", "doctor", "detective", "citizen"], None),
+    (["don", "mafia", "doctor", "detective"], "mafia"),
+    (["mafia", "lawyer", "citizen", "citizen"], "mafia"),
+    (["killer", "citizen"], "mafia"),
     (["mafia", "citizen", "sergeant"], None),
     # ------- neutrals count as opponents for the parity
-    (["mafia", "maniac"], "mafia"), (["mafia", "maniac", "citizen"], None),
-    (["mafia", "suicide"], "mafia"), (["mafia", "suicide", "citizen"], None),
-    (["mafia", "arsonist"], "mafia"), (["mafia", "mage"], "mafia"), (["mafia", "crook"], "mafia"),
-    (["mafia", "snitch"], "mafia"), (["mafia", "mafia", "maniac", "arsonist"], "mafia"),
+    (["mafia", "maniac"], "mafia"),
+    (["mafia", "maniac", "citizen"], None),
+    (["mafia", "suicide"], "mafia"),
+    (["mafia", "suicide", "citizen"], None),
+    (["mafia", "arsonist"], "mafia"),
+    (["mafia", "mage"], "mafia"),
+    (["mafia", "crook"], "mafia"),
+    (["mafia", "snitch"], "mafia"),
+    (["mafia", "mafia", "maniac", "arsonist"], "mafia"),
     # ------- town wins only when nobody dangerous is left
-    (["citizen", "citizen", "doctor"], "town"), (["citizen", "suicide"], "town"),
+    (["citizen", "citizen", "doctor"], "town"),
+    (["citizen", "suicide"], "town"),
     (["citizen", "lucky", "mayor", "detective"], "town"),
-    (["citizen", "maniac"], None), (["citizen", "arsonist"], None), (["citizen", "mage"], None),
-    (["citizen", "crook"], None), (["citizen", "snitch"], None),
+    (["citizen", "maniac"], None),
+    (["citizen", "arsonist"], None),
+    (["citizen", "mage"], None),
+    (["citizen", "crook"], None),
+    (["citizen", "snitch"], None),
     (["citizen", "suicide", "maniac"], None),
     # ------- maniac
-    (["maniac", "maniac"], "maniac"), (["maniac", "suicide"], "maniac"), (["maniac", "lucky"], None),
-    (["maniac", "mage"], None), (["maniac", "snitch"], None), (["maniac", "arsonist"], None),
+    (["maniac", "maniac"], "maniac"),
+    (["maniac", "suicide"], "maniac"),
+    (["maniac", "lucky"], None),
+    (["maniac", "mage"], None),
+    (["maniac", "snitch"], None),
+    (["maniac", "arsonist"], None),
     # ------- lone wolves need to be alone
-    (["arsonist", "mage"], None), (["mage", "crook"], None), (["crook", "snitch"], None),
-    (["mage", "suicide"], None), (["arsonist", "suicide"], None),
+    (["arsonist", "mage"], None),
+    (["mage", "crook"], None),
+    (["crook", "snitch"], None),
+    (["mage", "suicide"], None),
+    (["arsonist", "suicide"], None),
     # ------- Traitor
     ([("werewolf", {"faction": "mafia"}), "citizen"], "mafia"),
     ([("werewolf", {"faction": "mafia"}), "citizen", "citizen"], None),
-    (["mafia", "werewolf", "citizen"], None), (["mafia", "werewolf"], "mafia"),
+    (["mafia", "werewolf", "citizen"], None),
+    (["mafia", "werewolf"], "mafia"),
     (["werewolf", "citizen", "doctor"], "town"),
 ]
 
@@ -1447,6 +1533,7 @@ def test_game_over_sets_phase_and_winner(kind, winner) -> None:
 
 # Solo roles: how each one wins through real play ---------------------------------------------
 
+
 def test_suicide_hanged_wins_immediately_even_with_the_town_alive() -> None:
     g = build(["suicide", "citizen", "citizen", "citizen", "mafia"], pad=0)
     day_votes(g, {1: 0, 2: 0, 3: 0})
@@ -1476,6 +1563,7 @@ def test_maniac_wins_when_the_last_other_is_a_suicide() -> None:
 # 10. Stalemate: 3 quiet rounds with at most 4 alive end the game in a draw
 # --------------------------------------------------------------------------------------------
 
+
 def _quiet(alive_n: int, **kw):
     g = build(["citizen"] * alive_n, pad=0)
     g.night_no = 1
@@ -1485,8 +1573,13 @@ def _quiet(alive_n: int, **kw):
 @pytest.mark.parametrize(
     ("alive_n", "calls", "draw_at"),
     [
-        (4, 10, 3), (3, 10, 3), (2, 10, 3), (1, 10, 3),
-        (5, 10, None), (6, 10, None), (12, 10, None),
+        (4, 10, 3),
+        (3, 10, 3),
+        (2, 10, 3),
+        (1, 10, 3),
+        (5, 10, None),
+        (6, 10, None),
+        (12, 10, None),
     ],
 )
 def test_stalemate_boundaries_rounds_and_alive(alive_n: int, calls: int, draw_at: int | None) -> None:
@@ -1553,9 +1646,22 @@ def test_kick_counts_as_a_death_for_the_stalemate() -> None:
 # --------------------------------------------------------------------------------------------
 
 UNLOCK = {
-    "sergeant": 8, "hooker": 9, "maniac": 10, "lawyer": 11, "mayor": 12, "suicide": 13, "lucky": 14,
-    "kamikaze": 15, "hobo": 16, "journalist": 17, "killer": 18, "werewolf": 19, "arsonist": 20, "mage": 21,
-    "crook": 22, "snitch": 23,
+    "sergeant": 8,
+    "hooker": 9,
+    "maniac": 10,
+    "lawyer": 11,
+    "mayor": 12,
+    "suicide": 13,
+    "lucky": 14,
+    "kamikaze": 15,
+    "hobo": 16,
+    "journalist": 17,
+    "killer": 18,
+    "werewolf": 19,
+    "arsonist": 20,
+    "mage": 21,
+    "crook": 22,
+    "snitch": 23,
 }
 
 
@@ -1586,8 +1692,19 @@ def test_the_21_roles_split_10_5_6_and_5_are_core() -> None:
 
 def test_night_roles_are_exactly_the_thirteen_with_a_button() -> None:
     assert {r.value for r in NIGHT_ROLES} == {
-        "mafia", "don", "detective", "doctor", "maniac", "hooker", "lawyer", "hobo", "journalist", "killer",
-        "arsonist", "crook", "snitch",
+        "mafia",
+        "don",
+        "detective",
+        "doctor",
+        "maniac",
+        "hooker",
+        "lawyer",
+        "hobo",
+        "journalist",
+        "killer",
+        "arsonist",
+        "crook",
+        "snitch",
     }
 
 
@@ -1606,7 +1723,12 @@ def test_chaos_keeps_the_core_and_never_deals_a_disabled_role(n: int) -> None:
     for seed in range(8):
         bag = chaos_bag(n, random.Random(seed), ["maniac", "mage"])
         assert bag.total == n and bag.maniac == 0 and bag.mage == 0
-        assert (bag.mafia, bag.don, bag.detective, bag.doctor) == (classic.mafia, classic.don, classic.detective, classic.doctor)
+        assert (bag.mafia, bag.don, bag.detective, bag.doctor) == (
+            classic.mafia,
+            classic.don,
+            classic.detective,
+            classic.doctor,
+        )
         if n < 10:
             assert bag.lawyer == bag.journalist == bag.killer == 0
 
@@ -1614,6 +1736,7 @@ def test_chaos_keeps_the_core_and_never_deals_a_disabled_role(n: int) -> None:
 # --------------------------------------------------------------------------------------------
 # 12. Kick / bots (engine entry points the first simulator did not call)
 # --------------------------------------------------------------------------------------------
+
 
 def test_kick_mid_game_removes_the_action_and_the_votes() -> None:
     g = build(["mafia", "citizen", "citizen", "citizen", "citizen"], pad=0)
@@ -1776,6 +1899,7 @@ def test_the_extended_simulator_catches_a_planted_engine_bug(monkeypatch) -> Non
 # --------------------------------------------------------------------------------------------
 # 13. More documented discrepancies (behaviour asserted as it is today)
 # --------------------------------------------------------------------------------------------
+
 
 @D
 def test_D11_a_kicked_player_on_the_winning_side_is_still_counted_as_a_winner() -> None:

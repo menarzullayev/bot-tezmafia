@@ -5,6 +5,7 @@ Writes 4 transparent SVGs: horizontal/stacked x light/dark backgrounds.
 
 Usage: python build_logo.py <mark.svg> <mark-on-dark.svg> <out_dir>
 """
+
 from __future__ import annotations
 
 import re
@@ -71,8 +72,10 @@ def main(mark: str, mark_dark: str, out_dir: str) -> None:
         baseline = h / 2 + (cap * size) / 2
         paths, width = word_paths(font, parts, size, text_x, baseline)
         w = round(text_x + width + 24)
-        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
-               f'<svg x="20" y="20" width="{m}" height="{m}" viewBox="0 0 1024 1024">{inner}</svg>{paths}</svg>\n')
+        svg = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+            f'<svg x="20" y="20" width="{m}" height="{m}" viewBox="0 0 1024 1024">{inner}</svg>{paths}</svg>\n'
+        )
         (out / f"logo-horizontal-{theme}.svg").write_text(svg, encoding="utf-8")
 
         # Stacked: mark on top, wordmark centered below.
@@ -83,8 +86,10 @@ def main(mark: str, mark_dark: str, out_dir: str) -> None:
         base2 = 30 + m2 + 24 + cap * size2
         paths2, _ = word_paths(font, parts, size2, (w2 - width2) / 2, base2)
         h2 = round(base2 + 36)
-        svg2 = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w2}" height="{h2}" viewBox="0 0 {w2} {h2}">'
-                f'<svg x="{(w2 - m2) / 2}" y="30" width="{m2}" height="{m2}" viewBox="0 0 1024 1024">{inner}</svg>{paths2}</svg>\n')
+        svg2 = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{w2}" height="{h2}" viewBox="0 0 {w2} {h2}">'
+            f'<svg x="{(w2 - m2) / 2}" y="30" width="{m2}" height="{m2}" viewBox="0 0 1024 1024">{inner}</svg>{paths2}</svg>\n'
+        )
         (out / f"logo-stacked-{theme}.svg").write_text(svg2, encoding="utf-8")
     print("logos ->", out)
 

@@ -95,7 +95,13 @@ async def test_funnel_counts_each_step(app: App) -> None:
         await app.persist(g)
     f = await app.store.funnel(time.time() - 60)
     assert f == {"added": 2, "lobbies": 5, "started": 3, "finished": 3, "repeat": 1}
-    assert await app.store.funnel(time.time() + 60) == {"added": 0, "lobbies": 0, "started": 0, "finished": 0, "repeat": 0}
+    assert await app.store.funnel(time.time() + 60) == {
+        "added": 0,
+        "lobbies": 0,
+        "started": 0,
+        "finished": 0,
+        "repeat": 0,
+    }
 
 
 @pytest.mark.asyncio
@@ -125,7 +131,9 @@ async def test_weekly_command_is_owner_only(app: App) -> None:
     app.settings.owner_id = OWNER
     sent: list[str] = []
     for uid in (2, OWNER):
-        msg = FakeMsg(User(id=uid, is_bot=False, first_name="U"), Chat(id=uid, type=ChatType.PRIVATE), "/weekly", app.bot)
+        msg = FakeMsg(
+            User(id=uid, is_bot=False, first_name="U"), Chat(id=uid, type=ChatType.PRIVATE), "/weekly", app.bot
+        )
         msg.answer = AsyncMock(side_effect=lambda text, **k: sent.append(text))  # type: ignore[method-assign]
         await botmod.cmd_weekly(msg, SimpleNamespace(args=None))  # type: ignore[arg-type]
     assert len(sent) == 1 and t("uz", "funnel.title") in sent[0]

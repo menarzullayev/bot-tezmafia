@@ -83,8 +83,15 @@ def local_gate(sha: str, runner=subprocess.run) -> str:
         for cmd in gate_commands(py):
             name = " ".join(cmd[1:4])
             try:
-                done = runner(cmd, cwd=work, env=env, capture_output=True, text=True, timeout=GATE_TIMEOUT,
-                              creationflags=NO_WINDOW)
+                done = runner(
+                    cmd,
+                    cwd=work,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=GATE_TIMEOUT,
+                    creationflags=NO_WINDOW,
+                )
             except subprocess.TimeoutExpired:
                 log(f"gate {sha[:7]}: timeout in {name}")
                 return "failure"
@@ -136,21 +143,25 @@ def health_commit() -> str:
     try:
         with urllib.request.urlopen(HEALTH, timeout=5) as r:
             return json.loads(r.read()).get("commit", "")
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return ""
 
 
 def stop_bot() -> None:
     # The bot runs as pythonw.exe (venv launcher + base interpreter); match the command line, not the name.
-    sh("powershell", "-NoProfile", "-Command",
-       "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match '-m tezmafia\"?\\s*$' } | "
-       "ForEach-Object { Stop-Process -Id $_.ProcessId -Force }")
+    sh(
+        "powershell",
+        "-NoProfile",
+        "-Command",
+        "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match '-m tezmafia\"?\\s*$' } | "
+        "ForEach-Object { Stop-Process -Id $_.ProcessId -Force }",
+    )
 
 
 def load_state() -> dict:
     try:
         return json.loads(STATE.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return {}
 
 
@@ -195,7 +206,9 @@ def step(state: dict) -> None:
             save_state(state)
             return
     log(f"health check failed for {remote[:7]}")
-    notify(f"❌ TezMafia: deployed {remote[:7]} but /health does not report it after {HEALTH_TIMEOUT}s. Check data/logs.")
+    notify(
+        f"❌ TezMafia: deployed {remote[:7]} but /health does not report it after {HEALTH_TIMEOUT}s. Check data/logs."
+    )
     state["failed"] = remote
     save_state(state)
 

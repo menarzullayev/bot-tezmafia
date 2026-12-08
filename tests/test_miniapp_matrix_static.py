@@ -36,7 +36,8 @@ def parse_faces(css: str) -> list[dict]:
 def uncovered(faces: list[dict], families: set[str], chars: str) -> str:
     """Characters that no face of the given families declares in its unicode-range."""
     return "".join(
-        ch for ch in chars
+        ch
+        for ch in chars
         if not any(f["family"] in families and any(lo <= ord(ch) <= hi for lo, hi in f["spans"]) for f in faces)
     )
 
@@ -51,13 +52,15 @@ def theme_families() -> dict[str, set[str]]:
             names |= {n.strip().strip("\"'") for n in m.group(1).split(",")} & declared
         return names
 
-    base = HTML[HTML.index(":root {"):HTML.index(':root[data-theme="neon"]')]
+    base = HTML[HTML.index(":root {") : HTML.index(':root[data-theme="neon"]')]
     out = {}
     for theme in THEMES:
         m = re.search(rf':root\[data-theme="{theme}"\]\s*\{{(.*?)\n  \}}', HTML, re.S)
         block = m.group(1) if m else ""
         explicit = " ".join(re.findall(rf':root\[data-theme="{theme}"\][^{{]*\{{([^}}]*)\}}', HTML))
-        out[theme] = stacks(block) | stacks(explicit) | (stacks(base) if not re.search(r"--(serif|type)", block) else set())
+        out[theme] = (
+            stacks(block) | stacks(explicit) | (stacks(base) if not re.search(r"--(serif|type)", block) else set())
+        )
         if theme == "dossier":
             out[theme] = stacks(base) | stacks(explicit)
         elif "--type" not in block or "--serif" not in block:
@@ -118,4 +121,11 @@ def test_coverage_check_catches_a_missing_subset() -> None:
     for theme, families in theme_families().items():
         bad = uncovered(faces, families, CYR_EXT)
         assert "ә" in bad and "ҷ" in bad, theme
-    assert uncovered(parse_faces("@font-face{font-family:\"X\";src:url(/assets/fonts/x.woff2);unicode-range:U+0400-045F}"), {"X"}, "ә") == "ә"
+    assert (
+        uncovered(
+            parse_faces('@font-face{font-family:"X";src:url(/assets/fonts/x.woff2);unicode-range:U+0400-045F}'),
+            {"X"},
+            "ә",
+        )
+        == "ә"
+    )

@@ -37,19 +37,29 @@ async def app(tmp_path, monkeypatch):
 
 def _paid_message(user_id: int, payload: str, charge: str = "ch1", amount: int = GROUP_PREMIUM_STARS):
     pay = SimpleNamespace(
-        invoice_payload=payload, telegram_payment_charge_id=charge, total_amount=amount,
+        invoice_payload=payload,
+        telegram_payment_charge_id=charge,
+        total_amount=amount,
         subscription_expiration_date=int(time.time()) + 30 * 86400,
     )
-    msg = SimpleNamespace(successful_payment=pay, from_user=SimpleNamespace(id=user_id, first_name="Ali", username=None),
-                          answer=AsyncMock())
+    msg = SimpleNamespace(
+        successful_payment=pay,
+        from_user=SimpleNamespace(id=user_id, first_name="Ali", username=None),
+        answer=AsyncMock(),
+    )
     return msg
 
 
 @pytest.mark.asyncio
 async def test_pre_checkout_accepts_only_matching_premium(app: App) -> None:
     def query(uid: int, payload: str, amount: int = GROUP_PREMIUM_STARS):
-        return SimpleNamespace(from_user=SimpleNamespace(id=uid), invoice_payload=payload, currency="XTR",
-                               total_amount=amount, answer=AsyncMock())
+        return SimpleNamespace(
+            from_user=SimpleNamespace(id=uid),
+            invoice_payload=payload,
+            currency="XTR",
+            total_amount=amount,
+            answer=AsyncMock(),
+        )
 
     ok = query(7, f"gp:7:{GROUP}")
     await botmod.on_pre_checkout(ok)  # type: ignore[arg-type]
@@ -126,7 +136,9 @@ async def test_group_name_on_card_and_monthly_stats(app: App) -> None:
     assert "Qora Shahar" not in footers[0] and footers[1].startswith("Qora Shahar · ")
 
     sent: list[str] = []
-    m = FakeMsg(User(id=5, is_bot=False, first_name="U"), Chat(id=GROUP, type=ChatType.SUPERGROUP), "/groupstats", app.bot)
+    m = FakeMsg(
+        User(id=5, is_bot=False, first_name="U"), Chat(id=GROUP, type=ChatType.SUPERGROUP), "/groupstats", app.bot
+    )
     m.answer = AsyncMock(side_effect=lambda text, **k: sent.append(text))  # type: ignore[method-assign]
     await botmod.cmd_groupstats(m)  # type: ignore[arg-type]
     assert t("uz", "gs.months") in sent[-1] and time.strftime("%Y-%m") in sent[-1]
@@ -147,8 +159,12 @@ async def test_premium_command_and_link(app: App) -> None:
     await botmod.cmd_premium(m)  # type: ignore[arg-type]
     assert str(GROUP_PREMIUM_STARS) in sent[-1]
     app.bot.create_invoice_link = AsyncMock(return_value="https://t.me/$inv")  # type: ignore[method-assign]
-    q = SimpleNamespace(data=f"gp:{GROUP}", from_user=SimpleNamespace(id=5),
-                        message=SimpleNamespace(chat=SimpleNamespace(title="G")), answer=AsyncMock())
+    q = SimpleNamespace(
+        data=f"gp:{GROUP}",
+        from_user=SimpleNamespace(id=5),
+        message=SimpleNamespace(chat=SimpleNamespace(title="G")),
+        answer=AsyncMock(),
+    )
     await botmod.cb_premium(q)  # type: ignore[arg-type]
     kw = app.bot.create_invoice_link.await_args.kwargs
     assert kw["payload"] == f"gp:5:{GROUP}" and kw["subscription_period"] == 2592000

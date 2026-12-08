@@ -34,9 +34,13 @@ FIRST = (
 ).split()
 LAST = ("", "", "", " A.", " B.", " 777", " UZ", " ✨", " 🦅", " Pro", " Boss", " 2009", " TV", " ⚡")
 CLAN_WORDS = (
-    "Qora Oq Tun Burgut Bo'ri Arslon Shamol Tog' Daryo Yulduz Qarg'a Soya Olov Muz Temir Oltin Kumush Chaqmoq Ko'k "
-    "Night Wolf Raven Storm Iron Ghost Shadow Fire Ice Steel Lion Hawk Red Black Silver Moon Sun Star Blood Stone"
-).replace("'", "").split()
+    (
+        "Qora Oq Tun Burgut Bo'ri Arslon Shamol Tog' Daryo Yulduz Qarg'a Soya Olov Muz Temir Oltin Kumush Chaqmoq Ko'k "
+        "Night Wolf Raven Storm Iron Ghost Shadow Fire Ice Steel Lion Hawk Red Black Silver Moon Sun Star Blood Stone"
+    )
+    .replace("'", "")
+    .split()
+)
 ACH = ("first_game", "games_10", "games_50", "first_win", "survivor", "win_mafia", "win_town", "level_5")
 BADGE_EMOJI = ("", "", "", "⭐", "🌹", "💀", "🔥", "👑")
 LANGS = ("uz", "ru", "en", "kz", "tr", "az", "kg", "tj", "ua", "id", "br")
@@ -58,8 +62,20 @@ def _play(spec: tuple) -> tuple:
     g.created_at = ts
     if res.stalled:  # keep stored games finished, like a host /stop would
         g.phase, g.winner = "finished", None
-    parts = [(p.user_id, p.first_name, int(player_won(g, p)), int(p.alive), xp_for(player_won(g, p), p.alive)) for p in g.players]
-    return g.id, chat_id, json.dumps(to_dict(g), ensure_ascii=False), g.version, ts, parts, len(res.violations), res.stalled
+    parts = [
+        (p.user_id, p.first_name, int(player_won(g, p)), int(p.alive), xp_for(player_won(g, p), p.alive))
+        for p in g.players
+    ]
+    return (
+        g.id,
+        chat_id,
+        json.dumps(to_dict(g), ensure_ascii=False),
+        g.version,
+        ts,
+        parts,
+        len(res.violations),
+        res.stalled,
+    )
 
 
 def _connect(path: str) -> sqlite3.Connection:
@@ -102,28 +118,65 @@ def main() -> None:
     user_rows = []
     for i, name in enumerate(names):
         badge = rng.choice(BADGE_EMOJI)
-        user_rows.append((
-            FAKE_USER + i, name, 0, 0, rng.randint(0, 3000) if rng.random() < 0.7 else 0, rng.randint(0, 40),
-            "{}", "", now - rng.random() * DAYS * 86400,
-            now + rng.random() * 30 * 86400 if rng.random() < 0.02 else None,
-            badge, json.dumps([k for k, (e, _c) in {"star": ("⭐", 0), "rose": ("🌹", 0), "skull": ("💀", 0),
-                              "fire": ("🔥", 0), "crown": ("👑", 0)}.items() if e == badge]), 0, "", 0,
-        ))
-    _batched(con, "INSERT OR REPLACE INTO stats (user_id, name, games, wins, coins, gems, inventory, next_role, first_seen,"
-             " vip_until, badge, badges, xp, daily_last, daily_streak) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", user_rows)
+        user_rows.append(
+            (
+                FAKE_USER + i,
+                name,
+                0,
+                0,
+                rng.randint(0, 3000) if rng.random() < 0.7 else 0,
+                rng.randint(0, 40),
+                "{}",
+                "",
+                now - rng.random() * DAYS * 86400,
+                now + rng.random() * 30 * 86400 if rng.random() < 0.02 else None,
+                badge,
+                json.dumps(
+                    [
+                        k
+                        for k, (e, _c) in {
+                            "star": ("⭐", 0),
+                            "rose": ("🌹", 0),
+                            "skull": ("💀", 0),
+                            "fire": ("🔥", 0),
+                            "crown": ("👑", 0),
+                        }.items()
+                        if e == badge
+                    ]
+                ),
+                0,
+                "",
+                0,
+            )
+        )
+    _batched(
+        con,
+        "INSERT OR REPLACE INTO stats (user_id, name, games, wins, coins, gems, inventory, next_role, first_seen,"
+        " vip_until, badge, badges, xp, daily_last, daily_streak) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        user_rows,
+    )
     del user_rows
     phase("users_insert", t0)
 
     t0 = time.perf_counter()
-    fair = [(FAKE_USER + i, 100 if rng.random() < 0.8 else rng.randint(20, 99), rng.randint(0, 6)) for i in range(args.users)]
+    fair = [
+        (FAKE_USER + i, 100 if rng.random() < 0.8 else rng.randint(20, 99), rng.randint(0, 6))
+        for i in range(args.users)
+    ]
     _batched(con, "INSERT OR REPLACE INTO fair_play (user_id, score, afk) VALUES (?,?,?)", fair)
     prefs = [(FAKE_USER + i, rng.choice(LANGS)) for i in rng.sample(range(args.users), args.users // 3)]
     _batched(con, "INSERT OR REPLACE INTO prefs (chat_id, lang) VALUES (?,?)", prefs)
-    ach = [(FAKE_USER + i, k, now - rng.random() * DAYS * 86400)
-           for i in range(args.users) for k in ACH if rng.random() < 0.25]
+    ach = [
+        (FAKE_USER + i, k, now - rng.random() * DAYS * 86400)
+        for i in range(args.users)
+        for k in ACH
+        if rng.random() < 0.25
+    ]
     _batched(con, "INSERT OR IGNORE INTO achievements (user_id, key, at) VALUES (?,?,?)", ach)
-    refs = [(FAKE_USER + i, FAKE_USER + rng.randrange(i), now - rng.random() * DAYS * 86400, 1)
-            for i in rng.sample(range(1, args.users), args.users // 10)]
+    refs = [
+        (FAKE_USER + i, FAKE_USER + rng.randrange(i), now - rng.random() * DAYS * 86400, 1)
+        for i in rng.sample(range(1, args.users), args.users // 10)
+    ]
     _batched(con, "INSERT OR IGNORE INTO referrals (user_id, referrer_id, at, rewarded) VALUES (?,?,?,?)", refs)
     timings["side_rows"] = len(fair) + len(prefs) + len(ach) + len(refs)
     del fair, prefs, ach, refs
@@ -142,13 +195,22 @@ def main() -> None:
     members = rng.sample(range(args.users), n_members)
     con.execute("BEGIN IMMEDIATE")
     base = (con.execute("SELECT COALESCE(MAX(id), 0) FROM clans").fetchone()[0]) + 1
-    con.executemany("INSERT INTO clans (id, name, name_key, owner_id, created_at) VALUES (?,?,?,?,?)",
-                    [(base + k, n, n.casefold(), FAKE_USER + members[k], now - rng.random() * DAYS * 86400)
-                     for k, n in enumerate(clan_names)])
+    con.executemany(
+        "INSERT INTO clans (id, name, name_key, owner_id, created_at) VALUES (?,?,?,?,?)",
+        [
+            (base + k, n, n.casefold(), FAKE_USER + members[k], now - rng.random() * DAYS * 86400)
+            for k, n in enumerate(clan_names)
+        ],
+    )
     con.execute("COMMIT")
-    _batched(con, "INSERT OR IGNORE INTO clan_members (user_id, clan_id, joined_at) VALUES (?,?,?)",
-             [(FAKE_USER + u, base + (k if k < n_clans else rng.randrange(n_clans)), now - rng.random() * DAYS * 86400)
-              for k, u in enumerate(members)])
+    _batched(
+        con,
+        "INSERT OR IGNORE INTO clan_members (user_id, clan_id, joined_at) VALUES (?,?,?)",
+        [
+            (FAKE_USER + u, base + (k if k < n_clans else rng.randrange(n_clans)), now - rng.random() * DAYS * 86400)
+            for k, u in enumerate(members)
+        ],
+    )
     phase("clans_insert", t0)
 
     # --- chats and their regulars ----------------------------------------------------------------
@@ -184,8 +246,10 @@ def main() -> None:
 
     # --- games -----------------------------------------------------------------------------------
     con.execute("DROP TABLE IF EXISTS lt_part")
-    con.execute("CREATE TABLE lt_part (user_id INTEGER, name TEXT, chat_id INTEGER, season TEXT, week TEXT, day TEXT,"
-                " won INTEGER, alive INTEGER, xp INTEGER)")
+    con.execute(
+        "CREATE TABLE lt_part (user_id INTEGER, name TEXT, chat_id INTEGER, season TEXT, week TEXT, day TEXT,"
+        " won INTEGER, alive INTEGER, xp INTEGER)"
+    )
     t0 = time.perf_counter()
     sim_s = insert_s = 0.0
     bad = stalled = done = parts_total = 0
@@ -200,15 +264,22 @@ def main() -> None:
             for gid, chat_id, payload, version, ts, parts, nviol, st in rows:
                 games.append((gid, chat_id, "finished", payload, version, ts, ts))
                 lt = time.localtime(ts)
-                season, week, day = time.strftime("%Y-%m", lt), time.strftime("%G-W%V", lt), time.strftime("%Y-%m-%d", lt)
+                season, week, day = (
+                    time.strftime("%Y-%m", lt),
+                    time.strftime("%G-W%V", lt),
+                    time.strftime("%Y-%m-%d", lt),
+                )
                 for uid, nm, won, alive, xp in parts:
                     gp.append((gid, uid, ts))
                     part.append((uid, nm, chat_id, season, week, day, won, alive, xp))
                 bad += nviol > 0
                 stalled += st
             con.execute("BEGIN IMMEDIATE")
-            con.executemany("INSERT OR IGNORE INTO games (id, chat_id, status, payload, version, created_at, updated_at)"
-                            " VALUES (?,?,?,?,?,?,?)", games)
+            con.executemany(
+                "INSERT OR IGNORE INTO games (id, chat_id, status, payload, version, created_at, updated_at)"
+                " VALUES (?,?,?,?,?,?,?)",
+                games,
+            )
             con.executemany("INSERT OR IGNORE INTO game_players (game_id, user_id, at) VALUES (?,?,?)", gp)
             con.executemany("INSERT INTO lt_part VALUES (?,?,?,?,?,?,?,?,?)", part)
             con.execute("COMMIT")
@@ -216,47 +287,77 @@ def main() -> None:
             done += len(rows)
             parts_total += len(part)
             el = time.perf_counter() - t0
-            print(f"  games {done:,}/{args.games:,}  {done / el:,.0f}/s  (sim {sim_s:.0f}s, insert {insert_s:.0f}s)", flush=True)
-    timings.update(games_total=round(time.perf_counter() - t0, 1), games_sim=round(sim_s, 1),
-                   games_insert=round(insert_s, 1), participations=parts_total, games_with_violations=bad,
-                   games_stalled=stalled)
+            print(
+                f"  games {done:,}/{args.games:,}  {done / el:,.0f}/s  (sim {sim_s:.0f}s, insert {insert_s:.0f}s)",
+                flush=True,
+            )
+    timings.update(
+        games_total=round(time.perf_counter() - t0, 1),
+        games_sim=round(sim_s, 1),
+        games_insert=round(insert_s, 1),
+        participations=parts_total,
+        games_with_violations=bad,
+        games_stalled=stalled,
+    )
 
     # --- aggregates (what bump_stat / bump_season / bump_week would have written) -----------------
     t0 = time.perf_counter()
     con.execute("CREATE INDEX lt_part_u ON lt_part(user_id)")
     con.execute("BEGIN IMMEDIATE")
-    con.execute("UPDATE stats SET games = COALESCE(games, 0) + a.g, wins = COALESCE(wins, 0) + a.w, xp = COALESCE(xp, 0) + a.x,"
-                " coins = COALESCE(coins, 0) + 10 * a.g + 25 * a.w, gems = COALESCE(gems, 0) + a.w"
-                " FROM (SELECT user_id, COUNT(*) g, SUM(won) w, SUM(xp) x FROM lt_part GROUP BY user_id) a"
-                " WHERE stats.user_id = a.user_id")
+    con.execute(
+        "UPDATE stats SET games = COALESCE(games, 0) + a.g, wins = COALESCE(wins, 0) + a.w, xp = COALESCE(xp, 0) + a.x,"
+        " coins = COALESCE(coins, 0) + 10 * a.g + 25 * a.w, gems = COALESCE(gems, 0) + a.w"
+        " FROM (SELECT user_id, COUNT(*) g, SUM(won) w, SUM(xp) x FROM lt_part GROUP BY user_id) a"
+        " WHERE stats.user_id = a.user_id"
+    )
     con.execute("COMMIT")
     phase("agg_stats", t0)
     t0 = time.perf_counter()
     con.execute("BEGIN IMMEDIATE")
     for chat_expr, group in (("chat_id", "season, chat_id, user_id"), ("0", "season, user_id")):
-        con.execute(f"INSERT INTO season_stats (season, chat_id, user_id, name, games, wins)"
-                    f" SELECT season, {chat_expr}, user_id, MAX(name), COUNT(*), SUM(won) FROM lt_part"
-                    f" WHERE true GROUP BY {group}"
-                    f" ON CONFLICT(season, chat_id, user_id) DO UPDATE SET games = games + excluded.games,"
-                    f" wins = wins + excluded.wins")
+        con.execute(
+            f"INSERT INTO season_stats (season, chat_id, user_id, name, games, wins)"
+            f" SELECT season, {chat_expr}, user_id, MAX(name), COUNT(*), SUM(won) FROM lt_part"
+            f" WHERE true GROUP BY {group}"
+            f" ON CONFLICT(season, chat_id, user_id) DO UPDATE SET games = games + excluded.games,"
+            f" wins = wins + excluded.wins"
+        )
     con.execute("COMMIT")
     phase("agg_seasons", t0)
     t0 = time.perf_counter()
     con.execute("BEGIN IMMEDIATE")
-    con.execute("INSERT INTO weekly_stats (week, user_id, name, games, wins, points)"
-                " SELECT week, user_id, MAX(name), COUNT(*), SUM(won), COUNT(*) + 3 * SUM(won) FROM lt_part"
-                " WHERE true GROUP BY week, user_id ON CONFLICT(week, user_id) DO UPDATE SET games = games + excluded.games,"
-                " wins = wins + excluded.wins, points = points + excluded.points")
-    con.execute("INSERT OR IGNORE INTO activity (day, user_id, channel) SELECT DISTINCT day, user_id, 'group' FROM lt_part")
+    con.execute(
+        "INSERT INTO weekly_stats (week, user_id, name, games, wins, points)"
+        " SELECT week, user_id, MAX(name), COUNT(*), SUM(won), COUNT(*) + 3 * SUM(won) FROM lt_part"
+        " WHERE true GROUP BY week, user_id ON CONFLICT(week, user_id) DO UPDATE SET games = games + excluded.games,"
+        " wins = wins + excluded.wins, points = points + excluded.points"
+    )
+    con.execute(
+        "INSERT OR IGNORE INTO activity (day, user_id, channel) SELECT DISTINCT day, user_id, 'group' FROM lt_part"
+    )
     con.execute("COMMIT")
     phase("agg_weekly_activity", t0)
     con.execute("DROP TABLE lt_part")
     t0 = time.perf_counter()
     con.execute("ANALYZE")
     phase("analyze", t0)
-    counts = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in (
-        "stats", "games", "game_players", "season_stats", "weekly_stats", "activity", "achievements", "clans",
-        "clan_members", "fair_play", "referrals", "prefs")}
+    counts = {
+        t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+        for t in (
+            "stats",
+            "games",
+            "game_players",
+            "season_stats",
+            "weekly_stats",
+            "activity",
+            "achievements",
+            "clans",
+            "clan_members",
+            "fair_play",
+            "referrals",
+            "prefs",
+        )
+    }
     print(json.dumps({"timings": timings, "rows": counts}, indent=1))
 
 

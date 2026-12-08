@@ -1,47 +1,35 @@
-name: TezMafia CI
-
-# Note: the production deploy gate runs locally (scripts/windows/autodeploy.py local_gate: ruff + pytest + QA gate),
-# so it does not depend on this workflow or on GitHub Actions billing.
+name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
 
-concurrency:
-  group: tezmafia-ci-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
-  test:
-    name: pytest + QA gate
+  ci:
+    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.6
+    with:
+      # PR1 (0008.7, 0008.16): the legacy code is measured but not diff-gated yet; PR3 restores 80.
+      diff-cover-min: 0
+      coverage-source: "tezmafia"
+      # Existing flat repo: no docs tier-A check and no Fluent until PR3/PR4.
+      required-files: false
+      fluent-check: false
+      env-json: '{"BOT_TOKEN": "0000000000:AAFakeTokenForCiOnlyNotReal", "DATABASE_URL": "sqlite+aiosqlite:///:memory:"}'
+
+  qa-gate:
+    name: QA gate (100 tickets)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.14"
-
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-
       - name: Install package
-        run: |
-          uv sync --frozen --extra dev
-          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-
-      - name: ruff
-        run: ruff check tezmafia tests scripts
-
-      - name: pytest
+        run: uv sync --locked
+      - name: QA gate
         env:
           BOT_TOKEN: "0000000000:AAFakeTokenForCiOnlyNotReal"
           DATABASE_URL: "sqlite+aiosqlite:///:memory:"
-        run: pytest -q --tb=short
-
-      - name: QA gate (100 tickets)
-        env:
-          BOT_TOKEN: "0000000000:AAFakeTokenForCiOnlyNotReal"
-          DATABASE_URL: "sqlite+aiosqlite:///:memory:"
-        run: python -m tezmafia.qa_gate
+        run: uv run --no-sync python -m tezmafia.qa_gate

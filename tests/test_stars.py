@@ -90,8 +90,11 @@ async def test_vip_uses_a_30_day_subscription_link(app: App) -> None:
 
 def _checkout(payload: str, amount: int, user_id: int = 7, currency: str = "XTR") -> SimpleNamespace:
     return SimpleNamespace(
-        invoice_payload=payload, total_amount=amount, currency=currency,
-        from_user=SimpleNamespace(id=user_id), answer=AsyncMock(),
+        invoice_payload=payload,
+        total_amount=amount,
+        currency=currency,
+        from_user=SimpleNamespace(id=user_id),
+        answer=AsyncMock(),
     )
 
 
@@ -117,7 +120,9 @@ def _paid_msg(payload: str, amount: int, charge: str, expires: int | None = None
     user = User(id=7, is_bot=False, first_name="U", username="u7")
     msg = FakeMsg(user, Chat(id=7, type=ChatType.PRIVATE), "", None)
     msg.successful_payment = SimpleNamespace(  # type: ignore[attr-defined]
-        invoice_payload=payload, total_amount=amount, telegram_payment_charge_id=charge,
+        invoice_payload=payload,
+        total_amount=amount,
+        telegram_payment_charge_id=charge,
         subscription_expiration_date=expires,
     )
     msg.answer = AsyncMock()  # type: ignore[method-assign]
@@ -150,7 +155,9 @@ async def test_vip_payment_sets_expiry_and_bonus(app: App) -> None:
 async def test_refund_is_owner_only_and_takes_goods_back(app: App) -> None:
     await botmod.on_paid(_paid_msg("c450:7", 100, "ch-r"))  # type: ignore[arg-type]
     app.bot.refund_star_payment = AsyncMock()  # type: ignore[attr-defined]
-    stranger = FakeMsg(User(id=99, is_bot=False, first_name="X"), Chat(id=99, type=ChatType.PRIVATE), "/refund ch-r", None)
+    stranger = FakeMsg(
+        User(id=99, is_bot=False, first_name="X"), Chat(id=99, type=ChatType.PRIVATE), "/refund ch-r", None
+    )
     stranger.answer = AsyncMock()  # type: ignore[method-assign]
     await botmod.cmd_refund(stranger, SimpleNamespace(args="ch-r"))  # type: ignore[arg-type]
     app.bot.refund_star_payment.assert_not_awaited()

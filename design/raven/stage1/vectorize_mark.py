@@ -7,6 +7,7 @@
 
 Usage: python vectorize_mark.py <in.png> <out.svg>
 """
+
 from __future__ import annotations
 
 import sys

@@ -197,8 +197,22 @@ class RoleBag:
 
 
 SPECIALS = (
-    "sergeant", "hooker", "maniac", "lawyer", "mayor", "suicide", "lucky", "kamikaze",
-    "hobo", "journalist", "killer", "werewolf", "arsonist", "mage", "crook", "snitch",
+    "sergeant",
+    "hooker",
+    "maniac",
+    "lawyer",
+    "mayor",
+    "suicide",
+    "lucky",
+    "kamikaze",
+    "hobo",
+    "journalist",
+    "killer",
+    "werewolf",
+    "arsonist",
+    "mage",
+    "crook",
+    "snitch",
 )
 
 

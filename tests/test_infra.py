@@ -98,18 +98,14 @@ def test_settings_rejects_non_sqlite(monkeypatch) -> None:
 async def test_mutes() -> None:
     bot = MagicMock()
     bot.restrict_chat_member = AsyncMock(side_effect=TelegramBadRequest(method=MagicMock(), message="no"))
-    bot.get_chat_member = AsyncMock(
-        return_value=SimpleNamespace(status=ChatMemberStatus.MEMBER)
-    )
+    bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status=ChatMemberStatus.MEMBER))
     bot.me = AsyncMock(return_value=SimpleNamespace(id=1))
     bot.get_chat = AsyncMock(return_value=SimpleNamespace(permissions=None))
     g = new_game(1, 1)
     join(g, 2, "A", None)
     await apply_phase_mutes(bot, g, night=True, enabled=False)
     await apply_phase_mutes(bot, g, night=True, enabled=True)
-    bot.get_chat_member = AsyncMock(
-        return_value=SimpleNamespace(status=ChatMemberStatus.ADMINISTRATOR)
-    )
+    bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status=ChatMemberStatus.ADMINISTRATOR))
     bot.restrict_chat_member = AsyncMock()
     g.players[0].alive = False
     await apply_phase_mutes(bot, g, night=False, enabled=True)

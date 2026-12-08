@@ -1,4 +1,5 @@
 """Handlechecker slot client helper. Never prints session strings."""
+
 from __future__ import annotations
 
 import sys

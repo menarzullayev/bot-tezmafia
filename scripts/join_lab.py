@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Join TezMafia Table from handlechecker slots. Never prints sessions."""
+
 from __future__ import annotations
 
 import asyncio

@@ -169,16 +169,20 @@ async def test_removed_from_group_cancels_the_table(app: App) -> None:
 def test_channel_of_classifies_updates() -> None:
     dm = SimpleNamespace(
         message=SimpleNamespace(from_user=SimpleNamespace(id=1, is_bot=False), chat=SimpleNamespace(type="private")),
-        callback_query=None, pre_checkout_query=None,
+        callback_query=None,
+        pre_checkout_query=None,
     )
     grp_cb = SimpleNamespace(
         message=None,
-        callback_query=SimpleNamespace(from_user=SimpleNamespace(id=2), message=SimpleNamespace(chat=SimpleNamespace(type="supergroup"))),
+        callback_query=SimpleNamespace(
+            from_user=SimpleNamespace(id=2), message=SimpleNamespace(chat=SimpleNamespace(type="supergroup"))
+        ),
         pre_checkout_query=None,
     )
     bot_msg = SimpleNamespace(
         message=SimpleNamespace(from_user=SimpleNamespace(id=3, is_bot=True), chat=SimpleNamespace(type="private")),
-        callback_query=None, pre_checkout_query=None,
+        callback_query=None,
+        pre_checkout_query=None,
     )
     assert channel_of(dm) == (1, "dm")  # type: ignore[arg-type]
     assert channel_of(grp_cb) == (2, "group")  # type: ignore[arg-type]
@@ -196,7 +200,9 @@ async def test_activity_counts_unique_users_per_channel(app: App) -> None:
             {
                 "update_id": uid,
                 "message": {
-                    "message_id": 1, "date": 0, "text": "x",
+                    "message_id": 1,
+                    "date": 0,
+                    "text": "x",
                     "chat": {"id": uid if chat_type == "private" else -5, "type": chat_type},
                     "from": {"id": uid, "is_bot": False, "first_name": "U"},
                 },

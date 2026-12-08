@@ -320,7 +320,11 @@ def set_night_action(game: Game, user_id: int, target_seat: int, kind: str = "")
         return False, "no_self"
     if role == Role.DOCTOR and target.user_id == actor.user_id and actor.doctor_self_used:
         return False, "self_used"
-    if role in (Role.MAFIA, Role.DON, Role.KILLER) and target.faction == Faction.MAFIA and target.user_id != actor.user_id:
+    if (
+        role in (Role.MAFIA, Role.DON, Role.KILLER)
+        and target.faction == Faction.MAFIA
+        and target.user_id != actor.user_id
+    ):
         return False, "no_teamkill"
     if role == Role.DETECTIVE and kind == "shoot" and game.night_no <= 1:
         return False, "no_first_shoot"
@@ -386,12 +390,7 @@ def _try_kill(
             game.last_death_cause = "mage"
             game.last_death_role = killer.role if game.reveal_on_death else None
         return False
-    if (
-        player.role == Role.WEREWOLF
-        and cause == "night"
-        and killer
-        and killer.faction == Faction.MAFIA
-    ):
+    if player.role == Role.WEREWOLF and cause == "night" and killer and killer.faction == Faction.MAFIA:
         player.faction = Faction.MAFIA.value
         return False
     if player.role == Role.LUCKY and not player.lucky_used:
@@ -400,12 +399,7 @@ def _try_kill(
     if player.shop_shield and cause == "night":
         player.shop_shield = False
         return False
-    if (
-        player.shop_killer_shield
-        and cause == "night"
-        and killer
-        and killer.role == Role.KILLER
-    ):
+    if player.shop_killer_shield and cause == "night" and killer and killer.role == Role.KILLER:
         player.shop_killer_shield = False
         return False
     player.alive = False
@@ -479,9 +473,7 @@ def resolve_night(game: Game) -> dict[str, Any]:
     if journalists and journalists[0].night_action:
         seat = journalists[0].night_action
         visitors = [
-            p.seat
-            for p in game.alive_players()
-            if p.night_action == seat and p.user_id != journalists[0].user_id
+            p.seat for p in game.alive_players() if p.night_action == seat and p.user_id != journalists[0].user_id
         ]
         watched = game.by_seat(seat)
         helper = bool(watched and watched.role and Role(watched.role) in HELPER_ROLES)

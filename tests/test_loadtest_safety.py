@@ -15,8 +15,9 @@ from scripts.loadtest.safety import DEFAULT_DB, ROOT, checked_db
 SCRIPTS = ROOT / "scripts" / "loadtest"
 
 
-@pytest.mark.parametrize("path", ["data/tezmafia.db", "./data/tezmafia.db", str(ROOT / "data" / "tezmafia.db"),
-                                  "elsewhere/tezmafia.db"])
+@pytest.mark.parametrize(
+    "path", ["data/tezmafia.db", "./data/tezmafia.db", str(ROOT / "data" / "tezmafia.db"), "elsewhere/tezmafia.db"]
+)
 def test_live_database_is_refused(path, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit, match="live database"):

@@ -190,8 +190,9 @@ async def test_game_end_sends_cards_and_feeds_the_week(app: App) -> None:
 
     async def send_photo(chat_id, photo, **k):
         app.bot.calls.append(("send_photo", (chat_id, photo), k))
-        return SimpleNamespace(message_id=1, photo=[SimpleNamespace(file_id=f"small{chat_id}"),
-                                                    SimpleNamespace(file_id=f"big{chat_id}")])
+        return SimpleNamespace(
+            message_id=1, photo=[SimpleNamespace(file_id=f"small{chat_id}"), SimpleNamespace(file_id=f"big{chat_id}")]
+        )
 
     app.bot.send_photo = send_photo  # type: ignore[method-assign]
     await app.record_stats(g)

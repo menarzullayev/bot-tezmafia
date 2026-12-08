@@ -72,14 +72,24 @@ def to_nodes(markdown: str) -> tuple[str, list]:
 def main() -> None:
     state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
     if "token" not in state:
-        acc = _call("createAccount", short_name="TezMafia", author_name="TezMafia", author_url="https://t.me/qorashahar_mafia_bot")
+        acc = _call(
+            "createAccount",
+            short_name="TezMafia",
+            author_name="TezMafia",
+            author_url="https://t.me/qorashahar_mafia_bot",
+        )
         state = {"token": acc["access_token"], "pages": {}}
     urls: dict[str, dict[str, str]] = json.loads(URLS.read_text(encoding="utf-8")) if URLS.exists() else {}
     for doc in sorted(DOCS.glob("*.md")):
         kind, lang = doc.stem.split(".")
         title, content = to_nodes(doc.read_text(encoding="utf-8"))
-        common = {"access_token": state["token"], "title": title, "content": content, "author_name": "TezMafia",
-                  "author_url": "https://t.me/qorashahar_mafia_bot"}
+        common = {
+            "access_token": state["token"],
+            "title": title,
+            "content": content,
+            "author_name": "TezMafia",
+            "author_url": "https://t.me/qorashahar_mafia_bot",
+        }
         path = state["pages"].get(doc.stem)
         page = _call(f"editPage/{path}", **common) if path else _call("createPage", **common)
         state["pages"][doc.stem] = page["path"]

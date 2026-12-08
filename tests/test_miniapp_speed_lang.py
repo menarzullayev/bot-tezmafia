@@ -73,10 +73,22 @@ async def test_saved_uzbek_beats_telegram_language_code(app: App) -> None:
 async def test_unknown_language_is_400_and_nothing_changes(app: App) -> None:
     async with TestClient(TestServer(build_app(app))) as client:
         await client.post("/api/lang", json={"lang": "tr"}, headers=_h(app))
-        for bad in ({"lang": "xx"}, {"lang": ""}, {"lang": None}, {"lang": 3}, {"lang": ["ru"]}, {"lang": "RU"}, {}, [], "ru"):
+        for bad in (
+            {"lang": "xx"},
+            {"lang": ""},
+            {"lang": None},
+            {"lang": 3},
+            {"lang": ["ru"]},
+            {"lang": "RU"},
+            {},
+            [],
+            "ru",
+        ):
             r = await client.post("/api/lang", json=bad, headers=_h(app, uid=7))
             assert r.status == 400, bad
-        assert (await client.post("/api/lang", data="not json", headers=_h(app, uid=8))).status == 400  # own rate-limit bucket
+        assert (
+            await client.post("/api/lang", data="not json", headers=_h(app, uid=8))
+        ).status == 400  # own rate-limit bucket
     assert await app.store.get_lang(7) == "tr"
 
 
@@ -124,9 +136,17 @@ async def test_font_route_serves_woff2_immutable(app: App) -> None:
 async def test_font_route_rejects_traversal_and_non_fonts(app: App) -> None:
     async with TestClient(TestServer(build_app(app))) as client:
         for bad in (
-            "..%2fraven%2froles%2fmafia.jpg", "%2e%2e/%2e%2e/tezmafia/webapp/server.py",
-            "..%5c..%5cserver.py", "pt-mono-latin-400.woff", "pt-mono-latin-400.woff2.txt", "PT-MONO.woff2", "missing.woff2",
-            "pt-mono-latin-400.woff2/../../x.woff2", ".woff2", "a.jpg", "x.py",
+            "..%2fraven%2froles%2fmafia.jpg",
+            "%2e%2e/%2e%2e/tezmafia/webapp/server.py",
+            "..%5c..%5cserver.py",
+            "pt-mono-latin-400.woff",
+            "pt-mono-latin-400.woff2.txt",
+            "PT-MONO.woff2",
+            "missing.woff2",
+            "pt-mono-latin-400.woff2/../../x.woff2",
+            ".woff2",
+            "a.jpg",
+            "x.py",
         ):
             r = await client.get(f"/assets/fonts/{bad}")
             assert r.status == 404, (bad, r.status)
@@ -150,7 +170,7 @@ def test_page_has_no_google_fonts_and_no_native_select() -> None:
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     assert "fonts.googleapis.com" not in html and "fonts.gstatic.com" not in html
     assert "preconnect" not in html
-    assert not re.search(r"<select\b", html, re.I) and "createElement(\"select\")" not in html
+    assert not re.search(r"<select\b", html, re.I) and 'createElement("select")' not in html
 
 
 def test_page_starts_state_early_and_loads_telegram_sdk_async() -> None:
@@ -166,8 +186,23 @@ def test_page_starts_state_early_and_loads_telegram_sdk_async() -> None:
 def test_page_uses_the_sprite_for_core_icons() -> None:
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     symbols = set(re.findall(r'<symbol id="i-([a-z]+)"', html))
-    used = set(re.findall(r'(?<![a-zA-Z])ic\("([a-z]+)"', html)) | set(re.findall(r'(?:act\((?:[^,]*), "([a-z]+)")', html))
-    assert {"dossier", "roles", "wanted", "log", "market", "coin", "gem", "star", "trophy", "shield", "globe", "check"} <= symbols
+    used = set(re.findall(r'(?<![a-zA-Z])ic\("([a-z]+)"', html)) | set(
+        re.findall(r'(?:act\((?:[^,]*), "([a-z]+)")', html)
+    )
+    assert {
+        "dossier",
+        "roles",
+        "wanted",
+        "log",
+        "market",
+        "coin",
+        "gem",
+        "star",
+        "trophy",
+        "shield",
+        "globe",
+        "check",
+    } <= symbols
     assert used - {"id"} <= symbols, used - symbols  # every referenced icon exists in the sprite
     assert "currentColor" in html and "--icon-sw" in html
     for emoji in ("💎", "✕", "⚠️"):  # content emojis only; these were UI glyphs

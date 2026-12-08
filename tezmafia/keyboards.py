@@ -156,8 +156,7 @@ def night_kb(game: Game, user_id: int) -> InlineKeyboardMarkup:
 
 def add_group_url(bot_username: str) -> str:
     return (
-        f"https://t.me/{bot_username}?startgroup=mafia"
-        "&admin=restrict_members+pin_messages+delete_messages+invite_users"
+        f"https://t.me/{bot_username}?startgroup=mafia&admin=restrict_members+pin_messages+delete_messages+invite_users"
     )
 
 
@@ -232,7 +231,9 @@ def gems_kb(owned: list[str], worn: str, lang: str = "uz") -> InlineKeyboardMark
     rows = []
     shown = {**BADGES, **{k: v for k, v in SPECIAL_BADGES.items() if k in owned}}
     for key, (emoji, cost) in shown.items():
-        label = t(lang, "btn.badge_wear", icon=emoji) if key in owned else t(lang, "btn.badge_buy", icon=emoji, cost=cost)
+        label = (
+            t(lang, "btn.badge_wear", icon=emoji) if key in owned else t(lang, "btn.badge_buy", icon=emoji, cost=cost)
+        )
         rows.append([_btn(label, callback_data=f"gb:{key}", style="success" if emoji == worn else None)])
     if worn:
         rows.append([_btn(t(lang, "btn.badge_off"), callback_data="gb:off", emoji="cancel")])
@@ -296,8 +297,11 @@ def config_kb(cfg: dict, lang: str = "uz") -> InlineKeyboardMarkup:
 
     def mode_btn(key: str) -> InlineKeyboardButton:
         chosen = cfg["mode"] == key
-        return _btn(("● " if chosen else "") + t(lang, f"mode.{key}"), callback_data=f"cfg:mode:{key}",
-                    style="success" if chosen else None)
+        return _btn(
+            ("● " if chosen else "") + t(lang, f"mode.{key}"),
+            callback_data=f"cfg:mode:{key}",
+            style="success" if chosen else None,
+        )
 
     def toggle(label: str, on: bool, key: str) -> InlineKeyboardButton:
         return _btn(f"{'✅' if on else '❌'} {label}", callback_data=f"cfg:{key}")
@@ -306,7 +310,10 @@ def config_kb(cfg: dict, lang: str = "uz") -> InlineKeyboardMarkup:
         inline_keyboard=[
             [mode_btn("classic"), mode_btn("chaos")],
             [mode_btn("secret"), mode_btn("fast")],
-            [toggle(t(lang, "btn.cfg_reveal"), cfg["reveal"], "reveal"), toggle(t(lang, "btn.cfg_mute"), cfg["mute"], "mute")],
+            [
+                toggle(t(lang, "btn.cfg_reveal"), cfg["reveal"], "reveal"),
+                toggle(t(lang, "btn.cfg_mute"), cfg["mute"], "mute"),
+            ],
             [
                 _btn(t(lang, "btn.cfg_day", n=cfg["day"]), callback_data="cfg:day", emoji="day"),
                 _btn(t(lang, "btn.cfg_night", n=cfg["night"]), callback_data="cfg:night", emoji="night"),
@@ -357,7 +364,9 @@ def remind_kb(schedule_id: int, lang: str = "uz") -> InlineKeyboardMarkup:
     from tezmafia.i18n import t
 
     return InlineKeyboardMarkup(
-        inline_keyboard=[[_btn(t(lang, "btn.remind"), callback_data=f"sub:{schedule_id}", style="primary", emoji="timer")]]
+        inline_keyboard=[
+            [_btn(t(lang, "btn.remind"), callback_data=f"sub:{schedule_id}", style="primary", emoji="timer")]
+        ]
     )
 
 
@@ -394,7 +403,9 @@ def skins_kb(owned: list[str], worn: str, lang: str = "uz") -> InlineKeyboardMar
     rows = []
     for key, mark in SKINS.items():
         name = f"{mark} {t(lang, f'skin.{key}')}"
-        label = t(lang, "btn.skin_wear", name=name) if key in owned else t(lang, "btn.skin_buy", name=name, cost=SKIN_COST)
+        label = (
+            t(lang, "btn.skin_wear", name=name) if key in owned else t(lang, "btn.skin_buy", name=name, cost=SKIN_COST)
+        )
         rows.append([_btn(("✓ " if key == worn else "") + label, callback_data=f"sk:{key}")])
     if worn:
         rows.append([_btn(t(lang, "btn.skin_off"), callback_data="sk:off", emoji="cancel")])

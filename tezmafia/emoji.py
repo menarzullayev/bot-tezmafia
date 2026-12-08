@@ -1,4 +1,5 @@
 """Custom emoji — VectorGuard slot map (PC, curated animated IDs)."""
+
 from __future__ import annotations
 
 import html

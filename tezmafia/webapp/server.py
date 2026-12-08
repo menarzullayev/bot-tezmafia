@@ -77,8 +77,17 @@ def plain(text: str) -> str:
 
 # Native names, never translated; the order is the order of the picker.
 LANG_NAMES = {
-    "uz": "O‘zbekcha", "en": "English", "ru": "Русский", "az": "Azərbaycan", "br": "Português (BR)", "id": "Bahasa Indonesia",
-    "kg": "Кыргызча", "kz": "Қазақша", "tj": "Тоҷикӣ", "tr": "Türkçe", "ua": "Українська",
+    "uz": "O‘zbekcha",
+    "en": "English",
+    "ru": "Русский",
+    "az": "Azərbaycan",
+    "br": "Português (BR)",
+    "id": "Bahasa Indonesia",
+    "kg": "Кыргызча",
+    "kz": "Қазақша",
+    "tj": "Тоҷикӣ",
+    "tr": "Türkçe",
+    "ua": "Українська",
 }
 FONT_DIR = "fonts"
 THEMES = ("dossier", "neon", "deco", "day", "comic")  # all free; "dossier" is the default
@@ -111,13 +120,46 @@ async def build_state(app: App, user: dict[str, Any]) -> dict[str, Any]:
         "strings": {
             key: plain_t(lang, key)
             for key in (
-                "btn.profile", "app.tab_ach", "app.tab_top", "btn.shop", "btn.gems_shop", "btn.top_season", "btn.top_all",
-                "stars.vip_desc", "stars.note", "app.paid", "app.error", "gems.no_gems", "gems.bought", "btn.badge_off",
-                "top.empty", "cmd.privacy", "cmd.terms", "app.tab_games", "chr.empty", "skins.title", "btn.skin_off",
-                "app.tab_dossier", "app.tab_roles", "app.tab_wanted", "app.tab_log", "app.tab_market",
-                "app.stamp", "app.field_name", "app.field_rank", "app.field_record", "app.field_wallet", "app.field_fair",
-                "app.seals", "app.badges", "app.stars", "theme.title", "theme.hint", "top.recruit_empty",
-                "lang.title", "app.close",
+                "btn.profile",
+                "app.tab_ach",
+                "app.tab_top",
+                "btn.shop",
+                "btn.gems_shop",
+                "btn.top_season",
+                "btn.top_all",
+                "stars.vip_desc",
+                "stars.note",
+                "app.paid",
+                "app.error",
+                "gems.no_gems",
+                "gems.bought",
+                "btn.badge_off",
+                "top.empty",
+                "cmd.privacy",
+                "cmd.terms",
+                "app.tab_games",
+                "chr.empty",
+                "skins.title",
+                "btn.skin_off",
+                "app.tab_dossier",
+                "app.tab_roles",
+                "app.tab_wanted",
+                "app.tab_log",
+                "app.tab_market",
+                "app.stamp",
+                "app.field_name",
+                "app.field_rank",
+                "app.field_record",
+                "app.field_wallet",
+                "app.field_fair",
+                "app.seals",
+                "app.badges",
+                "app.stars",
+                "theme.title",
+                "theme.hint",
+                "top.recruit_empty",
+                "lang.title",
+                "app.close",
             )
         },
         "profile": {
@@ -145,10 +187,18 @@ async def build_state(app: App, user: dict[str, Any]) -> dict[str, Any]:
                 "purse": plain_t(lang, "app.wallet", coins=acc["coins"], gems=acc["gems"]),
             },
         },
-        "achievements": [{"key": k, "title": plain_t(lang, f"ach.{k}"), "unlocked": k in unlocked} for k in ACHIEVEMENTS],
+        "achievements": [
+            {"key": k, "title": plain_t(lang, f"ach.{k}"), "unlocked": k in unlocked} for k in ACHIEVEMENTS
+        ],
         "top": {
-            "season": {"title": plain_t(lang, "top.season", season=season), "rows": rows(await app.store.cached(("season", season, 0), lambda: app.store.season_top(season)))},
-            "all": {"title": plain_t(lang, "btn.top_all"), "rows": rows(await app.store.cached(("top_all",), app.store.top_stats))},
+            "season": {
+                "title": plain_t(lang, "top.season", season=season),
+                "rows": rows(await app.store.cached(("season", season, 0), lambda: app.store.season_top(season))),
+            },
+            "all": {
+                "title": plain_t(lang, "btn.top_all"),
+                "rows": rows(await app.store.cached(("top_all",), app.store.top_stats)),
+            },
         },
         "shop": {
             "packs": [
@@ -159,8 +209,13 @@ async def build_state(app: App, user: dict[str, Any]) -> dict[str, Any]:
         },
         "badges": [
             {
-                "key": k, "emoji": e, "cost": c, "owned": k in owned_badges, "worn": acc["badge"] == e,
-                "label": plain_t(lang, "btn.badge_wear", icon=e) if k in owned_badges
+                "key": k,
+                "emoji": e,
+                "cost": c,
+                "owned": k in owned_badges,
+                "worn": acc["badge"] == e,
+                "label": plain_t(lang, "btn.badge_wear", icon=e)
+                if k in owned_badges
                 else plain_t(lang, "btn.badge_buy", icon=e, cost=c),
             }
             for k, (e, c) in {**BADGES, **{k: v for k, v in SPECIAL_BADGES.items() if k in owned_badges}}.items()
@@ -212,10 +267,20 @@ async def quests_state(app: Any, uid: int, lang: str) -> dict[str, Any]:
     for key in todays_quests(day):
         target = QUESTS[key][0]
         progress, done = state.get(key, (0, False))
-        items.append({"key": key, "title": plain(t(lang, f"q.{key}")), "progress": min(progress, target),
-                      "target": target, "done": bool(done)})
-    return {"title": plain(t(lang, "quests.title")), "items": items,
-            "reward": plain(t(lang, "quests.reward", coins=QUEST_COINS, xp=QUEST_XP))}
+        items.append(
+            {
+                "key": key,
+                "title": plain(t(lang, f"q.{key}")),
+                "progress": min(progress, target),
+                "target": target,
+                "done": bool(done),
+            }
+        )
+    return {
+        "title": plain(t(lang, "quests.title")),
+        "items": items,
+        "reward": plain(t(lang, "quests.reward", coins=QUEST_COINS, xp=QUEST_XP)),
+    }
 
 
 async def roles_state(app: Any, uid: int, lang: str) -> dict[str, Any]:
@@ -225,8 +290,13 @@ async def roles_state(app: Any, uid: int, lang: str) -> dict[str, Any]:
 
     skin = (await app.store.skins_of(uid))[0]
     items = [
-        {"key": r.value, "title": plain(role_title(lang, r.value)), "body": plain(role_card_body(lang, r.value)),
-         "side": ROLE_FACTION[r].value, "image": "/assets/" + (role_card(r.value, skin) or "")}
+        {
+            "key": r.value,
+            "title": plain(role_title(lang, r.value)),
+            "body": plain(role_card_body(lang, r.value)),
+            "side": ROLE_FACTION[r].value,
+            "image": "/assets/" + (role_card(r.value, skin) or ""),
+        }
         for r in Role
     ]
     return {"intro": plain(t(lang, "app.roles_intro")), "items": items}
@@ -241,9 +311,13 @@ async def clan_state(app: Any, uid: int, lang: str, season: str) -> dict[str, An
         members, wins = await app.store.clan_stats(clan.id, season)
         mine = {"name": clan.name, "line": plain(t(lang, "app.clan_line", n=members, max=CLAN_MAX, wins=wins))}
     top = await app.store.cached(("clan_top", season), lambda: app.store.clan_top(season))
-    return {"title": plain(t(lang, "app.clan")), "mine": mine, "none": plain(t(lang, "app.no_clan")),
-            "top_title": plain(t(lang, "app.clans_top")),
-            "top": [{"name": n, "members": m, "wins": w} for n, m, w in top[:5]]}
+    return {
+        "title": plain(t(lang, "app.clan")),
+        "mine": mine,
+        "none": plain(t(lang, "app.no_clan")),
+        "top_title": plain(t(lang, "app.clans_top")),
+        "top": [{"name": n, "members": m, "wins": w} for n, m, w in top[:5]],
+    }
 
 
 async def tournament_state(app: Any, uid: int, lang: str) -> dict[str, Any]:
@@ -252,15 +326,22 @@ async def tournament_state(app: Any, uid: int, lang: str) -> dict[str, Any]:
     week = week_key()
     rows = await app.store.cached(("week", week), lambda: app.store.week_top(week))
     mine = next((p for u, _n, p in rows if u == uid), 0)
-    return {"title": plain(t(lang, "app.tournament", week=week)), "me": plain(t(lang, "app.my_points", n=mine)),
-            "rows": [{"name": n, "points": p, "me": u == uid} for u, n, p in rows[:10]]}
+    return {
+        "title": plain(t(lang, "app.tournament", week=week)),
+        "me": plain(t(lang, "app.my_points", n=mine)),
+        "rows": [{"name": n, "points": p, "me": u == uid} for u, n, p in rows[:10]],
+    }
 
 
 async def recruiters_state(app: Any, uid: int, lang: str, month: str) -> dict[str, Any]:
     rows = await app.store.cached(("recruit", month), lambda: app.store.recruiter_top(month, 10))
     tag = plain(t(lang, "recruiter.title"))
-    return {"title": plain(t(lang, "top.recruit", month=month)),
-            "rows": [{"name": (n or "—") + (f" 🤝 {tag}" if titled else ""), "n": c, "me": u == uid} for u, n, c, titled in rows]}
+    return {
+        "title": plain(t(lang, "top.recruit", month=month)),
+        "rows": [
+            {"name": (n or "—") + (f" 🤝 {tag}" if titled else ""), "n": c, "me": u == uid} for u, n, c, titled in rows
+        ],
+    }
 
 
 async def theme_of(app: Any, uid: int) -> str:
@@ -275,8 +356,11 @@ async def skins_state(app: Any, uid: int, lang: str, gems: int) -> dict[str, Any
     items = []
     for key, icon in SKINS.items():
         name = f"{icon} {plain(t(lang, f'skin.{key}'))}"
-        label = plain(t(lang, "btn.skin_wear", name=name)) if key in owned else plain(
-            t(lang, "btn.skin_buy", name=name, cost=SKIN_COST))
+        label = (
+            plain(t(lang, "btn.skin_wear", name=name))
+            if key in owned
+            else plain(t(lang, "btn.skin_buy", name=name, cost=SKIN_COST))
+        )
         items.append({"key": key, "owned": key in owned, "worn": key == worn, "label": label})
     return {"body": plain(t(lang, "skins.body", cost=SKIN_COST, gems=gems)), "items": items, "worn": worn}
 
@@ -289,8 +373,11 @@ async def admin_state(app: Any, uid: int, lang: str) -> dict[str, Any] | None:
     if not settings or not getattr(settings, "owner_id", None) or uid != settings.owner_id:
         return None
     f = await app.store.cached(("funnel7",), lambda: app.store.funnel(time.time() - 7 * 86400))
-    return {"title": plain(t(lang, "funnel.title")), "tab": plain(t(lang, "app.tab_admin")),
-            "lines": [plain(x) for x in funnel_lines(f, lang)]}
+    return {
+        "title": plain(t(lang, "funnel.title")),
+        "tab": plain(t(lang, "app.tab_admin")),
+        "lines": [plain(x) for x in funnel_lines(f, lang)],
+    }
 
 
 def chronicle_entry(game: Any, uid: int, lang: str) -> dict[str, Any]:
@@ -303,12 +390,21 @@ def chronicle_entry(game: Any, uid: int, lang: str) -> dict[str, Any]:
     you = ""
     if me:
         role = role_title(lang, me.role) if me.role else "?"
-        you = plain(t(lang, "chr.you", role=role, result=t(lang, "card.draw" if game.winner == "draw" else "card.win" if won else "card.loss")))
+        you = plain(
+            t(
+                lang,
+                "chr.you",
+                role=role,
+                result=t(lang, "card.draw" if game.winner == "draw" else "card.win" if won else "card.loss"),
+            )
+        )
     return {
         "id": game.id,
         "at": game.created_at,
         "players": len(game.players),
-        "result": plain(t(lang, f"go.short.{outcome_key(game)}")) if game.winner else plain(t(lang, "history.cancelled")),
+        "result": plain(t(lang, f"go.short.{outcome_key(game)}"))
+        if game.winner
+        else plain(t(lang, "history.cancelled")),
         "you": you,
         "won": won,
         "events": [plain(line) for line in chronicle_lines(game, lang)],
@@ -342,15 +438,28 @@ async def invoice(request: web.Request) -> web.Response:
     key = str(body.get("product", ""))
     lang = await app.store.get_lang(user["id"])
     if key == "vip":
-        title, desc, stars, extra = "TezMafia VIP", t(lang, "stars.inv_desc_vip"), VIP_STARS, {"subscription_period": VIP_PERIOD}
+        title, desc, stars, extra = (
+            "TezMafia VIP",
+            t(lang, "stars.inv_desc_vip"),
+            VIP_STARS,
+            {"subscription_period": VIP_PERIOD},
+        )
     elif key in STAR_PACKS:
         stars, coins = STAR_PACKS[key]
-        title, desc, extra = t(lang, "stars.inv_title_pack", coins=coins), t(lang, "stars.inv_desc_pack", coins=coins), {}
+        title, desc, extra = (
+            t(lang, "stars.inv_title_pack", coins=coins),
+            t(lang, "stars.inv_desc_pack", coins=coins),
+            {},
+        )
     else:
         raise web.HTTPBadRequest(text="unknown product")
     link = await app.bot.create_invoice_link(
-        title=title, description=desc, payload=f"{key}:{user['id']}", currency="XTR",
-        prices=[LabeledPrice(label=title, amount=stars)], **extra,
+        title=title,
+        description=desc,
+        payload=f"{key}:{user['id']}",
+        currency="XTR",
+        prices=[LabeledPrice(label=title, amount=stars)],
+        **extra,
     )
     return web.json_response({"link": link})
 
@@ -429,7 +538,9 @@ async def daily(request: web.Request) -> web.Response:
         raise web.HTTPTooManyRequests()
     today, yesterday = _today()
     got = await app.store.claim_daily(user["id"], user["first_name"], today, yesterday)
-    return web.json_response({"result": "claimed" if got else "already", "got": got, "state": await build_state(app, user)})
+    return web.json_response(
+        {"result": "claimed" if got else "already", "got": got, "state": await build_state(app, user)}
+    )
 
 
 async def asset(request: web.Request) -> web.FileResponse:
@@ -485,13 +596,17 @@ def build_app(app: App) -> web.Application:
     return web_app
 
 
-
 def _commit() -> str:
     try:
-        out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=Path(__file__).resolve().parent,
-                             capture_output=True, text=True, timeout=5)
+        out = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=Path(__file__).resolve().parent,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
         return out.stdout.strip() or "unknown"
-    except (OSError, subprocess.SubprocessError):
+    except OSError, subprocess.SubprocessError:
         return "unknown"
 
 
@@ -501,8 +616,11 @@ STARTED = time.time()
 
 async def health(request: web.Request) -> web.Response:
     """Public liveness for deploy checks: which commit runs and since when. No user data, no secrets."""
-    return web.json_response({"ok": True, "commit": COMMIT, "started_at": int(STARTED), "uptime_s": int(time.time() - STARTED)},
-                             headers={"Cache-Control": "no-store"})
+    return web.json_response(
+        {"ok": True, "commit": COMMIT, "started_at": int(STARTED), "uptime_s": int(time.time() - STARTED)},
+        headers={"Cache-Control": "no-store"},
+    )
+
 
 _tasks: set[asyncio.Task[None]] = set()  # strong refs so background tasks are not collected mid-run
 

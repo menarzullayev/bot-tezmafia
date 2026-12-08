@@ -31,10 +31,16 @@ async def test_state_has_the_case_file_blocks(app: App) -> None:
     s = await build_state(app, {"id": 7, "first_name": "Ann"})
     assert s["case"].endswith("00007")
     assert {"title", "claimed", "button", "done", "streak_text"} <= set(s["daily"]) and s["daily"]["claimed"] is False
-    assert len(s["quests"]["items"]) == 3 and all({"title", "progress", "target"} <= set(q) for q in s["quests"]["items"])
+    assert len(s["quests"]["items"]) == 3 and all(
+        {"title", "progress", "target"} <= set(q) for q in s["quests"]["items"]
+    )
     assert len(s["roles"]["items"]) == 21 and s["roles"]["items"][0]["image"].startswith("/assets/raven/roles/")
     assert s["clan"]["mine"] is None and s["tournament"]["rows"] == []
-    assert s["profile"]["lines"]["record"] and s["profile"]["lines"]["purse"] and s["profile"]["lines"]["fair_score"] == "100"
+    assert (
+        s["profile"]["lines"]["record"]
+        and s["profile"]["lines"]["purse"]
+        and s["profile"]["lines"]["fair_score"] == "100"
+    )
     for key in ("app.tab_dossier", "app.tab_roles", "app.tab_wanted", "app.tab_log", "app.tab_market", "app.stamp"):
         assert s["strings"][key]
 
@@ -60,6 +66,10 @@ async def test_daily_claim_api_once_and_assets_route(app: App) -> None:
         ok = await client.get("/assets/raven/roles/mafia.jpg")
         assert ok.status == 200 and ok.headers["Content-Type"] == "image/jpeg"
         assert (await client.get("/assets/raven/skins/gold/don.jpg")).status == 200
-        for bad in ("/assets/raven/roles/../../tezmafia/config.py", "/assets/raven/banner.jpg",
-                    "/assets/raven/skins/laser/mafia.jpg", "/assets/raven/roles/nobody.jpg"):
+        for bad in (
+            "/assets/raven/roles/../../tezmafia/config.py",
+            "/assets/raven/banner.jpg",
+            "/assets/raven/skins/laser/mafia.jpg",
+            "/assets/raven/roles/nobody.jpg",
+        ):
             assert (await client.get(bad)).status == 404, bad  # only role portraits and skins are served

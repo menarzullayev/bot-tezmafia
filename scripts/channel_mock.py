@@ -96,8 +96,9 @@ def _avatar(size: int) -> Image.Image:
 
 
 def render(mock: dict) -> Image.Image:
-    bg, card, ivory, gold, ash, burgundy = (_rgb(PALETTE[k]) for k in
-                                            ("raven_black", "charcoal", "ivory", "gold", "ash", "burgundy"))
+    bg, card, ivory, gold, ash, burgundy = (
+        _rgb(PALETTE[k]) for k in ("raven_black", "charcoal", "ivory", "gold", "ash", "burgundy")
+    )
     body = _font(FONTS_REGULAR, 34)
     bold = _font(FONTS_BOLD, 30)
     small = _font(FONTS_REGULAR, 26)
@@ -130,8 +131,14 @@ def render(mock: dict) -> Image.Image:
     d.line((0, 120, W, 120), fill=burgundy, width=3)
 
     for m, mine, name, lines, h, rows, top in layout:
-        width = min(BUBBLE_MAX, max(int(max((_length(scratch, x, body) for x in lines), default=200)) + 56,
-                                    int(scratch.textlength(name or "", font=bold)) + 56, 260))
+        width = min(
+            BUBBLE_MAX,
+            max(
+                int(max((_length(scratch, x, body) for x in lines), default=200)) + 56,
+                int(scratch.textlength(name or "", font=bold)) + 56,
+                260,
+            ),
+        )
         if rows:
             width = BUBBLE_MAX
         x0 = W - PAD - width if mine else PAD

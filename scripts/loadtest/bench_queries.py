@@ -106,9 +106,18 @@ async def main() -> None:
         "unfinished(startup)": lambda: store.unfinished(),
         # Mini App
         "miniapp build_state": lambda: build_state(fake_app, {"id": u(), "first_name": "B", "language_code": "uz"}),
-        "miniapp build_state(owner)": lambda: build_state(fake_app, {"id": OWNER, "first_name": "S", "language_code": "uz"}),
+        "miniapp build_state(owner)": lambda: build_state(
+            fake_app, {"id": OWNER, "first_name": "S", "language_code": "uz"}
+        ),
     }
-    slow = {"top_stats(all time)", "group_stats(real)", "active_users(30d)", "report_since(24h)", "clan_top", "unfinished(startup)"}
+    slow = {
+        "top_stats(all time)",
+        "group_stats(real)",
+        "active_users(30d)",
+        "report_since(24h)",
+        "clan_top",
+        "unfinished(startup)",
+    }
     results = {}
     for name, fn in ops.items():
         runs = max(3, args.runs // 6) if name in slow else args.runs
@@ -125,7 +134,9 @@ async def main() -> None:
             "runs": runs,
         }
         r = results[name]
-        print(f"{name:28} p50 {r['p50']:>9.2f} ms   p95 {r['p95']:>9.2f}   max {r['max']:>9.2f}   (n={runs})", flush=True)
+        print(
+            f"{name:28} p50 {r['p50']:>9.2f} ms   p95 {r['p95']:>9.2f}   max {r['max']:>9.2f}   (n={runs})", flush=True
+        )
     if args.with_delete:
         t0 = time.perf_counter()
         await store.delete_user(FAKE_USER + n_users - 20)
@@ -133,7 +144,9 @@ async def main() -> None:
         results["delete_user"] = {"p50": ms, "p95": ms, "max": ms, "runs": 1}
         print(f"{'delete_user':28} {ms:>9.1f} ms (1 run)")
     # tidy the benchmark's own writes
-    await _exec(store, "DELETE FROM games WHERE id IN ({})".format(",".join("?" * len(saved))), saved) if saved else None
+    await _exec(
+        store, "DELETE FROM games WHERE id IN ({})".format(",".join("?" * len(saved))), saved
+    ) if saved else None
     await _exec(store, "DELETE FROM game_players WHERE game_id LIKE 'bench%'")
     await store.engine.dispose()
     if args.json:

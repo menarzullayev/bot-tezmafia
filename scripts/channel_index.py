@@ -46,7 +46,7 @@ def build(posts: list[dict], sent: dict, chat: int, username: str | None) -> str
         lines.append(f"<b>{title}</b>")
         for p in items:
             url = link(chat, username, sent[str(p["id"])]["post"])
-            lines.append(f"• <a href=\"{url}\">{html.escape(p['uz']['title'])}</a>")
+            lines.append(f'• <a href="{url}">{html.escape(p["uz"]["title"])}</a>')
     lines += ["", "🇷🇺 Русский и 🇬🇧 English — внутри каждого поста / inside every post.", "#mundarija"]
     return "\n".join(lines)
 
@@ -65,8 +65,9 @@ async def main() -> None:
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
-    posts = sorted((json.loads(f.read_text(encoding="utf-8")) for f in (ROOT / "posts").glob("*.json")),
-                   key=lambda p: p["id"])
+    posts = sorted(
+        (json.loads(f.read_text(encoding="utf-8")) for f in (ROOT / "posts").glob("*.json")), key=lambda p: p["id"]
+    )
     sent = json.loads((ROOT / ".state" / f"{args.chat}.json").read_text(encoding="utf-8"))
     text = build(posts, sent, args.chat, args.username)
     size = visible_length(text)

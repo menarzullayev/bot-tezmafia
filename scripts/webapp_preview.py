@@ -31,8 +31,9 @@ async def main(port: int = 8797) -> None:
     await store.credit_wallet(7, "Saidakbar", coins=320, gems=9)
     await store.buy_badge(7, "Saidakbar", "rose")
     await store.buy_skin(7, "Saidakbar", "gold", 0)
-    await store.quest_advance(time.strftime("%Y-%m-%d"), 7, {"play_2": 1, "play_3": 1, "win_1": 1, "win_2": 1,
-                              "survive_1": 1, "win_town": 1})
+    await store.quest_advance(
+        time.strftime("%Y-%m-%d"), 7, {"play_2": 1, "play_3": 1, "win_1": 1, "win_2": 1, "survive_1": 1, "win_town": 1}
+    )
     await store.credit_wallet(8, "Nodir", coins=200)
     await store.create_clan(7, "Saidakbar", "Qora Qarg‘a", 0)
     await store.join_clan(8, "qora qarg‘a", 30)
@@ -50,8 +51,11 @@ async def main(port: int = 8797) -> None:
         mark_dm_ok(game, uid)
     start(game)
     game.winner, game.phase = "town", Phase.FINISHED
-    game.chronicle = [{"n": 1, "seat": 2, "cause": "night"}, {"n": 1, "seat": 4, "cause": "vote"},
-                      {"n": 2, "seat": 3, "cause": "afk"}]
+    game.chronicle = [
+        {"n": 1, "seat": 2, "cause": "night"},
+        {"n": 1, "seat": 4, "cause": "vote"},
+        {"n": 2, "seat": 3, "cause": "afk"},
+    ]
     await store.save(game)
     await store.link_game(game.id, [p.user_id for p in game.players])
     fake_app = SimpleNamespace(store=store)
@@ -96,11 +100,16 @@ async def main(port: int = 8797) -> None:
         return web.json_response({"result": "ok", "state": await build_state(fake_app, user)})  # type: ignore[arg-type]
 
     app = web.Application()
-    app.add_routes([
-        web.post("/api/lang", lang), web.get(r"/assets/fonts/{name:[a-z0-9-]+\.woff2}", font),
-        web.get("/", index), web.get("/api/state", state), web.post("/api/theme", theme),
-        web.get(r"/assets/{path:raven/(?:roles|skins/(?:noir|gold|neon))/[a-z_]+\.jpg}", asset),
-    ])
+    app.add_routes(
+        [
+            web.post("/api/lang", lang),
+            web.get(r"/assets/fonts/{name:[a-z0-9-]+\.woff2}", font),
+            web.get("/", index),
+            web.get("/api/state", state),
+            web.post("/api/theme", theme),
+            web.get(r"/assets/{path:raven/(?:roles|skins/(?:noir|gold|neon))/[a-z_]+\.jpg}", asset),
+        ]
+    )
     runner = web.AppRunner(app)
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", port).start()

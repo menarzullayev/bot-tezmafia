@@ -120,7 +120,9 @@ async def test_skin_callback(app: App) -> None:
 
     def query(data: str):
         return SimpleNamespace(
-            data=data, from_user=SimpleNamespace(id=100, first_name="P0"), message=msg,
+            data=data,
+            from_user=SimpleNamespace(id=100, first_name="P0"),
+            message=msg,
             answer=AsyncMock(side_effect=lambda text=None, **k: answers.append(text)),
         )
 

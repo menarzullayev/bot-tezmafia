@@ -2,6 +2,7 @@
 
 Usage: python finalize.py <downloads_dir>
 """
+
 from __future__ import annotations
 
 import sys
@@ -22,10 +23,22 @@ LATER = [  # downloads after the crash, in generation order
     ("Raven Behind the Crimson Curtain.png", "f16-win-crook"),
 ]
 LABELS = {
-    "f01": "Stol ochildi", "f02": "Rollar tarqatildi", "f03": "Tun", "f04": "Tong",
-    "f05": "Tong, qurbon", "f06": "Sud", "f07": "Hukm tasdig'i", "f08": "Hukm muhri",
-    "f09": "Mafiya g'alabasi", "f10": "Shahar g'alabasi", "f11": "Manyak", "f12": "Suitsid",
-    "f13": "Arsonist", "f14": "Ayg'oqchi", "f15": "Afsungar", "f16": "Firibgar",
+    "f01": "Stol ochildi",
+    "f02": "Rollar tarqatildi",
+    "f03": "Tun",
+    "f04": "Tong",
+    "f05": "Tong, qurbon",
+    "f06": "Sud",
+    "f07": "Hukm tasdig'i",
+    "f08": "Hukm muhri",
+    "f09": "Mafiya g'alabasi",
+    "f10": "Shahar g'alabasi",
+    "f11": "Manyak",
+    "f12": "Suitsid",
+    "f13": "Arsonist",
+    "f14": "Ayg'oqchi",
+    "f15": "Afsungar",
+    "f16": "Firibgar",
 }
 
 
