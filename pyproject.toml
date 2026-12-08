@@ -16,10 +16,14 @@ dependencies = [
 [dependency-groups]
 dev = [
   "diff-cover==12.0.0",
+  "hypothesis==6.170.34",
   "mypy==2.4.1",
   "pytest==9.2.0",
   "pytest-asyncio==1.5.0",
   "pytest-cov==7.1.0",
+  "pytest-randomly==5.1.0",
+  "pytest-timeout==2.4.0",
+  "pytest-xdist==3.8.0",
   "ruff==0.17.6",
 ]
 
@@ -39,6 +43,7 @@ tezmafia = ["locales/*.json", "legal_urls.json", "webapp/static/*.html"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+timeout = 60
 testpaths = ["tests"]
 pythonpath = ["."]
 markers = ["qa: JIRA QA board ticket", "discrepancy: engine behaviour that differs from or is not covered by the player-facing text (docs/RULES-VERIFICATION.md)"]
