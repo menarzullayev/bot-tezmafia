@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from aiogram.types import CopyTextButton, DisabledButton, InlineKeyboardButton, InlineKeyboardMarkup
 
 from tezmafia.emoji import icon
@@ -15,7 +17,7 @@ def _btn(
     emoji: str | None = None,
     copy_text: str | None = None,
 ) -> InlineKeyboardButton:
-    kwargs: dict = {"text": text}
+    kwargs: dict[str, Any] = {"text": text}
     if callback_data:
         kwargs["callback_data"] = callback_data
     if url:
@@ -53,7 +55,7 @@ def _start_button(game: Game, lang: str) -> InlineKeyboardButton:
     label = t(lang, "btn.start")
     if len(game.players) < game.min_players:
         eid = icon("bolt")
-        extra = {"icon_custom_emoji_id": eid} if eid else {}
+        extra: dict[str, Any] = {"icon_custom_emoji_id": eid} if eid else {}
         return InlineKeyboardButton(
             text=f"{label} {len(game.players)}/{game.min_players}", disabled=DisabledButton(), **extra
         )
@@ -292,7 +294,7 @@ def delete_kb(lang: str = "uz") -> InlineKeyboardMarkup:
     )
 
 
-def config_kb(cfg: dict, lang: str = "uz") -> InlineKeyboardMarkup:
+def config_kb(cfg: dict[str, Any], lang: str = "uz") -> InlineKeyboardMarkup:
     from tezmafia.i18n import t
 
     def mode_btn(key: str) -> InlineKeyboardButton:

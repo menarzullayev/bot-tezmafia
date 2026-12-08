@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 import asyncio
+import functools
 import json
 import logging
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import BigInteger, Float, Integer, String, Text, delete, event, func, select, text
+from sqlalchemy.engine import CursorResult, Result
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -29,6 +31,18 @@ from tezmafia.shop import (
 )
 
 log = logging.getLogger(__name__)
+
+
+def _rowcount(result: Result[Any]) -> int:
+    """DML row count: the runtime object is a CursorResult, which SQLAlchemy's Result type does not expose."""
+    return cast(CursorResult[Any], result).rowcount
+
+
+async def _stat(s: AsyncSession, user_id: int) -> UserStat:
+    row = await s.get(UserStat, user_id)
+    if row is None:
+        raise RuntimeError(f"stats row missing for user {user_id}")
+    return row
 
 
 class Base(DeclarativeBase):
@@ -322,7 +336,7 @@ class ChatPref(Base):
     lang: Mapped[str] = mapped_column(String(8), default="uz")
 
 
-def _sqlite_pragmas(dbapi_conn, _record) -> None:
+def _sqlite_pragmas(dbapi_conn: Any, _record: Any) -> None:
     # busy_timeout makes a writer wait for another chat's write instead of failing with "database is locked".
     # No WAL: the file is shared between Windows and Linux boots on NTFS, and a plain file copy must stay a backup.
     cur = dbapi_conn.cursor()
@@ -434,7 +448,7 @@ class Store:
             # slow ranking query once it has been computed once.
             task = asyncio.create_task(self._refresh(key, fn))
             self._refreshing[key] = task
-            task.add_done_callback(lambda t, key=key: self._refreshed(key, t))
+            task.add_done_callback(functools.partial(self._refreshed, key))
         return hit[1]
 
     def _refreshed(self, key: Any, task: asyncio.Task[Any]) -> None:
@@ -546,7 +560,7 @@ class Store:
                         row.payload = json.dumps(data, ensure_ascii=False)
                         scrubbed += 1
             await s.commit()
-        return {"stats": stats.rowcount or 0, "prefs": prefs.rowcount or 0, "games": scrubbed}
+        return {"stats": _rowcount(stats) or 0, "prefs": _rowcount(prefs) or 0, "games": scrubbed}
 
     async def touch_activity(self, day: str, user_id: int, channel: str) -> None:
         async with self.session() as s:
@@ -564,7 +578,7 @@ class Store:
         if channel:
             sql += " AND channel = :c"
         async with self.session() as s:
-            return (await s.execute(text(sql), {"d": since_day, "c": channel})).scalar_one()
+            return cast(int, (await s.execute(text(sql), {"d": since_day, "c": channel})).scalar_one())
 
     async def report_since(self, since: float) -> dict[str, int]:
         """Counters for the owner's daily report."""
@@ -774,7 +788,7 @@ class Store:
 
         async with self.session() as s:
             await self._ensure(s, user_id, name)
-            row = await s.get(UserStat, user_id)
+            row = await _stat(s, user_id)
             streak = next_streak(row.daily_last or "", today, yesterday, row.daily_streak or 0)
             if streak is None:
                 return None
@@ -787,7 +801,7 @@ class Store:
                 {"d": today, "k": streak, "c": coins, "g": gems, "u": user_id},
             )
             await s.commit()
-            if not res.rowcount:
+            if not _rowcount(res):
                 return None  # a parallel claim won
         return {"streak": streak, "coins": coins, "gems": gems}
 
@@ -851,7 +865,7 @@ class Store:
                 text("UPDATE referrals SET rewarded = 1, rewarded_at = :t WHERE user_id = :u AND rewarded = 0"),
                 {"u": user_id, "t": time.time()},
             )
-            if not res.rowcount:
+            if not _rowcount(res):
                 return None
             ref = await s.get(Referral, user_id)
             await s.commit()
@@ -866,11 +880,15 @@ class Store:
     async def qualified_count(self, referrer_id: int) -> int:
         """Referrals that were paid out, i.e. whose player finished a first full game."""
         async with self.session() as s:
-            return (
-                await s.execute(
-                    text("SELECT COUNT(*) FROM referrals WHERE referrer_id = :r AND rewarded = 1"), {"r": referrer_id}
-                )
-            ).scalar_one()
+            return cast(
+                int,
+                (
+                    await s.execute(
+                        text("SELECT COUNT(*) FROM referrals WHERE referrer_id = :r AND rewarded = 1"),
+                        {"r": referrer_id},
+                    )
+                ).scalar_one(),
+            )
 
     async def claim_ref_tiers(self, referrer_id: int) -> list[RefTier]:
         """Pay every reached tier not yet paid; returns the tiers paid by this call.
@@ -893,7 +911,7 @@ class Store:
                     text("INSERT OR IGNORE INTO referral_tiers (user_id, tier, at) VALUES (:u, :n, :t)"),
                     {"u": referrer_id, "n": tier.invites, "t": time.time()},
                 )
-                if not res.rowcount:
+                if not _rowcount(res):
                     continue
                 await s.execute(
                     text(
@@ -990,7 +1008,7 @@ class Store:
                 {"m": month, "t": time.time()},
             )
             await s.commit()
-            return bool(res.rowcount)
+            return bool(_rowcount(res))
 
     async def record_source(self, user_id: int, source: str) -> bool:
         """Remember the source of a brand-new user's first /start; later /starts and old players change nothing."""
@@ -1002,7 +1020,7 @@ class Store:
                 {"u": user_id, "s": source[:32], "t": time.time()},
             )
             await s.commit()
-            return bool(res.rowcount)
+            return bool(_rowcount(res))
 
     async def source_funnel(self, since: float, until: float | None = None, limit: int = 15) -> list[dict[str, Any]]:
         """Per source for users who first arrived in the window: new → played a game → finished a full game.
@@ -1044,7 +1062,7 @@ class Store:
                 {"c": chat_id},
             )
             await s.commit()
-            return bool(res.rowcount)
+            return bool(_rowcount(res))
 
     async def subscribe(self, schedule_id: int, user_id: int) -> bool:
         async with self.session() as s:
@@ -1119,7 +1137,7 @@ class Store:
         async with self.session() as s:
             res = await s.execute(delete(ChatBan).where(ChatBan.chat_id == chat_id, ChatBan.user_id == user_id))
             await s.commit()
-            return bool(res.rowcount)
+            return bool(_rowcount(res))
 
     async def is_banned(self, chat_id: int, user_id: int) -> bool:
         async with self.session() as s:
@@ -1200,7 +1218,7 @@ class Store:
                     got["gems"] += 10  # every skin owned already: its value in gems
                     await s.execute(text("UPDATE stats SET gems = gems + 10 WHERE user_id = :u"), {"u": user_id})
             if got["badge"]:
-                st = await s.get(UserStat, user_id)
+                st = await _stat(s, user_id)
                 badges = json.loads(st.badges or "[]")
                 if PASS_BADGE[0] not in badges:
                     st.badges = json.dumps([*badges, PASS_BADGE[0]])
@@ -1249,7 +1267,7 @@ class Store:
                     text("UPDATE stats SET gems = gems - :g WHERE user_id = :u AND COALESCE(gems, 0) >= :g"),
                     {"g": cost, "u": user_id},
                 )
-                if not paid.rowcount:
+                if not _rowcount(paid):
                     await s.rollback()
                     return "no_gems"
             if row is None:
@@ -1303,7 +1321,7 @@ class Store:
                 {"c": chat_id, "u": user_id, "t": time.time()},
             )
             await s.commit()
-            return bool(res.rowcount)
+            return bool(_rowcount(res))
 
     async def claim_founder_reward(self, chat_id: int, max_groups: int) -> int | None:
         """The founder to pay for this group's first full game, once, within the per-person cap."""
@@ -1386,7 +1404,7 @@ class Store:
                 text("UPDATE stats SET coins = coins - :c WHERE user_id = :u AND COALESCE(coins, 0) >= :c"),
                 {"c": cost, "u": user_id},
             )
-            if not paid.rowcount:
+            if not _rowcount(paid):
                 await s.rollback()
                 return "money"
             clan = Clan(name=name, name_key=key, owner_id=user_id, created_at=time.time())
@@ -1503,7 +1521,7 @@ class Store:
                 {"w": week, "t": time.time()},
             )
             await s.commit()
-            return bool(res.rowcount)
+            return bool(_rowcount(res))
 
     async def grant_badge(self, user_id: int, key: str, emoji: str) -> None:
         """Give a non-purchasable badge (e.g. the tournament trophy) and wear it."""
@@ -1526,7 +1544,7 @@ class Store:
                     text("INSERT OR IGNORE INTO achievements (user_id, key, at) VALUES (:u, :k, :t)"),
                     {"u": user_id, "k": key, "t": time.time()},
                 )
-                if res.rowcount:
+                if _rowcount(res):
                     fresh.append(key)
             await s.commit()
         return fresh
@@ -1545,7 +1563,7 @@ class Store:
         acc = await self.get_account(user_id)
         return (acc["name"], acc["games"], acc["wins"])
 
-    async def get_account(self, user_id: int) -> dict:
+    async def get_account(self, user_id: int) -> dict[str, Any]:
         async with self.session() as s:
             row = await s.get(UserStat, user_id)
             if not row:
@@ -1606,7 +1624,7 @@ class Store:
                 ),
                 {"ch": charge_id, "u": user_id, "p": product, "s": stars, "c": coins, "t": time.time()},
             )
-            if not res.rowcount:
+            if not _rowcount(res):
                 return False
             await self._ensure(s, user_id, name)
             if coins:
@@ -1677,7 +1695,7 @@ class Store:
         emoji, cost = BADGES[key]
         async with self.session() as s:
             await self._ensure(s, user_id, name)
-            row = await s.get(UserStat, user_id)
+            row = await _stat(s, user_id)
             owned = json.loads(row.badges or "[]")
             if key in owned:
                 row.badge = emoji
@@ -1687,7 +1705,7 @@ class Store:
                 text("UPDATE stats SET gems = gems - :g WHERE user_id = :u AND COALESCE(gems, 0) >= :g"),
                 {"g": cost, "u": user_id},
             )
-            if not res.rowcount:
+            if not _rowcount(res):
                 return "no_gems"
             await s.refresh(row)
             row.badges = json.dumps([*owned, key])
@@ -1718,7 +1736,7 @@ class Store:
     async def buy_item(self, user_id: int, name: str, item_key: str) -> tuple[bool, str]:
         if item_key not in ITEMS:
             return False, "no_item"
-        cost = int(ITEMS[item_key]["cost"])
+        cost = int(cast(int, ITEMS[item_key]["cost"]))
         async with self.session() as s:
             row = await s.get(UserStat, user_id)
             if row is None:
@@ -1729,7 +1747,7 @@ class Store:
                 text("UPDATE stats SET coins = coins - :c WHERE user_id = :u AND COALESCE(coins, 0) >= :c"),
                 {"c": cost, "u": user_id},
             )
-            if not spent.rowcount:
+            if not _rowcount(spent):
                 return False, "no_money"
             await s.refresh(row)
             try:
@@ -1786,7 +1804,7 @@ class Store:
                 text("UPDATE stats SET coins = coins - :c WHERE user_id = :u AND COALESCE(coins, 0) >= :c"),
                 {"c": ROLE_TICKET_COST, "u": user_id},
             )
-            if not spent.rowcount:
+            if not _rowcount(spent):
                 return False, "no_money"
             await s.refresh(row)
             row.next_role = role
@@ -1841,7 +1859,7 @@ class Store:
             q = await s.execute(select(UserStat).order_by(UserStat.wins.desc(), UserStat.games.desc()).limit(limit))
             return [(r.name or str(r.user_id), r.games, r.wins) for r in q.scalars()]
 
-    async def chat_settings(self, chat_id: int) -> dict:
+    async def chat_settings(self, chat_id: int) -> dict[str, Any]:
         async with self.session() as s:
             row = await s.get(ChatSettings, chat_id)
         try:
@@ -1850,7 +1868,7 @@ class Store:
             data = {}
         return data if isinstance(data, dict) else {}
 
-    async def set_chat_setting(self, chat_id: int, key: str, value: object) -> dict:
+    async def set_chat_setting(self, chat_id: int, key: str, value: object) -> dict[str, Any]:
         async with self.session() as s:
             row = await s.get(ChatSettings, chat_id)
             data = json.loads(row.data) if row and row.data else {}

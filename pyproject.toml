@@ -56,7 +56,7 @@ target-version = "py314"
 # Standard rule set (0007): pyflakes, pycodestyle, import order, bugbear, pyupgrade, security, async, typing and more.
 select = [
     "E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "S", "ASYNC", "RUF", "PT", "T20",
-    "DTZ", "TID",
+    "DTZ", "TID", "PGH",
 ]
 ignore = ["E501"]
 # Uzbek and Russian texts legitimately contain look-alike letters.
@@ -146,7 +146,3 @@ python_version = "3.14"
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["tezmafia"]
-# shortcut: legacy untyped modules from the PR1 rollout; each is removed from this list when typed (PR2).
-[[tool.mypy.overrides]]
-module = ["tezmafia.bot", "tezmafia.db", "tezmafia.keyboards", "tezmafia.texts", "tezmafia.cards", "tezmafia.roles", "tezmafia.webapp.server"]
-ignore_errors = true
