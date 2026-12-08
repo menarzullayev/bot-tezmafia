@@ -110,6 +110,8 @@ from tezmafia.keyboards import (
     top_kb,
     vote_kb,
 )
+from tezmafia.observability.context_aiogram import HandlerLogContext, UpdateLogContext
+from tezmafia.observability.logging_setup import configure_logging
 from tezmafia.roles import NIGHT_ROLES, ROLE_FACTION, SPECIALS, Role
 from tezmafia.services.analytics import ActivityMiddleware
 from tezmafia.services.mute import apply_phase_mutes, unmute_all
@@ -3270,23 +3272,17 @@ async def _sync_profile_photo(bot: Bot) -> None:
 async def run() -> None:
     global app
     settings = Settings()
-    handlers: list[logging.Handler] = []
+    configure_logging(settings.log_level)
     if settings.log_file:
         from logging.handlers import RotatingFileHandler
 
         Path(settings.log_file).parent.mkdir(parents=True, exist_ok=True)
-        handlers.append(RotatingFileHandler(settings.log_file, maxBytes=5_000_000, backupCount=5, encoding="utf-8"))
-        # stderr (kept by the supervisor without rotation) only gets warnings and crashes.
-        stream = logging.StreamHandler()
-        stream.setLevel(logging.WARNING)
-        handlers.append(stream)
-    else:
-        handlers.append(logging.StreamHandler())
-    logging.basicConfig(
-        level=getattr(logging, settings.log_level.upper(), logging.INFO),
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-        handlers=handlers,
-    )
+        root = logging.getLogger()
+        file_handler = RotatingFileHandler(settings.log_file, maxBytes=5_000_000, backupCount=5, encoding="utf-8")
+        file_handler.setFormatter(root.handlers[0].formatter)
+        root.addHandler(file_handler)
+        # stdout (kept with stderr by the supervisor, not rotated) only gets warnings and crashes.
+        root.handlers[0].setLevel(logging.WARNING)
     if not settings.tezmafia_production:
         log.error("TEZMAFIA_PRODUCTION is not set: refusing to poll Telegram (only the production machine may)")
         raise SystemExit(NOT_PRODUCTION)
@@ -3302,6 +3298,8 @@ async def run() -> None:
     bot.session.middleware(RetryAfterMiddleware())
     app = App(settings, store, bot)
     dp = Dispatcher()
+    dp.update.outer_middleware(UpdateLogContext())
+    dp.message.middleware(HandlerLogContext())
     dp.update.outer_middleware(ActivityMiddleware(store))
     dp.include_router(router)
     try:
