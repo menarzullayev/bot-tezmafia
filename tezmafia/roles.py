@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import random
+from collections.abc import Collection
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -227,7 +229,7 @@ def without(bag: RoleBag, disabled: set[str] | list[str]) -> RoleBag:
     return dataclasses.replace(bag, citizen=bag.citizen + freed, **{k: 0 for k in off})
 
 
-def chaos_bag(n: int, rng=None, disabled: set[str] | list[str] = ()) -> RoleBag:
+def chaos_bag(n: int, rng: random.Random | None = None, disabled: Collection[str] = ()) -> RoleBag:
     """Chaos mode: the classic mafia/detective/doctor core, but the special roles are drawn at random.
 
     At least one special from six players up, never more than the citizens can give.

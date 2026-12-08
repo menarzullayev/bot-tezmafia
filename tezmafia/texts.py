@@ -355,7 +355,7 @@ def profile_text(
     wins: int,
     coins: int = 0,
     gems: int = 0,
-    inventory: dict | None = None,
+    inventory: dict[str, Any] | None = None,
     next_role: str = "",
     lang: str = "uz",
     vip_until: float | None = None,
@@ -404,7 +404,7 @@ def profile_text(
     return "\n".join(lines)
 
 
-def shop_text(coins: int, gems: int, inventory: dict | None = None, lang: str = "uz") -> str:
+def shop_text(coins: int, gems: int, inventory: dict[str, Any] | None = None, lang: str = "uz") -> str:
     from tezmafia.shop import ITEMS
 
     lines = [
@@ -475,7 +475,7 @@ def invite_progress(qualified: int, nxt: Any, lang: str = "uz") -> str:
     return t(lang, "invite.progress", q=qualified, next=nxt.invites, rewards=tier_rewards(nxt, lang))
 
 
-def source_lines(rows: list[dict], lang: str = "uz") -> list[str]:
+def source_lines(rows: list[dict[str, Any]], lang: str = "uz") -> list[str]:
     from html import escape
 
     if not rows:
@@ -511,7 +511,7 @@ def chronicle_lines(game: Game, lang: str = "uz") -> list[str]:
     return lines
 
 
-def funnel_lines(f: dict, lang: str = "uz") -> list[str]:
+def funnel_lines(f: dict[str, Any], lang: str = "uz") -> list[str]:
     """Funnel rows with the share of the previous step (lobby → started → finished)."""
 
     def pct(a: int, b: int) -> str:
@@ -526,7 +526,7 @@ def funnel_lines(f: dict, lang: str = "uz") -> list[str]:
     ]
 
 
-def weekly_digest(week: str, games: int, players: int, winners: list, clans: list, lang: str = "uz") -> str:
+def weekly_digest(week: str, games: int, players: int, winners: list[Any], clans: list[Any], lang: str = "uz") -> str:
     from html import escape
 
     lines = [f"<b>{t(lang, 'news.title', week=week)}</b>", t(lang, "news.stats", games=games, players=players)]
@@ -543,7 +543,7 @@ def weekly_digest(week: str, games: int, players: int, winners: list, clans: lis
     return "\n".join(lines)
 
 
-def group_stats_text(stats: dict, season: str, lang: str = "uz") -> str:
+def group_stats_text(stats: dict[str, Any], season: str, lang: str = "uz") -> str:
     from html import escape
 
     lines = [
@@ -604,7 +604,7 @@ def _legal_url(kind: str, lang: str) -> str:
 
     path = Path(__file__).with_name("legal_urls.json")
     try:
-        urls = json.loads(path.read_text(encoding="utf-8")).get(kind, {})
+        urls: dict[str, str] = json.loads(path.read_text(encoding="utf-8")).get(kind, {})
     except OSError, ValueError:
         return ""
     # Full pages exist in uz, ru, en; the other locales read the closest one.
@@ -647,7 +647,7 @@ def game_over_rich(game: Game, lang: str = "uz") -> str:
     return f"{head}<table bordered striped><tr><th>#</th><th></th><th>{escape(t(lang, 'go.roles'))}</th><th></th></tr>{rows}</table>"
 
 
-def config_text(cfg: dict, lang: str = "uz") -> str:
+def config_text(cfg: dict[str, Any], lang: str = "uz") -> str:
     def flag(on: bool) -> str:
         return "✅" if on else "❌"
 

@@ -40,7 +40,9 @@ def _rgb(hex_color: str) -> tuple[int, int, int]:
     return tuple(int(hex_color[i : i + 2], 16) for i in (1, 3, 5))  # type: ignore[return-value]
 
 
-def _fit(draw: ImageDraw.ImageDraw, text: str, paths: tuple[str, ...], size: int, max_w: int):
+def _fit(
+    draw: ImageDraw.ImageDraw, text: str, paths: tuple[str, ...], size: int, max_w: int
+) -> tuple[str, ImageFont.FreeTypeFont | ImageFont.ImageFont]:
     """Largest font (down to 60% of `size`) that fits `max_w`; text is cut with an ellipsis if still too long."""
     for s in range(size, int(size * 0.6), -2):
         font = _font(paths, s)
@@ -59,7 +61,7 @@ def result_card(
     img = Image.new("RGB", (W, H), bg)
     path = role_card(role, skin)
     if path and (ASSETS / path).is_file():
-        portrait = Image.open(ASSETS / path).convert("RGB").resize((H, H), Image.LANCZOS)
+        portrait = Image.open(ASSETS / path).convert("RGB").resize((H, H), Image.Resampling.LANCZOS)
         img.paste(portrait, (0, 0))
         # soft edge from the portrait into the dark panel
         fade = Image.linear_gradient("L").rotate(90).resize((160, H))

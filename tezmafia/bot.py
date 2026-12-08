@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import functools
 import hashlib
 import json
 import logging
@@ -10,7 +11,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from html import escape
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
@@ -482,8 +483,8 @@ class App:
                 pending.append((p.user_id, p.first_name, "refund"))
                 continue
             p.role, other.role = other.role, p.role
-            p.faction = ROLE_FACTION[Role(p.role)].value
-            other.faction = ROLE_FACTION[Role(other.role)].value
+            p.faction = ROLE_FACTION[Role(cast(str, p.role))].value
+            other.faction = ROLE_FACTION[Role(cast(str, other.role))].value
             claimed.add(want)
             pending.append((p.user_id, p.first_name, "claim"))
         return pending
@@ -504,7 +505,7 @@ class App:
         game.deadline = time.time() + self.settings.lobby_seconds
         await self.persist(game)
         await self.refresh_lobby(game)
-        self.schedule(game.id, self.settings.lobby_seconds, lambda gid=game.id: self._timed_lobby_expire(gid))
+        self.schedule(game.id, self.settings.lobby_seconds, functools.partial(self._timed_lobby_expire, game.id))
         return game
 
     async def invite_last_words(self, game: Game, seats: list[int]) -> None:
@@ -652,19 +653,19 @@ class App:
             )
             day = time.strftime("%Y-%m-%d")
             uid, name, incs = p.user_id, p.first_name, quest_increments(day, outcome)
-            done_quests = await retry(lambda uid=uid, incs=incs, day=day: self.store.quest_advance(day, uid, incs))
+            done_quests = await retry(functools.partial(self.store.quest_advance, day, uid, incs))
             if done_quests:
                 n = len(done_quests)
-                await retry(lambda uid=uid, name=name, n=n: self.store.credit_wallet(uid, name, coins=QUEST_COINS * n))
-                await retry(lambda uid=uid, n=n: self.store.add_xp(uid, QUEST_XP * n))
+                await retry(functools.partial(self.store.credit_wallet, uid, name, coins=QUEST_COINS * n))
+                await retry(functools.partial(self.store.add_xp, uid, QUEST_XP * n))
                 state = await self.store.quest_state(day, uid)
                 if all(state.get(k, (0, False))[1] for k in todays_quests(day)):
-                    await retry(lambda uid=uid, name=name: self.store.credit_wallet(uid, name, gems=1))
+                    await retry(functools.partial(self.store.credit_wallet, uid, name, gems=1))
                 quest_notes[uid] = done_quests
             # First full game pays the referral; take_referral pays once, so bot-table games played earlier don't lose it.
-            await retry(lambda uid=uid, name=name: self.reward_referral(uid, name))
+            await retry(functools.partial(self.reward_referral, uid, name))
             keys = earned(outcome)
-            fresh = await retry(lambda uid=uid, keys=keys: self.store.award(uid, keys))
+            fresh = await retry(functools.partial(self.store.award, uid, keys))
             before, after = level_of(totals["xp"] - xp_for(won, p.alive)), level_of(totals["xp"])
             if fresh or after > before or uid in quest_notes:
                 lang = await self.lang(uid)
@@ -1079,13 +1080,14 @@ class App:
 
     def phase_timer(self, phase: str) -> Callable[[str], Awaitable[None]] | None:
         """The handler that ends a timed phase, or None for phases without a deadline."""
-        return {
+        handlers: dict[str, Callable[[str], Awaitable[None]]] = {
             Phase.NIGHT: self._timed_resolve_night,
             Phase.DAY: self._timed_begin_vote,
             Phase.VOTING: self._timed_resolve_vote,
             Phase.LYNCH: self._timed_resolve_lynch,
             Phase.LOBBY: self._timed_lobby_expire,
-        }.get(phase)
+        }
+        return handlers.get(phase)
 
     async def recover(self) -> None:
         now = time.time()
@@ -1099,7 +1101,7 @@ class App:
                     game.deadline = now + remain
                     await self.persist(game)
                     log.info("recover grace game=%s phase=%s +%.0fs", game.id, game.phase, remain)
-                self.schedule(game.id, remain, lambda gid=game.id, fn=factory: fn(gid))
+                self.schedule(game.id, remain, functools.partial(factory, game.id))
             elif game.phase == Phase.ROLE_ASSIGNMENT:
                 # Crashed between dealing roles and the first night: DMs may be missing, so resend them.
                 # Role tickets of that start are not charged (their claims were only in memory).
@@ -1163,7 +1165,7 @@ class App:
                 continue
             self._chat_of[game.id] = game.chat_id
             log.warning("watchdog re-armed game=%s phase=%s", game.id, game.phase)
-            self.schedule(game.id, 1.0, lambda gid=game.id, fn=factory: fn(gid))
+            self.schedule(game.id, 1.0, functools.partial(factory, game.id))
             rearmed.append(game.id)
             await self.alerts.send(
                 f"stuck:{game.id}", f"⚠️ Qotib qolgan o'yin qayta ishga tushirildi: {game.id} ({game.phase})"
@@ -1279,7 +1281,7 @@ async def cmd_join(message: Message) -> None:
             await message.answer(texts.action_reason("full", await _lang(message.chat.id)))
             return
         await app.refresh_lobby(game)
-        if not game.by_user(message.from_user.id) or not game.by_user(message.from_user.id).dm_ok:
+        if not (player := game.by_user(message.from_user.id)) or not player.dm_ok:
             await message.answer(
                 t(
                     await _lang(message.chat.id),
@@ -1354,7 +1356,7 @@ async def cb_role_card(query: CallbackQuery) -> None:
     await query.answer()
     if query.message:
         lang = await _lang(query.message.chat.id)
-        await _answer_with_photo(query.message, role_card(key), texts.role_card(key, lang))
+        await _answer_with_photo(cast(Message, query.message), role_card(key), texts.role_card(key, lang))
 
 
 @router.message(Command("leave"))
@@ -1391,7 +1393,7 @@ async def cmd_extend(message: Message) -> None:
             return
         await app.persist(game)
         remain = max(1.0, (game.deadline or time.time()) - time.time())
-        app.schedule(game.id, remain, lambda gid=game.id: app._timed_lobby_expire(gid))
+        app.schedule(game.id, remain, functools.partial(app._timed_lobby_expire, game.id))
         await message.answer(texts.extended(app.settings.extend_seconds, lang))
 
 
@@ -1450,10 +1452,10 @@ async def cb_top(query: CallbackQuery) -> None:
     text = await _top_view(view, chat.id, lang)
     await query.answer()
     try:
-        if query.message.photo:
-            await query.message.edit_caption(caption=text, reply_markup=top_kb(view, in_group, lang))
+        if cast(Message, query.message).photo:
+            await cast(Message, query.message).edit_caption(caption=text, reply_markup=top_kb(view, in_group, lang))
         else:
-            await query.message.edit_text(text, reply_markup=top_kb(view, in_group, lang))
+            await cast(Message, query.message).edit_text(text, reply_markup=top_kb(view, in_group, lang))
     except TelegramAPIError:
         pass
 
@@ -1596,7 +1598,7 @@ async def cb_recruiter_toggle(query: CallbackQuery) -> None:
     await app.store.set_recruiter_hidden(query.from_user.id, hidden)
     await query.answer(t(lang, "recruit.hidden_on" if hidden else "recruit.hidden_off"), show_alert=True)
     try:
-        await query.message.edit_reply_markup(reply_markup=lang_kb(lang, hidden))
+        await cast(Message, query.message).edit_reply_markup(reply_markup=lang_kb(lang, hidden))
     except TelegramAPIError:
         pass
 
@@ -1606,7 +1608,7 @@ async def cmd_help(message: Message) -> None:
     lang = await _lang(message.chat.id)
     rich_ok = False
     try:
-        await message.bot.send_rich_message(
+        await cast(Bot, message.bot).send_rich_message(
             message.chat.id,
             InputRichMessage(html=texts.help_html(lang)),
         )
@@ -1651,7 +1653,9 @@ async def cb_config(query: CallbackQuery) -> None:
     elif key == "roles":
         await query.answer()
         try:
-            await query.message.edit_text(t(lang, "config.roles_title"), reply_markup=config_roles_kb(cfg["off"], lang))
+            await cast(Message, query.message).edit_text(
+                t(lang, "config.roles_title"), reply_markup=config_roles_kb(cfg["off"], lang)
+            )
         except TelegramAPIError:
             pass
         return
@@ -1660,6 +1664,7 @@ async def cb_config(query: CallbackQuery) -> None:
     elif key in ("day", "night"):
         from tezmafia.shop import PREMIUM_DAY_CHOICES, PREMIUM_NIGHT_CHOICES
 
+        choices: tuple[int, ...]
         if await app.store.chat_premium(chat_id):
             choices = PREMIUM_DAY_CHOICES if key == "day" else PREMIUM_NIGHT_CHOICES
         else:
@@ -1672,7 +1677,7 @@ async def cb_config(query: CallbackQuery) -> None:
     cfg = await app.chat_cfg(chat_id)
     await query.answer(t(lang, "config.saved"))
     try:
-        await query.message.edit_text(texts.config_text(cfg, lang), reply_markup=config_kb(cfg, lang))
+        await cast(Message, query.message).edit_text(texts.config_text(cfg, lang), reply_markup=config_kb(cfg, lang))
     except TelegramAPIError:
         pass
 
@@ -1720,7 +1725,7 @@ async def cb_config_role(query: CallbackQuery) -> None:
     await app.store.set_chat_setting(chat_id, "off", off)
     await query.answer(t(lang, "config.saved"))
     try:
-        await query.message.edit_reply_markup(reply_markup=config_roles_kb(off, lang))
+        await cast(Message, query.message).edit_reply_markup(reply_markup=config_roles_kb(off, lang))
     except TelegramAPIError:
         pass
 
@@ -2047,7 +2052,7 @@ async def cmd_groupstats(message: Message) -> None:
             month = _month_back(back)
             top = await app.store.season_top(month, chat_id=message.chat.id, limit=1)
             m = await app.store.cached(
-                ("group", message.chat.id, month), lambda m=month: app.store.group_stats(message.chat.id, m)
+                ("group", message.chat.id, month), functools.partial(app.store.group_stats, message.chat.id, month)
             )
             if top:
                 name, _games, wins = top[0]
@@ -2135,7 +2140,7 @@ async def cb_pass(query: CallbackQuery) -> None:
         if query.message:
             text, kb = await _pass_view(user.id, lang)
             try:
-                await query.message.edit_text(text, reply_markup=kb)
+                await cast(Message, query.message).edit_text(text, reply_markup=kb)
             except TelegramAPIError:
                 pass
         return
@@ -2294,7 +2299,9 @@ async def cb_skin(query: CallbackQuery) -> None:
     worn, owned = await app.store.skins_of(user.id)
     gems = (await app.store.get_account(user.id))["gems"]
     try:
-        await query.message.edit_caption(caption=_skins_text(gems, lang), reply_markup=skins_kb(owned, worn, lang))
+        await cast(Message, query.message).edit_caption(
+            caption=_skins_text(gems, lang), reply_markup=skins_kb(owned, worn, lang)
+        )
     except TelegramAPIError:
         await query.message.answer(_skins_text(gems, lang), reply_markup=skins_kb(owned, worn, lang))
 
@@ -2357,7 +2364,7 @@ async def cb_delete(query: CallbackQuery) -> None:
     lang = await _lang(query.from_user.id)
     if parts[1] != "yes":
         await query.answer()
-        await query.message.edit_text(t(lang, "delete.cancelled"))
+        await cast(Message, query.message).edit_text(t(lang, "delete.cancelled"))
         return
     if await app.store.by_user_lobby_or_live(query.from_user.id):
         await query.answer(t(lang, "delete.busy"), show_alert=True)
@@ -2365,7 +2372,7 @@ async def cb_delete(query: CallbackQuery) -> None:
     result = await app.store.delete_user(query.from_user.id)
     log.info("user data deleted user=%s %s", query.from_user.id, result)
     await query.answer()
-    await query.message.edit_text(t(lang, "delete.done"))
+    await cast(Message, query.message).edit_text(t(lang, "delete.done"))
 
 
 @router.message(Command("startgame"))
@@ -2741,7 +2748,7 @@ async def cb_menu(query: CallbackQuery) -> None:
     if action == "profile":
         acc = await app.store.get_account(query.from_user.id)
         await _answer_with_photo(
-            query.message,
+            cast(Message, query.message),
             media("menu_profile"),
             texts.profile_text(
                 acc["name"] or query.from_user.first_name,
@@ -2763,7 +2770,7 @@ async def cb_menu(query: CallbackQuery) -> None:
     if action == "shop":
         acc = await app.store.get_account(query.from_user.id)
         await _answer_with_photo(
-            query.message,
+            cast(Message, query.message),
             media("menu_shop"),
             texts.shop_text(acc["coins"], acc["gems"], acc["inventory"], lang),
             reply_markup=shop_kb(lang),
@@ -2803,10 +2810,10 @@ async def cb_buy(query: CallbackQuery) -> None:
         text = texts.shop_text(acc["coins"], acc["gems"], acc["inventory"], lang)
         try:
             # The shop may be a photo with the text as its caption.
-            if query.message.photo:
-                await query.message.edit_caption(caption=text, reply_markup=shop_kb(lang))
+            if cast(Message, query.message).photo:
+                await cast(Message, query.message).edit_caption(caption=text, reply_markup=shop_kb(lang))
             else:
-                await query.message.edit_text(text, reply_markup=shop_kb(lang))
+                await cast(Message, query.message).edit_text(text, reply_markup=shop_kb(lang))
         except TelegramAPIError:
             pass
 
@@ -2988,7 +2995,7 @@ async def cb_badge(query: CallbackQuery) -> None:
     acc = await app.store.get_account(user.id)
     owned = await app.store.owned_badges(user.id)
     try:
-        await query.message.edit_text(
+        await cast(Message, query.message).edit_text(
             texts.gems_text(acc["gems"], lang), reply_markup=gems_kb(owned, acc["badge"], lang)
         )
     except TelegramAPIError:
@@ -3165,7 +3172,7 @@ async def _sync_bot_commands(bot: Bot) -> None:
         for lang, tg in [("uz", None), *TG_LANG.items()]:
             lists = _bot_command_lists(lang)
             for scope, idx in scopes:
-                kwargs: dict = {"scope": scope}
+                kwargs: dict[str, Any] = {"scope": scope}
                 if tg:
                     kwargs["language_code"] = tg
                 await bot.set_my_commands(lists[idx], **kwargs)
@@ -3203,7 +3210,7 @@ async def _sync_bot_profile(bot: Bot) -> None:
             await bot.set_my_name("TezMafia")
         for lang, tg in [("uz", None), *TG_LANG.items()]:
             short, desc = profile[lang]
-            kwargs: dict = {"language_code": tg} if tg else {}
+            kwargs: dict[str, Any] = {"language_code": tg} if tg else {}
             await bot.set_my_short_description(short, **kwargs)
             await bot.set_my_description(desc, **kwargs)
         Path("data").mkdir(exist_ok=True)

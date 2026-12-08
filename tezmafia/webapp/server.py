@@ -437,6 +437,7 @@ async def invoice(request: web.Request) -> web.Response:
     body = await request.json()
     key = str(body.get("product", ""))
     lang = await app.store.get_lang(user["id"])
+    extra: dict[str, Any]
     if key == "vip":
         title, desc, stars, extra = (
             "TezMafia VIP",
@@ -568,7 +569,7 @@ async def font(request: web.Request) -> web.FileResponse:
 
 @web.middleware
 async def security_headers(request: web.Request, handler: Any) -> web.StreamResponse:
-    resp = await handler(request)
+    resp: web.StreamResponse = await handler(request)
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("Referrer-Policy", "no-referrer")
     return resp
