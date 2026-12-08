@@ -211,7 +211,12 @@ class App:
 
     def timer(self, game: Game, key: str) -> int:
         s = self.settings
-        defaults = {"night": s.night_action_seconds, "day": s.discussion_seconds, "vote": s.voting_seconds, "lynch": s.lynch_seconds}
+        defaults = {
+            "night": s.night_action_seconds,
+            "day": s.discussion_seconds,
+            "vote": s.voting_seconds,
+            "lynch": s.lynch_seconds,
+        }
         return int(game.timers.get(key) or defaults[key])
 
     def mute_on(self, game: Game) -> bool:
@@ -279,7 +284,7 @@ class App:
                 link_preview_options=NO_PREVIEW,
                 **kwargs,
             )
-        except (TelegramBadRequest, TelegramRetryAfter, TelegramAPIError):
+        except TelegramBadRequest, TelegramRetryAfter, TelegramAPIError:
             log.exception("group send failed chat=%s", game.chat_id)
             return None
 
@@ -320,7 +325,7 @@ class App:
                 **kwargs,
             )
             return True
-        except (TelegramForbiddenError, TelegramBadRequest):
+        except TelegramForbiddenError, TelegramBadRequest:
             return False
         except TelegramAPIError:
             # Network hiccup or a flood wait longer than the middleware absorbs: try once more.
@@ -624,9 +629,17 @@ class App:
         people = humans(game)
         tier = reward_tier(len(people), len(game.players))
         rows = [(p.user_id, p.first_name, player_won(game, p), p.alive, p.seat in afk_seats) for p in people]
-        all_totals = await retry(lambda: self.store.record_game(
-            game.id, game.chat_id, rows, time.strftime("%Y-%m"), week_key(), (FAIR_AFK_PENALTY, FAIR_GAME_BONUS), tier
-        ))
+        all_totals = await retry(
+            lambda: self.store.record_game(
+                game.id,
+                game.chat_id,
+                rows,
+                time.strftime("%Y-%m"),
+                week_key(),
+                (FAIR_AFK_PENALTY, FAIR_GAME_BONUS),
+                tier,
+            )
+        )
         for p in people:
             won = player_won(game, p)
             totals = all_totals[p.user_id]
@@ -655,8 +668,10 @@ class App:
             before, after = level_of(totals["xp"] - xp_for(won, p.alive)), level_of(totals["xp"])
             if fresh or after > before or uid in quest_notes:
                 lang = await self.lang(uid)
-                lines = [texts.progress_dm(fresh, after if after > before else None, lang),
-                         *texts.quest_lines(quest_notes.get(uid, []), lang)]
+                lines = [
+                    texts.progress_dm(fresh, after if after > before else None, lang),
+                    *texts.quest_lines(quest_notes.get(uid, []), lang),
+                ]
                 notes[uid] = "\n".join(line for line in lines if line)
         await self.reward_founder(game)
         for p, won, totals in card_jobs:
@@ -685,13 +700,22 @@ class App:
             skin = (await self.store.skins_of(player.user_id))[0]
             async with self.card_slots:
                 data = await asyncio.to_thread(
-                    result_card, player.first_name, player.role or "citizen", role_title(lang, player.role or "citizen"),
-                    won, line, f"{footer} · @{self.settings.bot_username}", skin,
+                    result_card,
+                    player.first_name,
+                    player.role or "citizen",
+                    role_title(lang, player.role or "citizen"),
+                    won,
+                    line,
+                    f"{footer} · @{self.settings.bot_username}",
+                    skin,
                 )
             msg = await self.bot.send_photo(
-                player.user_id, BufferedInputFile(data, "tezmafia.jpg"), caption=caption, reply_markup=share_kb(lang),
+                player.user_id,
+                BufferedInputFile(data, "tezmafia.jpg"),
+                caption=caption,
+                reply_markup=share_kb(lang),
             )
-        except (TelegramAPIError, OSError):
+        except TelegramAPIError, OSError:
             log.info("result card not sent user=%s", player.user_id, exc_info=True)
             return False
         photos = getattr(msg, "photo", None)
@@ -763,16 +787,22 @@ class App:
         if post and self.settings.news_channel:
             try:
                 await self.bot.send_photo(
-                    self.settings.news_channel, FSInputFile(ASSETS / media("menu_top")), caption=text,
+                    self.settings.news_channel,
+                    FSInputFile(ASSETS / media("menu_top")),
+                    caption=text,
                     reply_markup=link_kb(t("uz", "btn.add_group"), add_group_url(self.settings.bot_username)),
                 )
             except TelegramAPIError:
                 log.warning("weekly channel post failed", exc_info=True)
         sources = await self.store.source_funnel(start)
-        report = "\n".join([
-            f"<b>{t('uz', 'funnel.title')}</b>", *texts.funnel_lines(f, "uz"),
-            f"<b>{t('uz', 'funnel.sources')}</b>", *texts.source_lines(sources, "uz"),
-        ])
+        report = "\n".join(
+            [
+                f"<b>{t('uz', 'funnel.title')}</b>",
+                *texts.funnel_lines(f, "uz"),
+                f"<b>{t('uz', 'funnel.sources')}</b>",
+                *texts.source_lines(sources, "uz"),
+            ]
+        )
         if post and self.settings.owner_id:
             await self.dm(self.settings.owner_id, report)
         return text + "\n\n" + report
@@ -809,7 +839,9 @@ class App:
         top = await self.store.recruiter_top(month, limit=len(RECRUITER_MONTH_GEMS))
         winners = [row for row in top if row[2] >= RECRUITER_MONTH_MIN]
         emoji = SPECIAL_BADGES["recruiter_month"][0]
-        for place, ((uid, name, _n, _titled), gems) in enumerate(zip(winners, RECRUITER_MONTH_GEMS, strict=False), start=1):
+        for place, ((uid, name, _n, _titled), gems) in enumerate(
+            zip(winners, RECRUITER_MONTH_GEMS, strict=False), start=1
+        ):
             await self.store.credit_wallet(uid, name, gems=gems)
             lang = await self.lang(uid)
             if place == 1:
@@ -818,7 +850,9 @@ class App:
             else:
                 await self.dm(uid, t(lang, "recruiter.month_won", month=month, place=place, gems=gems))
         if winners:
-            await self.alerts.send(f"recruit:{month}", f"🏅 Recruiters {month}: " + ", ".join(n for _, n, _, _ in winners))
+            await self.alerts.send(
+                f"recruit:{month}", f"🏅 Recruiters {month}: " + ", ".join(n for _, n, _, _ in winners)
+            )
         return [uid for uid, _, _, _ in winners]
 
     async def recruiter_loop(self) -> None:
@@ -843,7 +877,9 @@ class App:
         now = now or time.time()
         for sch in await self.store.open_schedules():
             lang = await self.lang(sch.chat_id)
-            when = f'<tg-time unix="{int(sch.at)}" format="t">{time.strftime("%H:%M", time.localtime(sch.at))}</tg-time>'
+            when = (
+                f'<tg-time unix="{int(sch.at)}" format="t">{time.strftime("%H:%M", time.localtime(sch.at))}</tg-time>'
+            )
             if sch.state == "pending" and now >= sch.at - lead:
                 await self.store.set_schedule_state(sch.id, "notified")
                 for uid in await self.store.schedule_subscribers(sch.id):
@@ -884,7 +920,9 @@ class App:
         short = texts.game_over_short(game, await self.lang(game.chat_id))
         try:
             photo_msg = await asyncio.wait_for(
-                self.safe_photo(game.chat_id, name, short, reply_markup=rematch_kb(game, await self.lang(game.chat_id))),
+                self.safe_photo(
+                    game.chat_id, name, short, reply_markup=rematch_kb(game, await self.lang(game.chat_id))
+                ),
                 timeout=20,
             )
             if photo_msg is None:
@@ -903,7 +941,7 @@ class App:
             await self.bot.send_rich_message(
                 game.chat_id, InputRichMessage(html=texts.game_over_rich(game, await self.lang(game.chat_id)))
             )
-        except (TelegramAPIError, AttributeError):
+        except TelegramAPIError, AttributeError:
             log.info("rich summary unavailable, sending text game=%s", game.id, exc_info=True)
             await self.safe_group(game, fallback)
 
@@ -1071,7 +1109,9 @@ class App:
                         if not await self.send_role_dms(fresh):
                             cancel(fresh)
                             await self.persist(fresh)
-                            await self.safe_group(fresh, texts.start_reason("dm_pending", await self.lang(fresh.chat_id)))
+                            await self.safe_group(
+                                fresh, texts.start_reason("dm_pending", await self.lang(fresh.chat_id))
+                            )
                         else:
                             await self.apply_loadout(fresh)
                             await self.enter_night(fresh)
@@ -1279,9 +1319,7 @@ async def cmd_status(message: Message) -> None:
         if not game:
             await message.answer(t(lang, "status.none"))
             return
-        await message.answer(
-            t(lang, "status.phase", phase=phase_label(lang, game.phase), n=len(game.alive_players()))
-        )
+        await message.answer(t(lang, "status.phase", phase=phase_label(lang, game.phase), n=len(game.alive_players())))
         return
     lang = await _lang(message.chat.id)
     game = await app.store.active_in_chat(message.chat.id)
@@ -1452,7 +1490,7 @@ async def cmd_profile(message: Message) -> None:
             fair=await app.store.fair_play(message.from_user.id),
             recruiter=await app.store.has_ref_title(message.from_user.id),
             lang=await _lang(message.chat.id),
-        )
+        ),
     )
 
 
@@ -1485,9 +1523,7 @@ async def cmd_buy(message: Message, command: CommandObject) -> None:
         if not role:
             await message.answer(texts.action_reason("no_item", lang))
             return
-        ok, reason = await app.store.buy_next_role(
-            message.from_user.id, message.from_user.first_name, role
-        )
+        ok, reason = await app.store.buy_next_role(message.from_user.id, message.from_user.first_name, role)
         await message.answer(texts.action_reason("bought" if ok else reason, lang))
         if ok:
             acc = await app.store.get_account(message.from_user.id)
@@ -1512,9 +1548,7 @@ async def cmd_buy(message: Message, command: CommandObject) -> None:
     if not key:
         await message.answer(texts.action_reason("no_item", lang))
         return
-    ok, reason = await app.store.buy_item(
-        message.from_user.id, message.from_user.first_name, key
-    )
+    ok, reason = await app.store.buy_item(message.from_user.id, message.from_user.first_name, key)
     await message.answer(texts.action_reason("bought" if ok else reason, lang))
     if ok:
         acc = await app.store.get_account(message.from_user.id)
@@ -1645,7 +1679,9 @@ async def cb_config(query: CallbackQuery) -> None:
 
 def _app_kb(lang: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text=t(lang, "app.open"), web_app=WebAppInfo(url=app.settings.webapp_url))]]
+        inline_keyboard=[
+            [InlineKeyboardButton(text=t(lang, "app.open"), web_app=WebAppInfo(url=app.settings.webapp_url))]
+        ]
     )
 
 
@@ -1713,7 +1749,9 @@ async def cb_rematch(query: CallbackQuery) -> None:
     link = f"https://t.me/{app.settings.bot_username}?start=g_{game.id}"
     for p in old.players:
         if p.user_id != user.id:
-            await app.dm(p.user_id, t(await app.lang(p.user_id), "rematch.invite", host=escape(user.first_name), link=link))
+            await app.dm(
+                p.user_id, t(await app.lang(p.user_id), "rematch.invite", host=escape(user.first_name), link=link)
+            )
 
 
 @router.message(Command("daily"))
@@ -1754,7 +1792,8 @@ async def cmd_invite(message: Message) -> None:
     qualified, nxt = await app.store.next_ref_tier(message.from_user.id)
     await message.answer(
         t(lang, "invite.text", you=REF_INVITER_COINS, them=REF_NEW_COINS, n=n, link=link)
-        + "\n\n" + texts.invite_progress(qualified, nxt, lang),
+        + "\n\n"
+        + texts.invite_progress(qualified, nxt, lang),
         reply_markup=invite_kb(link, lang),
         link_preview_options=NO_PREVIEW,
     )
@@ -1817,7 +1856,10 @@ async def on_inline(query: InlineQuery) -> None:
     if card:
         results.append(
             InlineQueryResultCachedPhoto(
-                id="card", photo_file_id=card.file_id, title=t(lang, "inline.card_title"), caption=escape(card.caption),
+                id="card",
+                photo_file_id=card.file_id,
+                title=t(lang, "inline.card_title"),
+                caption=escape(card.caption),
                 reply_markup=invite_inline_kb(app.settings.bot_username, lang),
             )
         )
@@ -1882,7 +1924,9 @@ async def cmd_clan(message: Message, command: CommandObject) -> None:
         text = t(lang, "clan.help", cost=CLAN_COST)
         if clan:
             members, wins = await app.store.clan_stats(clan.id, season)
-            text = "🛡 " + t(lang, "clan.info", name=escape(clan.name), n=members, max=CLAN_MAX, wins=wins) + "\n\n" + text
+            text = (
+                "🛡 " + t(lang, "clan.info", name=escape(clan.name), n=members, max=CLAN_MAX, wins=wins) + "\n\n" + text
+            )
         await message.answer(text)
 
 
@@ -1893,7 +1937,11 @@ async def cmd_tournament(message: Message) -> None:
     lang = await _lang(message.chat.id)
     week = week_key()
     rows = await app.store.cached(("week", week), lambda: app.store.week_top(week))
-    lines = [f"🏆 <b>{t(lang, 'tour.title', week=week)}</b>", t(lang, "tour.rules", g1=TOUR_GEMS[0], g2=TOUR_GEMS[1], g3=TOUR_GEMS[2]), ""]
+    lines = [
+        f"🏆 <b>{t(lang, 'tour.title', week=week)}</b>",
+        t(lang, "tour.rules", g1=TOUR_GEMS[0], g2=TOUR_GEMS[1], g3=TOUR_GEMS[2]),
+        "",
+    ]
     lines += [t(lang, "tour.row", i=i, name=escape(n), points=p) for i, (_, n, p) in enumerate(rows, start=1)]
     if not rows:
         lines.append(t(lang, "top.empty"))
@@ -1989,14 +2037,18 @@ async def cmd_groupstats(message: Message) -> None:
         await message.answer(t(lang, "mafia.group_only"))
         return
     season = time.strftime("%Y-%m")
-    stats = await app.store.cached(("group", message.chat.id, season), lambda: app.store.group_stats(message.chat.id, season))
+    stats = await app.store.cached(
+        ("group", message.chat.id, season), lambda: app.store.group_stats(message.chat.id, season)
+    )
     text = texts.group_stats_text(stats, season, lang)
     if await app.store.chat_premium(message.chat.id):
         lines = ["", t(lang, "gs.months")]
         for back in range(3):
             month = _month_back(back)
             top = await app.store.season_top(month, chat_id=message.chat.id, limit=1)
-            m = await app.store.cached(("group", message.chat.id, month), lambda m=month: app.store.group_stats(message.chat.id, m))
+            m = await app.store.cached(
+                ("group", message.chat.id, month), lambda m=month: app.store.group_stats(message.chat.id, m)
+            )
             if top:
                 name, _games, wins = top[0]
                 lines.append(t(lang, "gs.month_row", month=month, players=m["players"], name=escape(name), wins=wins))
@@ -2021,8 +2073,12 @@ async def _pass_view(user_id: int, lang: str) -> tuple[str, Any]:
     xp, premium, taken = await app.store.pass_state(season, user_id)
     tier = tier_of(xp)
     left = 0 if tier >= PASS_TIERS else (tier + 1) * PASS_XP_PER_TIER - xp
-    lines = [f"<b>{t(lang, 'pass.title', season=season)}</b>",
-             t(lang, "pass.progress", tier=tier, tiers=PASS_TIERS, xp=xp, left=left), "", t(lang, "pass.tracks")]
+    lines = [
+        f"<b>{t(lang, 'pass.title', season=season)}</b>",
+        t(lang, "pass.progress", tier=tier, tiers=PASS_TIERS, xp=xp, left=left),
+        "",
+        t(lang, "pass.tracks"),
+    ]
     if premium:
         lines.append(t(lang, "pass.premium_on"))
     return "\n".join(lines), pass_kb(len(claimable(xp, premium, taken)), premium, lang)
@@ -2053,7 +2109,11 @@ async def cb_pass(query: CallbackQuery) -> None:
         title, desc, stars, _coins = _product("pass", lang)  # type: ignore[misc]
         try:
             await app.bot.send_invoice(
-                user.id, title=title, description=desc, payload=f"pass:{user.id}:{season}", currency="XTR",
+                user.id,
+                title=title,
+                description=desc,
+                payload=f"pass:{user.id}:{season}",
+                currency="XTR",
                 prices=[LabeledPrice(label=title, amount=stars)],
             )
         except TelegramForbiddenError:
@@ -2109,10 +2169,16 @@ async def cb_premium(query: CallbackQuery) -> None:
     group = query.message.chat.title if query.message and query.message.chat.title else str(chat_id)
     try:
         link = await app.bot.create_invoice_link(
-            title=title, description=desc, payload=f"gp:{user_id}:{chat_id}", currency="XTR",
-            prices=[LabeledPrice(label=title, amount=stars)], subscription_period=VIP_PERIOD,
+            title=title,
+            description=desc,
+            payload=f"gp:{user_id}:{chat_id}",
+            currency="XTR",
+            prices=[LabeledPrice(label=title, amount=stars)],
+            subscription_period=VIP_PERIOD,
         )
-        await app.bot.send_message(user_id, t(lang, "premium.link_dm", title=escape(group)), reply_markup=link_kb(title, link))
+        await app.bot.send_message(
+            user_id, t(lang, "premium.link_dm", title=escape(group)), reply_markup=link_kb(title, link)
+        )
     except TelegramForbiddenError:
         await query.answer(t(lang, "stars.open_dm"), show_alert=True)
         return
@@ -2691,7 +2757,7 @@ async def cb_menu(query: CallbackQuery) -> None:
                 achievements=await app.store.achievement_count(query.from_user.id),
                 recruiter=await app.store.has_ref_title(query.from_user.id),
                 lang=lang,
-            )
+            ),
         )
         return
     if action == "shop":
@@ -2801,13 +2867,21 @@ async def cb_stars(query: CallbackQuery) -> None:
     try:
         if parts[1] == "vip":
             link = await app.bot.create_invoice_link(
-                title=title, description=desc, payload=payload, currency="XTR",
-                prices=[LabeledPrice(label=title, amount=stars)], subscription_period=VIP_PERIOD,
+                title=title,
+                description=desc,
+                payload=payload,
+                currency="XTR",
+                prices=[LabeledPrice(label=title, amount=stars)],
+                subscription_period=VIP_PERIOD,
             )
             await app.bot.send_message(user_id, t(lang, "stars.vip_link"), reply_markup=link_kb(title, link))
         else:
             await app.bot.send_invoice(
-                user_id, title=title, description=desc, payload=payload, currency="XTR",
+                user_id,
+                title=title,
+                description=desc,
+                payload=payload,
+                currency="XTR",
                 prices=[LabeledPrice(label=title, amount=stars)],
             )
     except TelegramForbiddenError:
@@ -2914,7 +2988,9 @@ async def cb_badge(query: CallbackQuery) -> None:
     acc = await app.store.get_account(user.id)
     owned = await app.store.owned_badges(user.id)
     try:
-        await query.message.edit_text(texts.gems_text(acc["gems"], lang), reply_markup=gems_kb(owned, acc["badge"], lang))
+        await query.message.edit_text(
+            texts.gems_text(acc["gems"], lang), reply_markup=gems_kb(owned, acc["badge"], lang)
+        )
     except TelegramAPIError:
         pass
 
@@ -3033,13 +3109,49 @@ def _bot_command_lists(lang: str) -> tuple[list[BotCommand], list[BotCommand], l
 
 async def _sync_bot_commands(bot: Bot) -> None:
     keys = (
-        "mafia", "game", "join", "leave", "extend", "next", "status", "status_dm",
-        "roles", "profile", "shop", "buy", "top", "settings", "stop", "help", "start",
-        "privacy", "terms", "paysupport", "deletemydata", "config", "history", "app",
-        "daily", "quests", "invite", "schedule", "clan", "tournament", "groupstats", "kick", "ban", "unban", "addbot", "skins", "premium", "pass",
+        "mafia",
+        "game",
+        "join",
+        "leave",
+        "extend",
+        "next",
+        "status",
+        "status_dm",
+        "roles",
+        "profile",
+        "shop",
+        "buy",
+        "top",
+        "settings",
+        "stop",
+        "help",
+        "start",
+        "privacy",
+        "terms",
+        "paysupport",
+        "deletemydata",
+        "config",
+        "history",
+        "app",
+        "daily",
+        "quests",
+        "invite",
+        "schedule",
+        "clan",
+        "tournament",
+        "groupstats",
+        "kick",
+        "ban",
+        "unban",
+        "addbot",
+        "skins",
+        "premium",
+        "pass",
     )
     digest = hashlib.sha1(
-        json.dumps({lang: {k: cmd(lang, k) for k in keys} for lang in LANGS}, sort_keys=True, ensure_ascii=False).encode()
+        json.dumps(
+            {lang: {k: cmd(lang, k) for k in keys} for lang in LANGS}, sort_keys=True, ensure_ascii=False
+        ).encode()
     ).hexdigest()[:12]
     marker = Path("data") / f".commands_{digest}"
     if marker.exists():

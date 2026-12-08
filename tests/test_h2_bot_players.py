@@ -117,8 +117,11 @@ async def test_rewards_follow_people_count(app: App) -> None:
             p.faction = "town"  # everyone on the winning side, so the comparison is fair
         await app.persist(g)
         await app.record_stats(g)
-    full, half, solo = (await app.store.get_account(5000)), (await app.store.get_account(3000)), (
-        await app.store.get_account(1000))
+    full, half, solo = (
+        (await app.store.get_account(5000)),
+        (await app.store.get_account(3000)),
+        (await app.store.get_account(1000)),
+    )
     assert full["games"] == half["games"] == solo["games"] == 1
     from tezmafia.shop import PLAY_COINS, WIN_COINS
 
@@ -144,7 +147,9 @@ async def test_addbot_is_for_the_host_and_fills_the_lobby(app: App) -> None:
     sent: list[str] = []
 
     def msg(uid: int) -> FakeMsg:
-        m = FakeMsg(User(id=uid, is_bot=False, first_name="U"), Chat(id=-100, type=ChatType.SUPERGROUP), "/addbot", app.bot)
+        m = FakeMsg(
+            User(id=uid, is_bot=False, first_name="U"), Chat(id=-100, type=ChatType.SUPERGROUP), "/addbot", app.bot
+        )
         m.answer = AsyncMock(side_effect=lambda text, **k: sent.append(text))  # type: ignore[method-assign]
         return m
 

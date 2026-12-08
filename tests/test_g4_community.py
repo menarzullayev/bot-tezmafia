@@ -39,7 +39,9 @@ async def app(tmp_path, monkeypatch):
 
 
 def _group_msg(app: App, uid: int, text: str, sent: list[str], reply_to: int | None = None) -> FakeMsg:
-    msg = FakeMsg(User(id=uid, is_bot=False, first_name=f"U{uid}"), Chat(id=-100, type=ChatType.SUPERGROUP), text, app.bot)
+    msg = FakeMsg(
+        User(id=uid, is_bot=False, first_name=f"U{uid}"), Chat(id=-100, type=ChatType.SUPERGROUP), text, app.bot
+    )
     msg.answer = AsyncMock(side_effect=lambda text, **k: sent.append(text))  # type: ignore[method-assign]
     msg.reply_to_message = (  # type: ignore[attr-defined]
         SimpleNamespace(from_user=User(id=reply_to, is_bot=False, first_name=f"P{reply_to}")) if reply_to else None
@@ -111,7 +113,11 @@ def test_kicking_the_last_mafia_decides_the_game() -> None:
 def test_chronicle_lines_name_role_and_cause() -> None:
     g = _ready_game(5)
     start(g)
-    g.chronicle = [{"n": 1, "seat": 1, "cause": "night"}, {"n": 1, "seat": 2, "cause": "vote"}, {"n": 1, "seat": 99, "cause": "x"}]
+    g.chronicle = [
+        {"n": 1, "seat": 1, "cause": "night"},
+        {"n": 1, "seat": 2, "cause": "vote"},
+        {"n": 1, "seat": 99, "cause": "x"},
+    ]
     lines = texts.chronicle_lines(g, "uz")
     assert len(lines) == 2  # unknown seat skipped
     assert lines[0].startswith("🌙 " + t("uz", "chr.night", n=1)) and t("uz", "chr.cause.night") in lines[0]

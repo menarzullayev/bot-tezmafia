@@ -9,7 +9,7 @@ from tezmafia.roles import Role, bag_for
 
 
 def countdown(deadline: float | None) -> str:
-    """"⏳ in 45 seconds" style relative time; the inner text is the fallback for old clients."""
+    """ "⏳ in 45 seconds" style relative time; the inner text is the fallback for old clients."""
     if not deadline:
         return ""
     import time
@@ -416,9 +416,7 @@ def shop_text(coins: int, gems: int, inventory: dict | None = None, lang: str = 
     for key, item in ITEMS.items():
         have = int((inventory or {}).get(key, 0) or 0)
         own = f" · {t(lang, 'shop.own', n=have)}" if have else ""
-        lines.append(
-            f"• <b>{item_title(lang, key)}</b> — ${item['cost']}{own}\n  {item_desc(lang, key)}"
-        )
+        lines.append(f"• <b>{item_title(lang, key)}</b> — ${item['cost']}{own}\n  {item_desc(lang, key)}")
     lines += ["", f"💎 {t(lang, 'stars.vip_desc')}", f"<i>{t(lang, 'stars.note')}</i>"]
     return "\n".join(lines)
 
@@ -534,7 +532,10 @@ def weekly_digest(week: str, games: int, players: int, winners: list, clans: lis
     lines = [f"<b>{t(lang, 'news.title', week=week)}</b>", t(lang, "news.stats", games=games, players=players)]
     if winners:
         lines += ["", t(lang, "news.tour")]
-        lines += [f"{medal} {escape(name)} — {pts}" for medal, (_, name, pts) in zip(("🥇", "🥈", "🥉"), winners, strict=False)]
+        lines += [
+            f"{medal} {escape(name)} — {pts}"
+            for medal, (_, name, pts) in zip(("🥇", "🥈", "🥉"), winners, strict=False)
+        ]
     if clans:
         lines += ["", t(lang, "news.clans")]
         lines += [f"{i}. {escape(n)} — {w} · 👥{m}" for i, (n, m, w) in enumerate(clans[:5], start=1)]
@@ -560,10 +561,7 @@ def group_stats_text(stats: dict, season: str, lang: str = "uz") -> str:
 
 
 def settings_text(lang: str) -> str:
-    return (
-        f"{ce('info')} <b>{t(lang, 'settings.title')}</b>\n"
-        f"{t(lang, 'settings.body', label=lang_label(lang))}"
-    )
+    return f"{ce('info')} <b>{t(lang, 'settings.title')}</b>\n{t(lang, 'settings.body', label=lang_label(lang))}"
 
 
 def lang_switched(lang: str) -> str:
@@ -607,7 +605,7 @@ def _legal_url(kind: str, lang: str) -> str:
     path = Path(__file__).with_name("legal_urls.json")
     try:
         urls = json.loads(path.read_text(encoding="utf-8")).get(kind, {})
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return ""
     # Full pages exist in uz, ru, en; the other locales read the closest one.
     fallback = {"kg": "ru", "kz": "ru", "tj": "ru", "ua": "ru"}.get(lang, "en")
@@ -626,7 +624,17 @@ def game_over_rich(game: Game, lang: str = "uz") -> str:
     """Final roles as a rich-message table (Bot API 10.1); plain emoji only, no custom emoji tags."""
     from html import escape
 
-    plain = {"mafia": "🔪", "maniac": "🩸", "suicide": "🎭", "arsonist": "🔥", "snitch": "🔎", "mage": "✨", "crook": "🃏", "draw": "🤝", "stalemate": "🤝"}
+    plain = {
+        "mafia": "🔪",
+        "maniac": "🩸",
+        "suicide": "🎭",
+        "arsonist": "🔥",
+        "snitch": "🔎",
+        "mage": "✨",
+        "crook": "🃏",
+        "draw": "🤝",
+        "stalemate": "🤝",
+    }
     key = outcome_key(game)
     win_key = {k: f"go.{k}" for k in plain}.get(key, "go.town")
     head = f"<h3>🏆 {escape(t(lang, 'go.header'))}</h3><p><b>{plain.get(key, '🏙')} {escape(t(lang, win_key))}</b></p>"

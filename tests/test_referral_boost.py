@@ -80,7 +80,12 @@ def test_new_player_gets_fifty_coins_in_total() -> None:
 
 @pytest.mark.asyncio
 async def test_each_tier_pays_exactly_once(app: App) -> None:
-    expected = {1: (50, 1), 3: (50 * 3 + 150, 1), 10: (50 * 10 + 150 + 300, 1 + 3), 25: (50 * 25 + 150 + 300 + 700, 1 + 3 + 8)}
+    expected = {
+        1: (50, 1),
+        3: (50 * 3 + 150, 1),
+        10: (50 * 10 + 150 + 300, 1 + 3),
+        25: (50 * 25 + 150 + 300 + 700, 1 + 3 + 8),
+    }
     done = 0
     for target, (coins, gems) in expected.items():
         await _qualify(app, INVITER, target - done, base=1000 + done)
@@ -169,7 +174,9 @@ async def test_inviter_dm_names_the_tier(app: App) -> None:
 async def test_invite_shows_progress(app: App) -> None:
     await _qualify(app, INVITER, 1)
     sent: list[str] = []
-    msg = FakeMsg(User(id=INVITER, is_bot=False, first_name="I"), Chat(id=INVITER, type=ChatType.PRIVATE), "/invite", app.bot)
+    msg = FakeMsg(
+        User(id=INVITER, is_bot=False, first_name="I"), Chat(id=INVITER, type=ChatType.PRIVATE), "/invite", app.bot
+    )
     msg.answer = AsyncMock(side_effect=lambda text_, **k: sent.append(text_))  # type: ignore[method-assign]
     await botmod.cmd_invite(msg)  # type: ignore[arg-type]
     assert t("uz", "invite.progress", q=1, next=3, rewards=texts.tier_rewards(REF_TIERS[1], "uz")) in sent[0]
@@ -187,9 +194,7 @@ async def test_existing_database_is_migrated(tmp_path, monkeypatch) -> None:
     con.execute(
         "CREATE TABLE referrals (user_id BIGINT PRIMARY KEY, referrer_id BIGINT, at FLOAT, rewarded INTEGER DEFAULT 0)"
     )
-    con.executemany(
-        "INSERT INTO referrals VALUES (?, ?, ?, ?)", [(1, 7, 1000.0, 1), (2, 7, 2000.0, 0)]
-    )
+    con.executemany("INSERT INTO referrals VALUES (?, ?, ?, ?)", [(1, 7, 1000.0, 1), (2, 7, 2000.0, 0)])
     con.commit()
     con.close()
     store = Store(f"sqlite+aiosqlite:///{path}")
@@ -334,7 +339,9 @@ async def _start(app: App, uid: int, payload: str | None) -> list[str]:
 
 async def _source_of(app: App, uid: int) -> str | None:
     async with app.store.session() as s:
-        return (await s.execute(text("SELECT source FROM user_sources WHERE user_id = :u"), {"u": uid})).scalar_one_or_none()
+        return (
+            await s.execute(text("SELECT source FROM user_sources WHERE user_id = :u"), {"u": uid})
+        ).scalar_one_or_none()
 
 
 @pytest.mark.asyncio
@@ -370,7 +377,9 @@ async def test_malicious_payload_is_sanitized_and_harmless(app: App) -> None:
 @pytest.mark.asyncio
 async def test_start_in_a_group_records_no_source(app: App, monkeypatch) -> None:
     monkeypatch.setattr(botmod, "cmd_mafia", AsyncMock())
-    msg = FakeMsg(User(id=401, is_bot=False, first_name="N"), Chat(id=-100, type=ChatType.SUPERGROUP), "/start", app.bot)
+    msg = FakeMsg(
+        User(id=401, is_bot=False, first_name="N"), Chat(id=-100, type=ChatType.SUPERGROUP), "/start", app.bot
+    )
     await botmod.cmd_start(msg, SimpleNamespace(args="ad_uz1"))  # type: ignore[arg-type]
     assert await _source_of(app, 401) is None
 
@@ -405,7 +414,9 @@ async def test_weekly_digest_has_a_source_section_for_the_owner(app: App) -> Non
     assert t("uz", "funnel.sources") in report
     assert t("uz", "funnel.source_row", source="ad_uz1", new=2, played=0, full=0) in report
     sent: list[str] = []
-    msg = FakeMsg(User(id=OWNER, is_bot=False, first_name="O"), Chat(id=OWNER, type=ChatType.PRIVATE), "/weekly", app.bot)
+    msg = FakeMsg(
+        User(id=OWNER, is_bot=False, first_name="O"), Chat(id=OWNER, type=ChatType.PRIVATE), "/weekly", app.bot
+    )
     msg.answer = AsyncMock(side_effect=lambda text_, **k: sent.append(text_))  # type: ignore[method-assign]
     await botmod.cmd_weekly(msg, SimpleNamespace(args=None))  # type: ignore[arg-type]
     assert len(sent) == 1 and "ad_uz1" in sent[0]

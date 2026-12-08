@@ -62,6 +62,7 @@ def test_autodeploy_only_ships_green_bot_changes(head, remote, touches_bot, ci, 
 
 # ---- local test gate (no CI service) ------------------------------------------------------------------------
 
+
 class _Done:
     def __init__(self, code: int, out: str = "") -> None:
         self.returncode, self.stdout, self.stderr = code, out, ""
@@ -111,7 +112,11 @@ def test_gate_passes_only_when_every_check_passes(monkeypatch, tmp_path) -> None
     assert autodeploy.local_gate("abcdef1234", runner) == "success"
     assert len(seen) == 3
     env = seen[0][1]["env"]
-    assert "TEZMAFIA_PRODUCTION" not in env and env["BOT_TOKEN"].startswith("0000000000:") and env["DATABASE_URL"].endswith(":memory:")
+    assert (
+        "TEZMAFIA_PRODUCTION" not in env
+        and env["BOT_TOKEN"].startswith("0000000000:")
+        and env["DATABASE_URL"].endswith(":memory:")
+    )
     assert seen[0][1]["cwd"] == tmp_path  # never the live checkout
     assert any(c[:3] == ("git", "worktree", "remove") for c in git_calls)  # the throwaway checkout is cleaned up
 

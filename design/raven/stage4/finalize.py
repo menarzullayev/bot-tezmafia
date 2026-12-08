@@ -4,6 +4,7 @@ Downloads are matched to roles by download order (the Role enum order in tezmafi
 
 Usage: python finalize.py <downloads_dir>
 """
+
 from __future__ import annotations
 
 import json

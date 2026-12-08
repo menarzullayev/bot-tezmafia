@@ -62,7 +62,16 @@ async def test_unknown_theme_is_rejected_and_nothing_changes(app: App) -> None:
     async with TestClient(TestServer(build_app(app))) as client:
         headers = {"Authorization": "tma " + init_data(7, token=app.settings.bot_token)}
         await client.post("/api/theme", json={"theme": "day"}, headers=headers)
-        for bad in ({"theme": "laser"}, {"theme": ""}, {"theme": None}, {"theme": 3}, {"theme": ["neon"]}, {}, [], "neon"):
+        for bad in (
+            {"theme": "laser"},
+            {"theme": ""},
+            {"theme": None},
+            {"theme": 3},
+            {"theme": ["neon"]},
+            {},
+            [],
+            "neon",
+        ):
             r = await client.post("/api/theme", json=bad, headers=headers)
             assert r.status == 400, bad
         r = await client.post("/api/theme", data="not json", headers=headers)

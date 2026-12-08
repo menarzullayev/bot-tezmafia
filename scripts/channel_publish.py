@@ -85,16 +85,28 @@ def blocks_of(items: list[dict]) -> list[Any]:
         elif "h" in b:
             out.append(InputRichBlockSectionHeading(text=rich(b["h"]), size=3))
         elif "list" in b:
-            out.append(InputRichBlockList(
-                items=[InputRichBlockListItem(blocks=[InputRichBlockParagraph(text=rich(x))]) for x in b["list"]]))
+            out.append(
+                InputRichBlockList(
+                    items=[InputRichBlockListItem(blocks=[InputRichBlockParagraph(text=rich(x))]) for x in b["list"]]
+                )
+            )
         elif "quote" in b:
             out.append(InputRichBlockBlockQuotation(blocks=[InputRichBlockParagraph(text=rich(b["quote"]))]))
         elif "table" in b:
             rows = b["table"]
-            out.append(InputRichBlockTable(
-                cells=[[RichBlockTableCell(align="left", valign="middle", text=rich(str(c)), is_header=(i == 0))
-                        for c in row] for i, row in enumerate(rows)],
-                is_bordered=True, is_striped=True))
+            out.append(
+                InputRichBlockTable(
+                    cells=[
+                        [
+                            RichBlockTableCell(align="left", valign="middle", text=rich(str(c)), is_header=(i == 0))
+                            for c in row
+                        ]
+                        for i, row in enumerate(rows)
+                    ],
+                    is_bordered=True,
+                    is_striped=True,
+                )
+            )
         else:
             raise ValueError(f"unknown block {b}")
     return out
@@ -152,12 +164,17 @@ def build(post: dict, photos: list[str]) -> InputRichMessage:
     if len(photos) == 1:
         blocks.append(InputRichBlockPhoto(photo=InputMediaPhoto(media=photos[0])))
     elif photos:
-        blocks.append(InputRichBlockSlideshow(blocks=[InputRichBlockPhoto(photo=InputMediaPhoto(media=f)) for f in photos]))
+        blocks.append(
+            InputRichBlockSlideshow(blocks=[InputRichBlockPhoto(photo=InputMediaPhoto(media=f)) for f in photos])
+        )
     blocks.append(InputRichBlockSectionHeading(text=rich(post["uz"]["title"]), size=2))
     blocks += blocks_of(post["uz"]["blocks"])
     for lang, label in LANGS:
         if post.get(lang):
-            inner = [InputRichBlockSectionHeading(text=rich(post[lang]["title"]), size=3), *blocks_of(post[lang]["blocks"])]
+            inner = [
+                InputRichBlockSectionHeading(text=rich(post[lang]["title"]), size=3),
+                *blocks_of(post[lang]["blocks"]),
+            ]
             blocks.append(InputRichBlockDetails(summary=label, blocks=inner))
     buttons = []
     for b in post.get("buttons") or []:
@@ -226,7 +243,9 @@ async def main() -> None:
             for _attempt in range(5):
                 try:
                     if args.edit and key in sent:
-                        await bot.edit_message_text(chat_id=args.chat, message_id=sent[key]["post"], rich_message=message)
+                        await bot.edit_message_text(
+                            chat_id=args.chat, message_id=sent[key]["post"], rich_message=message
+                        )
                         print(f"edited  #{post['id']:02d} {post['slug']}")
                     elif key not in sent:
                         msg = await bot.send_rich_message(args.chat, message, disable_notification=True)

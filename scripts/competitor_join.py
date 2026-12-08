@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Join competitor lobby from handlechecker slots. Never prints sessions."""
+
 from __future__ import annotations
 
 import argparse

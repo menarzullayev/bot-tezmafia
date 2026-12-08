@@ -27,6 +27,7 @@ class Settings(BaseSettings):
         if not value.startswith("sqlite"):
             raise ValueError("DECISION-01: database_url must be sqlite (single-node contract)")
         return value
+
     min_players: int = 5
     max_players: int = 23
     # Lobby and vote-board edits within this many seconds are merged into one Telegram call (0 = edit at once).

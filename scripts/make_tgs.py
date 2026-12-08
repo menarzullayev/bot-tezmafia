@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Minimal Telegram animated stickers (TGS = gzipped Lottie, 512 canvas)."""
+
 from __future__ import annotations
 
 import gzip
@@ -74,9 +75,21 @@ def lottie(name: str, color: list[float], kind: str) -> dict:
                         "ty": "gr",
                         "it": [
                             shape,
-                            {"ty": "st", "c": {"a": 0, "k": [r, g, b, 1]}, "o": {"a": 0, "k": 100}, "w": {"a": 0, "k": 14}},
+                            {
+                                "ty": "st",
+                                "c": {"a": 0, "k": [r, g, b, 1]},
+                                "o": {"a": 0, "k": 100},
+                                "w": {"a": 0, "k": 14},
+                            },
                             {"ty": "fl", "c": {"a": 0, "k": [r, g, b, 1]}, "o": {"a": 0, "k": 35}},
-                            {"ty": "tr", "p": {"a": 0, "k": [0, 0]}, "a": {"a": 0, "k": [0, 0]}, "s": {"a": 0, "k": [100, 100]}, "r": {"a": 0, "k": 0}, "o": {"a": 0, "k": 100}},
+                            {
+                                "ty": "tr",
+                                "p": {"a": 0, "k": [0, 0]},
+                                "a": {"a": 0, "k": [0, 0]},
+                                "s": {"a": 0, "k": [100, 100]},
+                                "r": {"a": 0, "k": 0},
+                                "o": {"a": 0, "k": 100},
+                            },
                         ],
                     }
                 ],

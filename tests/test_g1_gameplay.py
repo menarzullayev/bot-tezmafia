@@ -85,7 +85,9 @@ def _cfg_query(data: str, user_id: int = 100) -> SimpleNamespace:
     return SimpleNamespace(
         data=data,
         from_user=SimpleNamespace(id=user_id),
-        message=SimpleNamespace(chat=Chat(id=-77, type=ChatType.SUPERGROUP), edit_text=AsyncMock(), edit_reply_markup=AsyncMock()),
+        message=SimpleNamespace(
+            chat=Chat(id=-77, type=ChatType.SUPERGROUP), edit_text=AsyncMock(), edit_reply_markup=AsyncMock()
+        ),
         answer=AsyncMock(),
     )
 

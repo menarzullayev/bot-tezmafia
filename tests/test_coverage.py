@@ -1,4 +1,5 @@
 """End-to-end coverage of every engine / text / keyboard state."""
+
 from __future__ import annotations
 
 import random

@@ -37,6 +37,7 @@ TG_LANG: dict[str, str] = {
     "br": "pt",
 }
 
+
 def cmd(lang: str, key: str) -> str:
     """Bot menu description (DECISION-09); unknown commands fall back to their own name."""
     full = f"cmd.{key}"

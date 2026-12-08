@@ -70,15 +70,28 @@ async def test_funnel_counts_in_one_pass(store: Store) -> None:
 
     now = time.time()
     rows = [  # (chat, night_no, winner): lobby only, started, finished x2 in chat 1, finished once in chat 2
-        (1, 0, None), (1, 1, None), (1, 2, "town"), (1, 3, "mafia"), (2, 1, "town"),
+        (1, 0, None),
+        (1, 1, None),
+        (1, 2, "town"),
+        (1, 3, "mafia"),
+        (2, 1, "town"),
     ]
     async with store.session() as s:
         for i, (chat, night, winner) in enumerate(rows):
             payload = {"night_no": night} | ({"winner": winner} if winner else {})
             import json
 
-            s.add(GameRow(id=f"g{i}", chat_id=chat, status="x", payload=json.dumps(payload), version=1,
-                          created_at=now - 10, updated_at=now))
+            s.add(
+                GameRow(
+                    id=f"g{i}",
+                    chat_id=chat,
+                    status="x",
+                    payload=json.dumps(payload),
+                    version=1,
+                    created_at=now - 10,
+                    updated_at=now,
+                )
+            )
         await s.commit()
     f = await store.funnel(now - 3600)
     assert (f["lobbies"], f["started"], f["finished"], f["repeat"]) == (5, 4, 3, 1)

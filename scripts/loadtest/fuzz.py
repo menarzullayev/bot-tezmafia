@@ -1,6 +1,6 @@
 """Play N random games on all cores and summarise rule violations and games that never end.
 
-    python -m scripts.loadtest.fuzz [--games 1000000] [--workers 22] [--json out.json]
+python -m scripts.loadtest.fuzz [--games 1000000] [--workers 22] [--json out.json]
 """
 
 from __future__ import annotations
@@ -42,8 +42,11 @@ def _batch(job: tuple[range, bool]) -> tuple[int, int, Counter, Counter, dict, C
             examples.setdefault(key, s)
         if r.stalled:
             stalled += 1
-            kind = "everyone dead" if not r.game.alive_players() else "alive: " + ",".join(
-                sorted(p.role for p in r.game.alive_players()))
+            kind = (
+                "everyone dead"
+                if not r.game.alive_players()
+                else "alive: " + ",".join(sorted(p.role for p in r.game.alive_players()))
+            )
             stall_kind[kind] += 1
             examples.setdefault(kind, s)
     return nights, stalled, viol, stall_kind, examples, winners, sizes, notes, shape
@@ -84,11 +87,18 @@ def main() -> None:
                 print(f"  ~{done:,} games, {done / (time.perf_counter() - t0):,.0f}/s", flush=True)
     wall = time.perf_counter() - t0
     out = {
-        "games": args.games, "wall_s": round(wall, 1), "games_per_s": round(args.games / wall),
-        "avg_nights": round(nights / args.games, 2), "stalled": stalled,
-        "violations": dict(viol.most_common()), "stalled_kinds": dict(stall_kind.most_common(15)),
-        "winners": dict(winners.most_common()), "examples(seed)": examples,
-        "extras": not args.classic, "notes": dict(notes.most_common()), "shape": dict(shape),
+        "games": args.games,
+        "wall_s": round(wall, 1),
+        "games_per_s": round(args.games / wall),
+        "avg_nights": round(nights / args.games, 2),
+        "stalled": stalled,
+        "violations": dict(viol.most_common()),
+        "stalled_kinds": dict(stall_kind.most_common(15)),
+        "winners": dict(winners.most_common()),
+        "examples(seed)": examples,
+        "extras": not args.classic,
+        "notes": dict(notes.most_common()),
+        "shape": dict(shape),
     }
     print(json.dumps(out, indent=1, ensure_ascii=False))
     if args.json:

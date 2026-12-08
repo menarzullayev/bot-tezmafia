@@ -128,6 +128,6 @@ class Alerter:
         try:
             await self.bot.send_message(self.owner_id, text[:4000], parse_mode=None)
             return True
-        except (TelegramAPIError, OSError):
+        except TelegramAPIError, OSError:
             log.warning("owner alert failed key=%s", key, exc_info=True)
             return False

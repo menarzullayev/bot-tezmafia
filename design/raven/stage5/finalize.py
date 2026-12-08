@@ -3,6 +3,7 @@ plus a review sheet. Stickers are trimmed to their alpha bounds, then fitted int
 
 Usage: python finalize.py <downloads_dir>
 """
+
 from __future__ import annotations
 
 import sys

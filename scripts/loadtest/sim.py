@@ -156,6 +156,7 @@ def play(
         if smart and alive:
             return rng.choice(alive).seat
         return rng.choice([p.seat for p in alive]) if alive and rng.random() < 0.9 else rng.choice(seats)
+
     while game.phase != Phase.FINISHED:
         if res.nights >= MAX_NIGHTS:
             res.stalled = True
@@ -304,7 +305,11 @@ def play_extras(
     specials = sorted(str(r) for r in SPECIALS)
     disabled = rng.sample(specials, rng.randint(0, min(6, len(specials)))) if rng.random() < 0.3 else []
     game = new_game(
-        chat_id, ids[0], mode=mode, disabled_roles=disabled, anon_vote=rng.random() < 0.3,
+        chat_id,
+        ids[0],
+        mode=mode,
+        disabled_roles=disabled,
+        anon_vote=rng.random() < 0.3,
         mafia_resolve=xr.choice(["majority", "majority", "unanimous", "first"]),
         reveal_on_death=xr.random() < 0.7,
         first_phase=xr.choice(["night_kill", "night_kill", "day"]),
@@ -419,9 +424,7 @@ def play_extras(
         roundtrip()
         if maybe_kick("night-post"):  # after actions were submitted
             return True
-        duty = {
-            p.user_id: bool(p.role and Role(p.role) in NIGHT_ROLES) or p.shop_gun for p in game.alive_players()
-        }
+        duty = {p.user_id: bool(p.role and Role(p.role) in NIGHT_ROLES) or p.shop_gun for p in game.alive_players()}
         sent = {p.user_id for p in game.alive_players() if p.night_action}
         idle = {p.user_id: p.idle_nights for p in game.alive_players()}
         out = resolve_night(game)

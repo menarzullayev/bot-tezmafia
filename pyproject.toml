@@ -3,18 +3,25 @@ name = "tezmafia"
 version = "1.0.0"
 description = "Production Telegram Mafia bot (group + DM engine)"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.14,<3.15"
 dependencies = [
   "aiogram>=3.34.0,<4",
-  "aiosqlite>=0.22.1",
-  "sqlalchemy[asyncio]>=2.1.9",
-  "pydantic-settings>=2.16.3",
-  "pydantic>=2.14.4",
-  "pillow>=13.0.0",
+  "aiosqlite>=0.22.1,<1",
+  "sqlalchemy[asyncio]>=2.1.10,<3",
+  "pydantic-settings>=2.16.4,<3",
+  "pydantic>=2.14.4,<3",
+  "pillow>=13.0.0,<14",
 ]
 
-[project.optional-dependencies]
-dev = ["pytest>=9.2.0", "pytest-asyncio>=1.5.0", "ruff>=0.17.6"]
+[dependency-groups]
+dev = [
+  "diff-cover==12.0.0",
+  "mypy==2.4.1",
+  "pytest==9.2.0",
+  "pytest-asyncio==1.5.0",
+  "pytest-cov==7.1.0",
+  "ruff==0.17.6",
+]
 
 [project.scripts]
 tezmafia = "tezmafia.__main__:main"
@@ -38,9 +45,103 @@ markers = ["qa: JIRA QA board ticket", "discrepancy: engine behaviour that diffe
 
 [tool.ruff]
 line-length = 120
-target-version = "py312"
+target-version = "py314"
 
 [tool.ruff.lint]
-# Pyflakes, pycodestyle, import order, bugbear, pyupgrade; the rest of ruff's rules are opt-in later.
-select = ["E", "F", "W", "I", "B", "UP"]
+# Standard rule set (0007): pyflakes, pycodestyle, import order, bugbear, pyupgrade, security, async, typing and more.
+select = [
+    "E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "S", "ASYNC", "RUF", "PT", "T20",
+    "DTZ", "TID",
+]
 ignore = ["E501"]
+# Uzbek and Russian texts legitimately contain look-alike letters.
+allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–", "ℹ"]
+
+[tool.ruff.lint.per-file-ignores]
+# shortcut: legacy findings from the PR1 rollout (no behaviour change), fixed per module in PR2 and the entry removed.
+"tests/**" = ["S101", "S105", "S106"]
+"design/raven/stage1/vectorize_mark.py" = ["B905", "T201"]
+"design/raven/stage2/build_logo.py" = ["T201", "E501"]
+"design/raven/stage3/finalize.py" = ["S101", "T201"]
+"design/raven/stage4/finalize.py" = ["T201"]
+"design/raven/stage5/finalize.py" = ["S101", "T201"]
+"scripts/burst_vote.py" = ["T201"]
+"scripts/channel_index.py" = ["T201"]
+"scripts/channel_publish.py" = ["S324", "T201"]
+"scripts/competitor_join.py" = ["T201"]
+"scripts/fetch_fonts.py" = ["S310", "T201", "E501"]
+"scripts/handshake.py" = ["T201"]
+"scripts/join_lab.py" = ["T201"]
+"scripts/loadtest/bench_queries.py" = ["ASYNC230", "S311", "S608", "T201"]
+"scripts/loadtest/concurrency.py" = ["ASYNC230", "RUF100", "S106", "S311", "S608", "T201"]
+"scripts/loadtest/fuzz.py" = ["T201"]
+"scripts/loadtest/generate.py" = ["S311", "S608", "SIM905", "T201", "E501"]
+"scripts/loadtest/sim.py" = ["S311"]
+"scripts/loadtest/webapp_load.py" = ["ASYNC230", "S105", "S311", "T201"]
+"scripts/make_skins.py" = ["RUF022", "T201"]
+"scripts/make_sticker_set.py" = ["T201"]
+"scripts/make_tgs.py" = ["T201"]
+"scripts/miniapp_matrix.py" = ["S112", "T201", "E501"]
+"scripts/night_act.py" = ["T201"]
+"scripts/publish_legal.py" = ["S310", "T201"]
+"scripts/vote_lab.py" = ["T201"]
+"scripts/webapp_preview.py" = ["T201"]
+"scripts/windows/autodeploy.py" = ["S603", "SIM105", "E501"]
+"scripts/windows/supervisor.py" = ["S603"]
+"tests/test_bot_e2e.py" = ["PT018", "S101", "S105", "S106", "S311"]
+"tests/test_botapi.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_brand.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_city_roles.py" = ["PT018", "RUF059", "S101", "S105", "S106", "S311"]
+"tests/test_cloud_ready.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_compliance.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_coverage.py" = ["PT011", "PT018", "S101", "S105", "S106", "S311", "SIM222"]
+"tests/test_foundation.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_g1_gameplay.py" = ["PT018", "S101", "S105", "S106", "S311"]
+"tests/test_g2_retention.py" = ["C408", "PT018", "S101", "S105", "S106"]
+"tests/test_g3_social.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_g4_community.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_h1_growth.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_h2_bot_players.py" = ["PT018", "S101", "S105", "S106", "S311"]
+"tests/test_h3_group_premium.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_h3_season_pass.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_h3_skins.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_handlers_remaining.py" = ["PT018", "S101", "S105", "S106", "S311"]
+"tests/test_i18n_catalog.py" = ["PT018", "S101", "S105", "S106", "SIM300"]
+"tests/test_infra.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_loadtest_fixes.py" = ["PT018", "S101", "S105", "S106", "E501"]
+"tests/test_miniapp_matrix_static.py" = ["PT018", "S101", "S105", "S106", "E501"]
+"tests/test_miniapp_redesign.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_miniapp_speed_lang.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_miniapp_themes.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_modes.py" = ["PT018", "S101", "S105", "S106", "S311"]
+"tests/test_progress.py" = ["C408", "PT018", "S101", "S105", "S106"]
+"tests/test_qa_board.py" = ["PT011", "PT018", "S101", "S105", "S106", "S110", "S311", "SIM105"]
+"tests/test_referral_boost.py" = ["PT018", "RUF015", "S101", "S105", "S106"]
+"tests/test_rules_matrix.py" = ["N802", "PT011", "PT018", "RUF005", "RUF059", "S101", "S105", "S106", "S311"]
+"tests/test_seasons.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_stars.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_state_cache.py" = ["PT018", "S101", "S105", "S106"]
+"tests/test_webapp.py" = ["PT018", "S101", "S105", "S106"]
+"tezmafia/bot.py" = ["ASYNC240", "RUF059", "S311", "S324", "SIM105", "E501"]
+"tezmafia/db.py" = ["S110", "SIM105", "E501"]
+"tezmafia/qa_catalog.py" = ["RUF001", "S101"]
+"tezmafia/qa_gate.py" = ["S603"]
+"tezmafia/retention.py" = ["S311"]
+"tezmafia/roles.py" = ["C420"]
+"tezmafia/season_pass.py" = ["S105"]
+"tezmafia/services/runtime.py" = ["SIM115"]
+"tezmafia/shop.py" = ["C420"]
+"tezmafia/texts.py" = ["RUF001", "E501"]
+"tezmafia/webapp/server.py" = ["S607", "E501"]
+# shortcut: long legacy lines (CI extend-select re-enables E501); removed when the module is reformatted in PR2.
+
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["tezmafia"]
+# shortcut: legacy untyped modules from the PR1 rollout; each is removed from this list when typed (PR2).
+[[tool.mypy.overrides]]
+module = ["tezmafia.bot", "tezmafia.db", "tezmafia.keyboards", "tezmafia.texts", "tezmafia.cards", "tezmafia.roles", "tezmafia.webapp.server"]
+ignore_errors = true

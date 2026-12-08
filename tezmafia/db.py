@@ -30,6 +30,7 @@ from tezmafia.shop import (
 
 log = logging.getLogger(__name__)
 
+
 class Base(DeclarativeBase):
     pass
 
@@ -135,7 +136,9 @@ class Cosmetic(Base):
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     skin: Mapped[str] = mapped_column(String(16), default="", server_default="")
     skins: Mapped[str] = mapped_column(Text, default="[]", server_default="[]")
-    theme: Mapped[str] = mapped_column(String(16), default="", server_default="")  # Mini App design theme ("" = dossier)
+    theme: Mapped[str] = mapped_column(
+        String(16), default="", server_default=""
+    )  # Mini App design theme ("" = dossier)
 
 
 class Clan(Base):
@@ -470,12 +473,20 @@ class Store:
         while True:  # small batches, so a big prune never holds the write lock for long
             async with self.session() as s:
                 ids = (
-                    await s.execute(
-                        select(GameRow.id)
-                        .where(GameRow.status == "finished", GameRow.updated_at.is_not(None), GameRow.updated_at < cutoff)
-                        .limit(2000)
+                    (
+                        await s.execute(
+                            select(GameRow.id)
+                            .where(
+                                GameRow.status == "finished",
+                                GameRow.updated_at.is_not(None),
+                                GameRow.updated_at < cutoff,
+                            )
+                            .limit(2000)
+                        )
                     )
-                ).scalars().all()
+                    .scalars()
+                    .all()
+                )
                 if not ids:
                     return total
                 await s.execute(delete(GamePlayer).where(GamePlayer.game_id.in_(ids)))
@@ -500,7 +511,9 @@ class Store:
             await s.execute(delete(LastCard).where(LastCard.user_id == user_id))
             await s.execute(delete(UserSource).where(UserSource.user_id == user_id))
             await s.execute(delete(RecruiterHidden).where(RecruiterHidden.user_id == user_id))
-            game_ids = (await s.execute(select(GamePlayer.game_id).where(GamePlayer.user_id == user_id))).scalars().all()
+            game_ids = (
+                (await s.execute(select(GamePlayer.game_id).where(GamePlayer.user_id == user_id))).scalars().all()
+            )
             await s.execute(delete(GamePlayer).where(GamePlayer.user_id == user_id))
             await s.execute(delete(FairPlay).where(FairPlay.user_id == user_id))
             await s.execute(delete(Cosmetic).where(Cosmetic.user_id == user_id))
@@ -511,13 +524,21 @@ class Store:
             # Only the user's own games (game_players), 200 at a time: memory stays flat at any database size.
             for i in range(0, len(game_ids), 200):
                 rows = (
-                    await s.execute(select(GameRow).where(GameRow.id.in_(game_ids[i : i + 200]), GameRow.status == "finished"))
-                ).scalars().all()
+                    (
+                        await s.execute(
+                            select(GameRow).where(GameRow.id.in_(game_ids[i : i + 200]), GameRow.status == "finished")
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
                 for row in rows:
                     data = json.loads(row.payload)
                     touched = False
                     for player in data.get("players", []):
-                        if player.get("user_id") == user_id and (player.get("first_name") != "—" or player.get("username")):
+                        if player.get("user_id") == user_id and (
+                            player.get("first_name") != "—" or player.get("username")
+                        ):
                             player["first_name"] = "—"
                             player["username"] = None
                             touched = True
@@ -565,8 +586,12 @@ class Store:
                     .where(*recent)
                 )
             ).scalar_one()
-            live = (await s.execute(select(func.count()).select_from(GameRow).where(GameRow.status != "finished"))).scalar_one()
-            new_users = (await s.execute(select(func.count()).select_from(UserStat).where(UserStat.first_seen >= since))).scalar_one()
+            live = (
+                await s.execute(select(func.count()).select_from(GameRow).where(GameRow.status != "finished"))
+            ).scalar_one()
+            new_users = (
+                await s.execute(select(func.count()).select_from(UserStat).where(UserStat.first_seen >= since))
+            ).scalar_one()
             users = (await s.execute(select(func.count()).select_from(UserStat))).scalar_one()
         return {
             "games": played,
@@ -687,7 +712,7 @@ class Store:
                     ),
                     {**p, "c": coins, "g": WIN_GEMS if won and tier == "full" else 0, "x": xp},
                 )
-                for scope in ({0, chat_id} if tier == "full" else ()):
+                for scope in {0, chat_id} if tier == "full" else ():
                     await s.execute(
                         text(
                             "INSERT INTO season_stats (season, chat_id, user_id, name, games, wins) VALUES (:s, :c, :u, :n, 1, :w)"
@@ -727,7 +752,9 @@ class Store:
                     text("INSERT OR IGNORE INTO game_players (game_id, user_id, at) VALUES (:g, :u, :t)"),
                     {"g": game_id, "u": uid, "t": now},
                 )
-                row = (await s.execute(select(UserStat.games, UserStat.wins, UserStat.xp).where(UserStat.user_id == uid))).one()
+                row = (
+                    await s.execute(select(UserStat.games, UserStat.wins, UserStat.xp).where(UserStat.user_id == uid))
+                ).one()
                 totals[uid] = {"games": row[0], "wins": row[1], "xp": row[2] or 0}
             await s.commit()
         return totals
@@ -736,7 +763,9 @@ class Store:
 
     async def add_xp(self, user_id: int, xp: int) -> None:
         async with self.session() as s:
-            await s.execute(text("UPDATE stats SET xp = COALESCE(xp, 0) + :x WHERE user_id = :u"), {"x": xp, "u": user_id})
+            await s.execute(
+                text("UPDATE stats SET xp = COALESCE(xp, 0) + :x WHERE user_id = :u"), {"x": xp, "u": user_id}
+            )
             await s.commit()
 
     async def claim_daily(self, user_id: int, name: str, today: str, yesterday: str) -> dict[str, int] | None:
@@ -880,7 +909,9 @@ class Store:
 
     async def _add_badge(self, s: AsyncSession, user_id: int, key: str, emoji: str) -> None:
         """Own a special badge; it is worn at once only when the user wears nothing."""
-        row = (await s.execute(text("SELECT badges, badge FROM stats WHERE user_id = :u"), {"u": user_id})).one_or_none()
+        row = (
+            await s.execute(text("SELECT badges, badge FROM stats WHERE user_id = :u"), {"u": user_id})
+        ).one_or_none()
         if row is None:
             return
         owned = json.loads(row[0] or "[]")
@@ -955,7 +986,8 @@ class Store:
         """True only the first time a month's recruiter prizes are handed out."""
         async with self.session() as s:
             res = await s.execute(
-                text("INSERT OR IGNORE INTO recruiter_awards (month, at) VALUES (:m, :t)"), {"m": month, "t": time.time()}
+                text("INSERT OR IGNORE INTO recruiter_awards (month, at) VALUES (:m, :t)"),
+                {"m": month, "t": time.time()},
             )
             await s.commit()
             return bool(res.rowcount)
@@ -993,7 +1025,9 @@ class Store:
     async def create_schedule(self, chat_id: int, at: float, created_by: int, name: str) -> int:
         async with self.session() as s:
             await s.execute(
-                text("UPDATE schedules SET state = 'cancelled' WHERE chat_id = :c AND state IN ('pending', 'notified')"),
+                text(
+                    "UPDATE schedules SET state = 'cancelled' WHERE chat_id = :c AND state IN ('pending', 'notified')"
+                ),
                 {"c": chat_id},
             )
             row = Schedule(chat_id=chat_id, at=at, created_by=created_by, creator_name=name[:128], state="pending")
@@ -1004,7 +1038,9 @@ class Store:
     async def cancel_schedule(self, chat_id: int) -> bool:
         async with self.session() as s:
             res = await s.execute(
-                text("UPDATE schedules SET state = 'cancelled' WHERE chat_id = :c AND state IN ('pending', 'notified')"),
+                text(
+                    "UPDATE schedules SET state = 'cancelled' WHERE chat_id = :c AND state IN ('pending', 'notified')"
+                ),
                 {"c": chat_id},
             )
             await s.commit()
@@ -1099,7 +1135,9 @@ class Store:
             results = {str(w): int(n) for w, n in winners.all() if w}
             players = (
                 await s.execute(
-                    select(func.count()).select_from(SeasonStat).where(SeasonStat.chat_id == chat_id, SeasonStat.season == season)
+                    select(func.count())
+                    .select_from(SeasonStat)
+                    .where(SeasonStat.chat_id == chat_id, SeasonStat.season == season)
                 )
             ).scalar_one()
         return {
@@ -1143,7 +1181,9 @@ class Store:
             got = total(ids)
             await self._ensure(s, user_id, name)
             await s.execute(
-                text("UPDATE stats SET coins = COALESCE(coins, 0) + :c, gems = COALESCE(gems, 0) + :g WHERE user_id = :u"),
+                text(
+                    "UPDATE stats SET coins = COALESCE(coins, 0) + :c, gems = COALESCE(gems, 0) + :g WHERE user_id = :u"
+                ),
                 {"c": got["coins"], "g": got["gems"], "u": user_id},
             )
             skin = ""
@@ -1273,9 +1313,9 @@ class Store:
                 return None
             paid = (
                 await s.execute(
-                    select(func.count()).select_from(GroupFounder).where(
-                        GroupFounder.user_id == row.user_id, GroupFounder.rewarded_at.is_not(None)
-                    )
+                    select(func.count())
+                    .select_from(GroupFounder)
+                    .where(GroupFounder.user_id == row.user_id, GroupFounder.rewarded_at.is_not(None))
                 )
             ).scalar_one()
             if paid >= max_groups:
@@ -1290,9 +1330,9 @@ class Store:
         async with self.session() as s:
             added = (
                 await s.execute(
-                    select(func.count()).select_from(GroupFounder).where(
-                        GroupFounder.added_at >= since, GroupFounder.added_at < until
-                    )
+                    select(func.count())
+                    .select_from(GroupFounder)
+                    .where(GroupFounder.added_at >= since, GroupFounder.added_at < until)
                 )
             ).scalar_one()
             # One pass over the window: each payload's JSON is parsed once (MATERIALIZED), not once per figure.
@@ -1422,7 +1462,9 @@ class Store:
                 .join(ClanMember, ClanMember.clan_id == Clan.id)
                 .outerjoin(
                     SeasonStat,
-                    (SeasonStat.user_id == ClanMember.user_id) & (SeasonStat.season == season) & (SeasonStat.chat_id == 0),
+                    (SeasonStat.user_id == ClanMember.user_id)
+                    & (SeasonStat.season == season)
+                    & (SeasonStat.chat_id == 0),
                 )
                 .group_by(Clan.id)
                 .order_by(func.coalesce(func.sum(SeasonStat.wins), 0).desc(), Clan.created_at)
@@ -1457,7 +1499,8 @@ class Store:
         """True only the first time a week's prizes are handed out."""
         async with self.session() as s:
             res = await s.execute(
-                text("INSERT OR IGNORE INTO tournament_awards (week, at) VALUES (:w, :t)"), {"w": week, "t": time.time()}
+                text("INSERT OR IGNORE INTO tournament_awards (week, at) VALUES (:w, :t)"),
+                {"w": week, "t": time.time()},
             )
             await s.commit()
             return bool(res.rowcount)
@@ -1551,7 +1594,9 @@ class Store:
 
     # --- Telegram Stars -------------------------------------------------------------------------
 
-    async def record_payment(self, charge_id: str, user_id: int, name: str, product: str, stars: int, coins: int) -> bool:
+    async def record_payment(
+        self, charge_id: str, user_id: int, name: str, product: str, stars: int, coins: int
+    ) -> bool:
         """Store a successful payment once; False if this charge was already recorded (update replay)."""
         async with self.session() as s:
             res = await s.execute(
@@ -1566,7 +1611,8 @@ class Store:
             await self._ensure(s, user_id, name)
             if coins:
                 await s.execute(
-                    text("UPDATE stats SET coins = COALESCE(coins, 0) + :c WHERE user_id = :u"), {"c": coins, "u": user_id}
+                    text("UPDATE stats SET coins = COALESCE(coins, 0) + :c WHERE user_id = :u"),
+                    {"c": coins, "u": user_id},
                 )
             await s.commit()
         return True

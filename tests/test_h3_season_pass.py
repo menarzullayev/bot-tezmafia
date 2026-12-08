@@ -107,14 +107,24 @@ async def test_tier_20_badge_and_skin_fallback(app: App, monkeypatch) -> None:
 async def test_paid_track_purchase_and_refund(app: App, monkeypatch) -> None:
     monkeypatch.setattr(sp, "PASS_START", SEASON)
     app.alerts.send = AsyncMock()  # type: ignore[method-assign]
-    q = SimpleNamespace(from_user=SimpleNamespace(id=7), invoice_payload=f"pass:7:{SEASON}", currency="XTR",
-                        total_amount=sp.PASS_STARS, answer=AsyncMock())
+    q = SimpleNamespace(
+        from_user=SimpleNamespace(id=7),
+        invoice_payload=f"pass:7:{SEASON}",
+        currency="XTR",
+        total_amount=sp.PASS_STARS,
+        answer=AsyncMock(),
+    )
     await botmod.on_pre_checkout(q)  # type: ignore[arg-type]
     assert q.answer.await_args.kwargs["ok"] is True
-    pay = SimpleNamespace(invoice_payload=f"pass:7:{SEASON}", telegram_payment_charge_id="px", total_amount=sp.PASS_STARS,
-                          subscription_expiration_date=None)
-    msg = SimpleNamespace(successful_payment=pay, from_user=SimpleNamespace(id=7, first_name="A", username=None),
-                          answer=AsyncMock())
+    pay = SimpleNamespace(
+        invoice_payload=f"pass:7:{SEASON}",
+        telegram_payment_charge_id="px",
+        total_amount=sp.PASS_STARS,
+        subscription_expiration_date=None,
+    )
+    msg = SimpleNamespace(
+        successful_payment=pay, from_user=SimpleNamespace(id=7, first_name="A", username=None), answer=AsyncMock()
+    )
     await botmod.on_paid(msg)  # type: ignore[arg-type]
     assert (await app.store.pass_state(SEASON, 7))[1] is True
     msg.answer.assert_awaited_with(t("uz", "pass.paid", season=SEASON))
@@ -135,8 +145,12 @@ async def test_pass_view_and_buttons(app: App, monkeypatch) -> None:
     buttons = [b.callback_data for row in kb.inline_keyboard for b in row]
     assert buttons == ["ps:claim"]  # premium bought: no buy button
     answers: list[str] = []
-    cq = SimpleNamespace(data="ps:claim", from_user=SimpleNamespace(id=7, first_name="A"), message=None,
-                         answer=AsyncMock(side_effect=lambda text=None, **k: answers.append(text)))
+    cq = SimpleNamespace(
+        data="ps:claim",
+        from_user=SimpleNamespace(id=7, first_name="A"),
+        message=None,
+        answer=AsyncMock(side_effect=lambda text=None, **k: answers.append(text)),
+    )
     await botmod.cb_pass(cq)  # type: ignore[arg-type]
     assert answers[-1].startswith(t("uz", "pass.claimed", coins=30 + 30, gems=2, extra="")[:10])
     await botmod.cb_pass(cq)  # type: ignore[arg-type]

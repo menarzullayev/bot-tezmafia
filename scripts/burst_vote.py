@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fire /vote <seat> from all handlechecker lab slots at once."""
+
 from __future__ import annotations
 
 import asyncio

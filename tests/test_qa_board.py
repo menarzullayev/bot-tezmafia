@@ -1,4 +1,5 @@
 """JIRA QA-01..QA-100 — har bir ticket uchun haqiqiy assert."""
+
 from __future__ import annotations
 
 import ast
@@ -872,7 +873,9 @@ async def qa_73(tmp, mp):
     await _app(tmp, mp)
     rng = random.Random(9)
     for raw in [rng.randbytes(8).hex(), "::::", "v:", "nm:x:999", ""]:
-        q = SimpleNamespace(from_user=User(id=1, is_bot=False, first_name="X"), data=raw or "v:x:1", message=None, answer=AsyncMock())
+        q = SimpleNamespace(
+            from_user=User(id=1, is_bot=False, first_name="X"), data=raw or "v:x:1", message=None, answer=AsyncMock()
+        )
         try:
             await cb_vote(q)
         except Exception:
@@ -1073,7 +1076,9 @@ async def qa_94(tmp, mp):
     start(g, rng=random.Random(1))
     doctor = next((p for p in g.players if p.role == "doctor"), None)
     mafia = next(p for p in g.players if p.role in {"mafia", "don"})
-    victim = next(p for p in g.players if p.user_id not in {mafia.user_id, getattr(doctor, "user_id", -1)} and p.faction == "town")
+    victim = next(
+        p for p in g.players if p.user_id not in {mafia.user_id, getattr(doctor, "user_id", -1)} and p.faction == "town"
+    )
     begin_night(g, 0, 10)
     set_night_action(g, mafia.user_id, victim.seat)
     r = resolve_night(g)

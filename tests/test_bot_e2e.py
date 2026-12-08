@@ -431,7 +431,9 @@ async def test_setup_and_live_handlers(app: App) -> None:
             answer=AsyncMock(),
         )
         await cb_vote(vq)
-        await cb_vote_clear(SimpleNamespace(from_user=vq.from_user, data=f"vx:{game.id}", message=msg, answer=AsyncMock()))
+        await cb_vote_clear(
+            SimpleNamespace(from_user=vq.from_user, data=f"vx:{game.id}", message=msg, answer=AsyncMock())
+        )
         await app._timed_resolve_vote(game.id)
     # leftover lobby leave
     g2 = await app.store.active_in_chat(-77)

@@ -1,4 +1,5 @@
 """Remaining handler / timer / recover / run branches for full state coverage."""
+
 from __future__ import annotations
 
 import asyncio
@@ -378,7 +379,6 @@ async def test_private_status_start_reason_and_vote_ok(app: App) -> None:
         app.cancel_timer(gid)
 
 
-
 @pytest.mark.asyncio
 async def test_all_command_and_callback_edges(app: App) -> None:
     from tezmafia.bot import (
@@ -456,7 +456,10 @@ async def test_all_command_and_callback_edges(app: App) -> None:
 
     await cmd_vote(FakeMsg(None, chat, "/vote 1", bot), CommandObject(command="vote", args="1"))
     await cmd_vote(FakeMsg(host, chat, "/vote x", bot), CommandObject(command="vote", args="x"))
-    await cmd_vote(FakeMsg(host, Chat(id=-81, type=ChatType.GROUP, title="E"), "/vote 1", bot), CommandObject(command="vote", args="1"))
+    await cmd_vote(
+        FakeMsg(host, Chat(id=-81, type=ChatType.GROUP, title="E"), "/vote 1", bot),
+        CommandObject(command="vote", args="1"),
+    )
     await cmd_vote(FakeMsg(host, chat, "/vote 1", bot), CommandObject(command="vote", args="1"))
     await cmd_vote(FakeMsg(host, priv, "/vote 1", bot), CommandObject(command="vote", args="1"))
 
@@ -578,9 +581,7 @@ async def test_assert_polling_contract_ok_and_rejects_webhook() -> None:
     await assert_polling_contract(ok)  # type: ignore[arg-type]
 
     bad = SimpleNamespace(
-        get_webhook_info=AsyncMock(
-            return_value=SimpleNamespace(url="https://serverless.example/secret-path")
-        )
+        get_webhook_info=AsyncMock(return_value=SimpleNamespace(url="https://serverless.example/secret-path"))
     )
     with pytest.raises(RuntimeError, match=r"webhook attached \(serverless.example\)"):
         await assert_polling_contract(bad)  # type: ignore[arg-type]
@@ -620,7 +621,9 @@ async def test_parity_commands_and_lynch(app: App) -> None:
     await cmd_buy(FakeMsg(host, chat, "/buy role yoq", app.bot), CommandObject(command="buy", args="role yoq"))
     await app.store.credit_wallet(4242, "Host", coins=60)
     await cmd_buy(FakeMsg(host, chat, "/buy maska", app.bot), CommandObject(command="buy", args="maska"))
-    await cmd_buy(FakeMsg(host, chat, "/buy role komissar", app.bot), CommandObject(command="buy", args="role komissar"))
+    await cmd_buy(
+        FakeMsg(host, chat, "/buy role komissar", app.bot), CommandObject(command="buy", args="role komissar")
+    )
     await cb_menu(
         SimpleNamespace(
             from_user=host,
@@ -681,7 +684,9 @@ async def test_parity_commands_and_lynch(app: App) -> None:
     )
     await cmd_chats(FakeMsg(host, chat, "/chats", app.bot))
     await cmd_settings(FakeMsg(host, chat, "/settings", app.bot))
-    lang_query = SimpleNamespace(data="lang:ru", from_user=host, message=FakeMsg(host, chat, "x", app.bot), answer=AsyncMock())
+    lang_query = SimpleNamespace(
+        data="lang:ru", from_user=host, message=FakeMsg(host, chat, "x", app.bot), answer=AsyncMock()
+    )
     await cb_lang(lang_query)
     assert await app.store.get_lang(chat.id) == "uz"  # the host is not a group admin
     assert lang_query.answer.await_args.kwargs.get("show_alert") is True
@@ -712,7 +717,11 @@ async def test_parity_commands_and_lynch(app: App) -> None:
             answer=AsyncMock(),
         )
     )
-    await cb_lynch(SimpleNamespace(from_user=host, data="ly:missing:1", message=FakeMsg(host, chat, "x", app.bot), answer=AsyncMock()))
+    await cb_lynch(
+        SimpleNamespace(
+            from_user=host, data="ly:missing:1", message=FakeMsg(host, chat, "x", app.bot), answer=AsyncMock()
+        )
+    )
     await app._timed_resolve_lynch(live.id)
     await app._timed_resolve_lynch("missing")
     await app._timed_lobby_expire("missing")

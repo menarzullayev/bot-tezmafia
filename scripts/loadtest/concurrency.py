@@ -83,15 +83,23 @@ async def play_one(app, botmod, meter: Meter, chat_id: int, players: list[int], 
 
     host = players[0]
     await meter.time("cmd_mafia(open lobby)", botmod.cmd_mafia(msg(app.bot, host, chat_id, "/game")))
-    await asyncio.gather(*(meter.time("cmd_join", botmod.cmd_join(msg(app.bot, u, chat_id, "/join"))) for u in players[1:]))
+    await asyncio.gather(
+        *(meter.time("cmd_join", botmod.cmd_join(msg(app.bot, u, chat_id, "/join"))) for u in players[1:])
+    )
     game = await app.store.active_in_chat(chat_id)
     if not game:
         return "no_lobby"
-    await asyncio.gather(*(
-        meter.time("cmd_start(dm deep link)", botmod.cmd_start(msg(app.bot, u, chat_id, f"/start g_{game.id}", True),
-                                                            SimpleNamespace(args=f"g_{game.id}")))
-        for u in players
-    ))
+    await asyncio.gather(
+        *(
+            meter.time(
+                "cmd_start(dm deep link)",
+                botmod.cmd_start(
+                    msg(app.bot, u, chat_id, f"/start g_{game.id}", True), SimpleNamespace(args=f"g_{game.id}")
+                ),
+            )
+            for u in players
+        )
+    )
     async with app.game_lock(game.id):
         game = await app.store.load(game.id)
         await meter.time("start_game", app.start_game(game))
@@ -101,17 +109,22 @@ async def play_one(app, botmod, meter: Meter, chat_id: int, players: list[int], 
         if game.phase == Phase.FINISHED:
             return "finished"
         if game.phase == Phase.NIGHT:
+
             async def act(p):
                 async with app.game_lock(gid):
                     g = await app.store.load(gid)
                     alive = [x.seat for x in g.alive_players()]
                     set_night_action(g, p.user_id, rng.choice(alive), "shoot" if rng.random() < 0.3 else "")
                     await app.persist(g)
-            await asyncio.gather(*(meter.time("night_action", act(p)) for p in game.alive_players() if rng.random() < 0.9))
+
+            await asyncio.gather(
+                *(meter.time("night_action", act(p)) for p in game.alive_players() if rng.random() < 0.9)
+            )
             await meter.time("resolve_night", app._timed_resolve_night(gid))
         elif game.phase == Phase.DAY:
             await meter.time("begin_vote", app._timed_begin_vote(gid))
         elif game.phase == Phase.VOTING:
+
             async def vote(p):
                 async with app.game_lock(gid):
                     g = await app.store.load(gid)
@@ -119,14 +132,17 @@ async def play_one(app, botmod, meter: Meter, chat_id: int, players: list[int], 
                     if others:
                         set_vote(g, p.user_id, rng.choice(others[:3]))
                         await app.persist(g)
+
             await asyncio.gather(*(meter.time("vote", vote(p)) for p in game.alive_players() if rng.random() < 0.9))
             await meter.time("resolve_vote", app._timed_resolve_vote(gid))
         elif game.phase == Phase.LYNCH:
+
             async def lynch(p):
                 async with app.game_lock(gid):
                     g = await app.store.load(gid)
                     set_lynch_vote(g, p.user_id, rng.random() < 0.7)
                     await app.persist(g)
+
             await asyncio.gather(*(meter.time("lynch_vote", lynch(p)) for p in game.alive_players()))
             await meter.time("resolve_lynch", app._timed_resolve_lynch(gid))
         else:
@@ -147,30 +163,46 @@ async def run_step(app, botmod, n_chats: int, rng: random.Random, latency: float
         tables.append((base_chat - i, [FAKE_USER + u for u in pool[i * 12 : i * 12 + size]]))
     everyone = [u for _, ps in tables for u in ps]
     async with app.store.engine.connect() as conn:
-        rows = await conn.execute(text(f"SELECT user_id, games FROM stats WHERE user_id IN ({','.join(map(str, everyone))})"))
+        rows = await conn.execute(
+            text(f"SELECT user_id, games FROM stats WHERE user_id IN ({','.join(map(str, everyone))})")
+        )
         before = {r[0]: r[1] for r in rows}
     t0 = time.perf_counter()
-    outcomes = await asyncio.gather(*(play_one(app, botmod, meter, c, ps, random.Random(rng.random())) for c, ps in tables))
+    outcomes = await asyncio.gather(
+        *(play_one(app, botmod, meter, c, ps, random.Random(rng.random())) for c, ps in tables)
+    )
     wall = time.perf_counter() - t0
     for task in list(app.timers.values()):
         task.cancel()
     app.timers.clear()
     await asyncio.sleep(0.5)  # let cancelled timers unwind
     async with app.store.engine.connect() as conn:
-        rows = await conn.execute(text(f"SELECT user_id, games FROM stats WHERE user_id IN ({','.join(map(str, everyone))})"))
+        rows = await conn.execute(
+            text(f"SELECT user_id, games FROM stats WHERE user_id IN ({','.join(map(str, everyone))})")
+        )
         after = {r[0]: r[1] for r in rows}
     finished_players = {u for (c, ps), o in zip(tables, outcomes, strict=True) if o == "finished" for u in ps}
     lost = [u for u in finished_players if after.get(u, 0) - before.get(u, 0) != 1]
     ops = {
-        k: {"n": len(v), "p50": round(statistics.median(v), 1), "p95": round(sorted(v)[int(len(v) * 0.95) - 1 if len(v) > 1 else 0], 1),
-            "max": round(max(v), 1)}
+        k: {
+            "n": len(v),
+            "p50": round(statistics.median(v), 1),
+            "p95": round(sorted(v)[int(len(v) * 0.95) - 1 if len(v) > 1 else 0], 1),
+            "max": round(max(v), 1),
+        }
         for k, v in meter.ops.items()
     }
     out = {
-        "chats": n_chats, "players": len(everyone), "wall_s": round(wall, 1),
+        "chats": n_chats,
+        "players": len(everyone),
+        "wall_s": round(wall, 1),
         "outcomes": {o: outcomes.count(o) for o in set(outcomes)},
-        "lost_or_double_stat_updates": len(lost), "errors": len(meter.errors), "error_samples": meter.errors[:8],
-        "telegram_calls": meter.api_calls, "telegram_calls_per_s": round(meter.api_calls / wall, 1), "ops": ops,
+        "lost_or_double_stat_updates": len(lost),
+        "errors": len(meter.errors),
+        "error_samples": meter.errors[:8],
+        "telegram_calls": meter.api_calls,
+        "telegram_calls_per_s": round(meter.api_calls / wall, 1),
+        "ops": ops,
     }
     return out
 
@@ -189,9 +221,16 @@ async def main() -> None:
     from tezmafia.config import Settings
     from tezmafia.db import Store
 
-    settings = Settings(bot_token="1:LOAD", bot_username="qorashahar_mafia_bot", owner_id=1,
-                        night_action_seconds=100_000, voting_seconds=100_000, lynch_seconds=100_000,
-                        lobby_seconds=100_000, discussion_seconds=100_000)
+    settings = Settings(
+        bot_token="1:LOAD",
+        bot_username="qorashahar_mafia_bot",
+        owner_id=1,
+        night_action_seconds=100_000,
+        voting_seconds=100_000,
+        lynch_seconds=100_000,
+        lobby_seconds=100_000,
+        discussion_seconds=100_000,
+    )
     store = Store(f"sqlite+aiosqlite:///{args.db}")
     app = App(settings, store, None)  # type: ignore[arg-type]
     botmod.app = app

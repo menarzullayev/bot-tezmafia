@@ -1,4 +1,5 @@
 """Run QA-01..QA-100 and refuse a green board unless all 100 pass."""
+
 from __future__ import annotations
 
 import json

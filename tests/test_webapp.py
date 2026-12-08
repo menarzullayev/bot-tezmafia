@@ -143,7 +143,9 @@ async def test_app_command_needs_a_public_url(app: App) -> None:
     from tezmafia.i18n import t
 
     sent: list[tuple[str, dict]] = []
-    msg = SimpleNamespace(chat=Chat(id=7, type=ChatType.PRIVATE), answer=AsyncMock(side_effect=lambda txt, **k: sent.append((txt, k))))
+    msg = SimpleNamespace(
+        chat=Chat(id=7, type=ChatType.PRIVATE), answer=AsyncMock(side_effect=lambda txt, **k: sent.append((txt, k)))
+    )
     await botmod.cmd_app(msg)  # type: ignore[arg-type]
     assert sent[-1][0] == t("uz", "app.error")
     app.settings.webapp_url = "https://mafia.example/"

@@ -133,7 +133,9 @@ async def test_referral_rules_and_reward(app: App) -> None:
 @pytest.mark.asyncio
 async def test_start_with_ref_payload_registers_referral(app: App) -> None:
     sent: list[str] = []
-    msg = FakeMsg(User(id=55, is_bot=False, first_name="N"), Chat(id=55, type=ChatType.PRIVATE), "/start ref_7", app.bot)
+    msg = FakeMsg(
+        User(id=55, is_bot=False, first_name="N"), Chat(id=55, type=ChatType.PRIVATE), "/start ref_7", app.bot
+    )
     msg.answer = AsyncMock(side_effect=lambda text, **k: sent.append(text))  # type: ignore[method-assign]
     await botmod.cmd_start(msg, SimpleNamespace(args="ref_7"))  # type: ignore[arg-type]
     assert sent[0] == t("uz", "invite.welcome", coins=REF_NEW_COINS)

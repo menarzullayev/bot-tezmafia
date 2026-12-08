@@ -41,7 +41,10 @@ def test_chaos_bag_keeps_the_table_size_and_core(n: int) -> None:
         bag = chaos_bag(n, random.Random(seed))
         assert bag.total == n
         assert (bag.mafia, bag.don, bag.detective, bag.doctor) == (
-            classic.mafia, classic.don, classic.detective, classic.doctor
+            classic.mafia,
+            classic.don,
+            classic.detective,
+            classic.doctor,
         )
         if n < 10:
             assert bag.lawyer == bag.journalist == bag.killer == 0
