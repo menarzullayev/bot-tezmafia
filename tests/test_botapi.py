@@ -56,7 +56,8 @@ async def test_my_role_is_sent_as_ephemeral(app: App) -> None:
     await botmod.cb_my_role(q)  # type: ignore[arg-type]
     kwargs = app.bot.send_message.await_args.kwargs
     eph = kwargs["ephemeral_message_parameters"]
-    assert eph.receiver_user_id == 101 and eph.callback_query_id == "cbq-1"
+    assert eph.receiver_user_id == 101
+    assert eph.callback_query_id == "cbq-1"
     assert app.bot.send_message.await_args.args[0] == -100
     q.answer.assert_awaited_once_with()
 
@@ -89,18 +90,21 @@ def test_start_button_disabled_until_enough_players() -> None:
     g = new_game(-1, 1)
     join(g, 1, "A", None)
     btn = lobby_kb(g, "bot").inline_keyboard[1][0]
-    assert btn.disabled is not None and btn.callback_data is None
+    assert btn.disabled is not None
+    assert btn.callback_data is None
     assert f"1/{g.min_players}" in btn.text
     for uid in range(2, g.min_players + 1):
         join(g, uid, f"P{uid}", None)
     btn = lobby_kb(g, "bot").inline_keyboard[1][0]
-    assert btn.disabled is None and btn.callback_data == f"s:{g.id}"
+    assert btn.disabled is None
+    assert btn.callback_data == f"s:{g.id}"
 
 
 def test_countdown_uses_date_time_entity() -> None:
     deadline = time.time() + 45
     text = texts.countdown(deadline)
-    assert f'unix="{int(deadline)}"' in text and 'format="r"' in text
+    assert f'unix="{int(deadline)}"' in text
+    assert 'format="r"' in text
     assert texts.countdown(None) == ""
     g = _ready_game()
     begin_night(g, time.time(), 45)
@@ -119,7 +123,8 @@ def test_rich_summary_is_a_table_with_every_player() -> None:
     g.winner = "mafia"
     html = texts.game_over_rich(g)
     assert html.count("<tr>") == len(g.players) + 1
-    assert "<table bordered striped>" in html and "<tg-emoji" not in html
+    assert "<table bordered striped>" in html
+    assert "<tg-emoji" not in html
 
 
 @pytest.mark.asyncio
@@ -151,7 +156,8 @@ async def test_added_to_group_sends_welcome_with_admin_hint(app: App) -> None:
     app.bot.send_message = AsyncMock()  # type: ignore[method-assign]
     await botmod.on_my_member(_member_update("left", "member"))  # type: ignore[arg-type]
     text = app.bot.send_message.await_args.args[1]
-    assert t("uz", "group.welcome") in text and t("uz", "group.need_admin") in text
+    assert t("uz", "group.welcome") in text
+    assert t("uz", "group.need_admin") in text
     app.bot.send_message.reset_mock()
     await botmod.on_my_member(_member_update("kicked", "administrator"))  # type: ignore[arg-type]
     assert t("uz", "group.need_admin") not in app.bot.send_message.await_args.args[1]

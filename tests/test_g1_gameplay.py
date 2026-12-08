@@ -38,7 +38,9 @@ async def app(tmp_path, monkeypatch):
 @pytest.mark.parametrize("n", [8, 12, 23])
 def test_switched_off_roles_become_citizens(n: int) -> None:
     bag = without(bag_for(n), {"maniac", "sergeant", "mafia"})  # core roles cannot be switched off
-    assert bag.total == n and bag.maniac == 0 and bag.sergeant == 0
+    assert bag.total == n
+    assert bag.maniac == 0
+    assert bag.sergeant == 0
     assert bag.mafia == bag_for(n).mafia
 
 
@@ -78,7 +80,8 @@ async def test_group_settings_flow_into_the_game(app: App) -> None:
     await app.store.set_chat_setting(-5, "anon", True)
     await app.store.set_chat_setting(-5, "off", ["maniac", "bogus"])
     cfg = await app.game_cfg(-5)
-    assert cfg["anon_vote"] is True and cfg["disabled_roles"] == ["maniac"]
+    assert cfg["anon_vote"] is True
+    assert cfg["disabled_roles"] == ["maniac"]
 
 
 def _cfg_query(data: str, user_id: int = 100) -> SimpleNamespace:
@@ -155,7 +158,9 @@ async def test_rematch_opens_a_lobby_and_invites_previous_players(app: App) -> N
     )
     await botmod.cb_rematch(q)  # type: ignore[arg-type]
     lobby = await app.store.active_in_chat(-100)
-    assert lobby and lobby.phase == Phase.LOBBY and lobby.host_id == 100
+    assert lobby
+    assert lobby.phase == Phase.LOBBY
+    assert lobby.host_id == 100
     assert sorted(invited) == sorted(p.user_id for p in old.players if p.user_id != 100)
     again = SimpleNamespace(**{**q.__dict__, "answer": AsyncMock()})
     await botmod.cb_rematch(again)  # type: ignore[arg-type]

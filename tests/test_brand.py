@@ -45,7 +45,8 @@ def test_unknown_moment_is_an_error() -> None:
 
 def test_role_card_for_every_role() -> None:
     cards = {brand.role_card(r.value) for r in Role}
-    assert None not in cards and len(cards) == len(list(Role))
+    assert None not in cards
+    assert len(cards) == len(list(Role))
     assert brand.role_card("no-such-role") is None
     assert brand.role_card("") is None
 

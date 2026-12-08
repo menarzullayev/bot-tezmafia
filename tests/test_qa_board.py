@@ -191,7 +191,8 @@ async def qa_02(tmp, mp):
     start(g, rng=random.Random(2))
     await app.persist(g)
     live = await app.store.load(g.id)
-    assert live and live.players[0].role == g.players[0].role
+    assert live
+    assert live.players[0].role == g.players[0].role
 
 
 async def qa_03(tmp, mp):
@@ -232,7 +233,8 @@ async def qa_05(tmp, mp):
     assert s.database_url.startswith("sqlite")
     assert s.min_players == 5
     app = await _app(tmp, mp)
-    assert app.store and app.settings.bot_username
+    assert app.store
+    assert app.settings.bot_username
 
 
 async def qa_06(tmp, mp):
@@ -243,7 +245,8 @@ async def qa_06(tmp, mp):
 
 
 async def qa_07(tmp, mp):
-    assert bag_for(5).mafia == 1 and bag_for(5).detective == 1
+    assert bag_for(5).mafia == 1
+    assert bag_for(5).detective == 1
     g = _ready(5)
     _force(g, ["detective", "mafia", "citizen", "citizen", "citizen"])
     begin_night(g, 0, 10)
@@ -258,7 +261,9 @@ async def qa_08(tmp, mp):
     import tezmafia.bot
     import tezmafia.engine
 
-    assert tezmafia and tezmafia.bot and tezmafia.engine
+    assert tezmafia
+    assert tezmafia.bot
+    assert tezmafia.engine
     app = await _app(tmp, mp)
     acc = await app.store.get_account(1)
     assert acc["coins"] == 0
@@ -364,7 +369,8 @@ async def qa_18(tmp, mp):
     join(g, 999, "Z", None)
     await app.persist(g)
     live = await app.store.load(g.id)
-    assert live and live.version > v0
+    assert live
+    assert live.version > v0
 
 
 async def qa_19(tmp, mp):
@@ -421,7 +427,9 @@ async def qa_23(tmp, mp):
     )
     await cb_vote(q)
     live = await app.store.load(g.id)
-    assert live and live.by_user(101) and live.by_user(101).vote == 1
+    assert live
+    assert live.by_user(101)
+    assert live.by_user(101).vote == 1
 
 
 async def qa_24(tmp, mp):
@@ -471,7 +479,8 @@ async def qa_26(tmp, mp):
     priv = FakeMsg(extra, Chat(id=999, type=ChatType.PRIVATE), f"/start g_{g.id}", app.bot)
     await cmd_start(priv, CommandObject(command="start", args=f"g_{g.id}"))
     live = await app.store.load(g.id)
-    assert live and live.by_user(999)
+    assert live
+    assert live.by_user(999)
 
 
 async def qa_27(tmp, mp):
@@ -601,8 +610,10 @@ async def qa_40(tmp, mp):
     await app.persist(g)
     await app.recover()
     live = await app.store.load(g.id)
-    assert live and live.phase == Phase.NIGHT
-    assert live.deadline and live.deadline > time.time()
+    assert live
+    assert live.phase == Phase.NIGHT
+    assert live.deadline
+    assert live.deadline > time.time()
     assert g.id in app.timers
 
 
@@ -673,7 +684,8 @@ async def qa_47(tmp, mp):
 async def qa_48(tmp, mp):
     app = await _app(tmp, mp)
     ok, reason = await app.store.buy_item(3, "X", "mask")
-    assert ok is False and reason == "no_money"
+    assert ok is False
+    assert reason == "no_money"
     acc = await app.store.get_account(3)
     assert acc["inventory"] == {}
     assert acc["coins"] == 0
@@ -728,7 +740,8 @@ async def qa_54(tmp, mp):
 
 async def qa_55(tmp, mp):
     labels = [b.text for row in menu_kb().inline_keyboard for b in row]
-    assert i18n.t("uz", "btn.profile") in labels and i18n.t("uz", "btn.shop") in labels
+    assert i18n.t("uz", "btn.profile") in labels
+    assert i18n.t("uz", "btn.shop") in labels
     assert all(len(t) >= 2 for t in labels)
 
 
@@ -1122,7 +1135,8 @@ async def qa_98(tmp, mp):
     botmod.app = app2
     await app2.recover()
     live = await app2.store.load(gid)
-    assert live and live.phase in {Phase.NIGHT, Phase.DAY, Phase.FINISHED}
+    assert live
+    assert live.phase in {Phase.NIGHT, Phase.DAY, Phase.FINISHED}
 
 
 async def qa_99(tmp, mp):

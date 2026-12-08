@@ -392,7 +392,8 @@ async def test_setup_and_live_handlers(app: App) -> None:
     q = SimpleNamespace(from_user=host, data=f"s:{game.id}", message=msg, answer=AsyncMock())
     await cb_start(q)
     game = await app.store.load(game.id)
-    assert game and game.phase == Phase.NIGHT
+    assert game
+    assert game.phase == Phase.NIGHT
     mafia = next(p for p in game.players if p.role == "mafia")
     town = next(p for p in game.players if p.faction == "town")
     priv = FakeMsg(

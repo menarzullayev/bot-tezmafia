@@ -86,7 +86,9 @@ def test_chronicle_records_deaths_and_survives_serialization() -> None:
 def test_kick_in_lobby_and_mid_game() -> None:
     g = _ready_game(5)
     done, winner = kick(g, 101)
-    assert done and winner is None and not g.by_user(101)
+    assert done
+    assert winner is None
+    assert not g.by_user(101)
     assert kick(g, 999) == (False, None)
     g = _ready_game(5)
     start(g)
@@ -95,7 +97,9 @@ def test_kick_in_lobby_and_mid_game() -> None:
     voter = next(p for p in g.players if p.user_id != victim.user_id)
     voter.vote = victim.seat
     done, _ = kick(g, victim.user_id)
-    assert done and not victim.alive and voter.vote is None
+    assert done
+    assert not victim.alive
+    assert voter.vote is None
     assert g.chronicle[-1]["cause"] == "kick"
     assert kick(g, victim.user_id) == (False, None)  # already out
 
@@ -107,7 +111,9 @@ def test_kicking_the_last_mafia_decides_the_game() -> None:
     for p in g.players:
         if p.faction == "mafia":
             done, winner = kick(g, p.user_id)
-    assert done and winner == "town" and g.phase == Phase.FINISHED
+    assert done
+    assert winner == "town"
+    assert g.phase == Phase.FINISHED
 
 
 def test_chronicle_lines_name_role_and_cause() -> None:
@@ -120,8 +126,10 @@ def test_chronicle_lines_name_role_and_cause() -> None:
     ]
     lines = texts.chronicle_lines(g, "uz")
     assert len(lines) == 2  # unknown seat skipped
-    assert lines[0].startswith("🌙 " + t("uz", "chr.night", n=1)) and t("uz", "chr.cause.night") in lines[0]
-    assert lines[1].startswith("☀️ " + t("uz", "chr.day", n=1)) and "P1" in lines[1]
+    assert lines[0].startswith("🌙 " + t("uz", "chr.night", n=1))
+    assert t("uz", "chr.cause.night") in lines[0]
+    assert lines[1].startswith("☀️ " + t("uz", "chr.day", n=1))
+    assert "P1" in lines[1]
 
 
 # --- fair play -------------------------------------------------------------------------------
@@ -150,7 +158,8 @@ async def test_game_end_links_players_and_scores_fair_play(app: App) -> None:
     assert await app.store.fair_play(afk.user_id) == 100 - FAIR_AFK_PENALTY
     assert await app.store.fair_play(g.players[1].user_id) == 100
     mine = await app.store.user_games(afk.user_id)
-    assert [x.id for x in mine] == [g.id] and mine[0].chronicle == g.chronicle
+    assert [x.id for x in mine] == [g.id]
+    assert mine[0].chronicle == g.chronicle
     assert await app.store.user_games(4242) == []
 
 
@@ -183,7 +192,9 @@ async def test_kick_by_seat_from_lobby(app: App) -> None:
     await botmod.cmd_kick(_group_msg(app, ADMIN, "/kick 3", sent), _cmd("3"))  # type: ignore[arg-type]
     assert sent[-1] == t("uz", "mod.kicked", name="P2")
     lobby = await app.store.active_in_chat(-100)
-    assert lobby and len(lobby.players) == 4 and not lobby.by_user(102)
+    assert lobby
+    assert len(lobby.players) == 4
+    assert not lobby.by_user(102)
 
 
 @pytest.mark.asyncio
@@ -195,7 +206,8 @@ async def test_ban_blocks_joining_until_unban(app: App) -> None:
     assert sent[-1] == t("uz", "mod.banned", name="P101")
     assert await app.store.is_banned(-100, 101)
     lobby = await app.store.active_in_chat(-100)
-    assert lobby and not lobby.by_user(101)  # removed from the open lobby too
+    assert lobby
+    assert not lobby.by_user(101)
 
     await botmod.cmd_join(_group_msg(app, 101, "/join", sent))  # type: ignore[arg-type]
     assert sent[-1] == t("uz", "mod.you_banned")
@@ -258,9 +270,12 @@ async def test_group_stats_counts_results_and_players(app: App) -> None:
         await app.persist(g)
         await app.record_stats(g)
     stats = await app.store.group_stats(-100, time.strftime("%Y-%m"))
-    assert stats["games"] == 3 and stats["results"][0] == ("town", 2) and stats["players"] == 5
+    assert stats["games"] == 3
+    assert stats["results"][0] == ("town", 2)
+    assert stats["players"] == 5
     await botmod.cmd_groupstats(_group_msg(app, 5, "/groupstats", sent))  # type: ignore[arg-type]
-    assert t("uz", "gs.games", n=3) in sent[-1] and "P0" in sent[-1]
+    assert t("uz", "gs.games", n=3) in sent[-1]
+    assert "P0" in sent[-1]
 
 
 # --- Mini App --------------------------------------------------------------------------------
@@ -272,7 +287,8 @@ async def test_mini_app_lists_my_games_with_chronicle(app: App) -> None:
 
     user = {"id": 100, "first_name": "P0"}
     state = await build_state(app, user)
-    assert state["games"] == [] and state["strings"]["chr.empty"]
+    assert state["games"] == []
+    assert state["strings"]["chr.empty"]
     g = _ready_game(5)
     start(g)
     g.winner, g.phase = "mafia", Phase.FINISHED
@@ -281,7 +297,9 @@ async def test_mini_app_lists_my_games_with_chronicle(app: App) -> None:
     await app.record_stats(g)
     state = await build_state(app, user)
     entry = state["games"][0]
-    assert entry["id"] == g.id and entry["players"] == 5 and len(entry["events"]) == 1
+    assert entry["id"] == g.id
+    assert entry["players"] == 5
+    assert len(entry["events"]) == 1
     assert entry["won"] == (g.by_user(100).faction == "mafia")
     assert "<" not in entry["result"] + entry["you"] + entry["events"][0]  # plain text only
     assert "Fair" in state["profile"]["lines"]["fair"]

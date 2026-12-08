@@ -65,7 +65,8 @@ def test_week_key_and_points() -> None:
 def test_result_card_is_a_jpeg_and_survives_long_names() -> None:
     data = result_card("Абдужаббор " * 8, "mafia", "Mafiya", True, "G'alaba — shahar endi Mafiyaniki", "Daraja 3 · 12")
     img = Image.open(io.BytesIO(data))
-    assert img.format == "JPEG" and img.size == (1280, 720)
+    assert img.format == "JPEG"
+    assert img.size == (1280, 720)
     assert result_card("X", "no_such_role", "?", False, "", "")[:2] == b"\xff\xd8"  # no portrait still renders
 
 
@@ -96,8 +97,10 @@ async def test_clan_join_limit_and_ownership_handover(app: App) -> None:
     assert (await app.store.join_clan(5, "nobody", 30))[0] == "none"
     assert await app.store.leave_clan(1)
     clan = await app.store.clan_of(2)
-    assert clan and clan.owner_id == 2  # oldest member inherits
-    assert await app.store.leave_clan(2) and await app.store.leave_clan(3)
+    assert clan
+    assert clan.owner_id == 2
+    assert await app.store.leave_clan(2)
+    assert await app.store.leave_clan(3)
     assert not await app.store.leave_clan(3)
     assert (await app.store.join_clan(6, "ravens", 30))[0] == "none"  # last one out deletes the clan
 
@@ -150,7 +153,8 @@ async def test_tournament_pays_top_three_once(app: App) -> None:
     assert await app.award_tournament(w) == []  # second run pays nothing
     for uid, gems in zip((1, 2, 3), TOUR_GEMS, strict=True):
         acc = await app.store.get_account(uid)
-        assert acc["gems"] == gems and acc["badge"] == "🏆"
+        assert acc["gems"] == gems
+        assert acc["badge"] == "🏆"
     assert (await app.store.get_account(4))["gems"] == 0
     assert app.dm.await_count == 3
 
@@ -164,7 +168,8 @@ async def test_trophy_can_be_worn_only_by_its_owner(app: App) -> None:
     assert await app.store.buy_badge(1, "A", "star") == "bought"
     assert await app.store.buy_badge(1, "A", "trophy") == "owned"
     acc = await app.store.get_account(1)
-    assert acc["badge"] == "🏆" and acc["gems"] < 50
+    assert acc["badge"] == "🏆"
+    assert acc["gems"] < 50
     assert (await app.store.get_account(2))["gems"] == 50
 
 
@@ -175,7 +180,8 @@ async def test_tournament_command_lists_this_week(app: App) -> None:
     assert t("uz", "top.empty") in sent[-1]
     await app.store.bump_week(week_key(), 1, "Zed", True, points(True))
     await botmod.cmd_tournament(_msg(app, 1, "", sent))  # type: ignore[arg-type]
-    assert "Zed" in sent[-1] and week_key() in sent[-1]
+    assert "Zed" in sent[-1]
+    assert week_key() in sent[-1]
 
 
 # --- game end: cards and weekly points -------------------------------------------------------
@@ -201,7 +207,8 @@ async def test_game_end_sends_cards_and_feeds_the_week(app: App) -> None:
     first = photos[0]
     assert first[2]["reply_markup"].inline_keyboard[0][0].switch_inline_query == "card"
     card = await app.store.last_card(g.players[0].user_id)
-    assert card and card.file_id == f"big{g.players[0].user_id}"
+    assert card
+    assert card.file_id == f"big{g.players[0].user_id}"
     top = await app.store.week_top(week_key(), limit=50)
     assert {uid for uid, _, _ in top} == {p.user_id for p in g.players}
 
@@ -245,7 +252,8 @@ async def test_inline_offers_invite_and_card(app: App) -> None:
     await botmod.on_inline(q)  # type: ignore[arg-type]
     results = q.answer.await_args.args[0]
     assert [r.id for r in results] == ["card", "invite"]
-    assert results[0].photo_file_id == "FILE" and "&lt;b&gt;" in results[0].caption  # caption is escaped
+    assert results[0].photo_file_id == "FILE"
+    assert "&lt;b&gt;" in results[0].caption
 
     q = _Query(7, "hello")
     await botmod.on_inline(q)  # type: ignore[arg-type]
@@ -286,4 +294,5 @@ async def test_trophy_shows_in_shop_only_for_owners(app: App) -> None:
     assert "trophy" not in [b["key"] for b in (await build_state(app, user))["badges"]]
     await app.store.grant_badge(1, "trophy", "🏆")
     badges = {b["key"]: b for b in (await build_state(app, user))["badges"]}
-    assert badges["trophy"]["owned"] and badges["trophy"]["worn"]
+    assert badges["trophy"]["owned"]
+    assert badges["trophy"]["worn"]

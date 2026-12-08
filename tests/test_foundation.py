@@ -176,7 +176,8 @@ async def test_closed_dm_cancels_with_readable_text(app: App) -> None:
     app.safe_group = group  # type: ignore[method-assign]
     await app.start_game(g)
     assert g.phase == Phase.FINISHED
-    assert sent and "dm_pending" not in sent[-1]
+    assert sent
+    assert "dm_pending" not in sent[-1]
     assert t("uz", "start.dm_pending") in sent[-1]
 
 
@@ -186,7 +187,8 @@ async def test_lobby_is_unpinned_on_start(app: App) -> None:
     g.lobby_message_id = 42
     await app.start_game(g)
     unpins = [c for c in app.bot.calls if c[0] == "unpin"]
-    assert unpins and unpins[0][2]["message_id"] == 42
+    assert unpins
+    assert unpins[0][2]["message_id"] == 42
 
 
 @pytest.mark.asyncio
@@ -255,10 +257,13 @@ async def test_prune_and_daily_report(app: App) -> None:
     live.chat_id = -200
     await app.persist(live)
     report = await app.store.report_since(time.time() - 60)
-    assert report["live"] == 1 and report["cancelled"] == 1 and report["games"] == 0
+    assert report["live"] == 1
+    assert report["cancelled"] == 1
+    assert report["games"] == 0
     assert await app.store.prune_finished(older_than_days=1) == 0  # too recent
     assert await app.store.prune_finished(older_than_days=-1) == 1
-    assert await app.store.load(done.id) is None and await app.store.load(live.id)
+    assert await app.store.load(done.id) is None
+    assert await app.store.load(live.id)
     assert "O'yinlar" in await app.daily_report()
 
 

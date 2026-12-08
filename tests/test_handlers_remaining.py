@@ -215,7 +215,8 @@ async def test_timed_guards_detective_and_wins(app: App, monkeypatch) -> None:
     await app.persist(g)
     await app._timed_resolve_night(g.id)
     g = await app.store.load(g.id)
-    assert g and g.phase == Phase.FINISHED
+    assert g
+    assert g.phase == Phase.FINISHED
 
     g = _ready()
     for p, role in zip(g.players, ["mafia", "detective", "citizen", "citizen", "citizen"], strict=True):
@@ -230,7 +231,8 @@ async def test_timed_guards_detective_and_wins(app: App, monkeypatch) -> None:
     await app.persist(g)
     await app._timed_resolve_vote(g.id)
     g = await app.store.load(g.id)
-    assert g and g.phase == Phase.LYNCH
+    assert g
+    assert g.phase == Phase.LYNCH
     from tezmafia.engine import set_lynch_vote
 
     for uid in (101, 102, 103, 104):
@@ -238,7 +240,8 @@ async def test_timed_guards_detective_and_wins(app: App, monkeypatch) -> None:
     await app.persist(g)
     await app._timed_resolve_lynch(g.id)
     g = await app.store.load(g.id)
-    assert g and g.winner == Winner.TOWN
+    assert g
+    assert g.winner == Winner.TOWN
 
     g = _ready()
     g.phase = Phase.FINISHED
@@ -263,8 +266,10 @@ async def test_recover_expired_gets_grace(app: App) -> None:
     before = time.time()
     await app.recover()
     live = await app.store.load(g.id)
-    assert live and live.phase == Phase.NIGHT
-    assert live.deadline and live.deadline >= before + RECOVER_GRACE - 1
+    assert live
+    assert live.phase == Phase.NIGHT
+    assert live.deadline
+    assert live.deadline >= before + RECOVER_GRACE - 1
     assert g.id in app.timers
 
 
@@ -327,7 +332,9 @@ async def test_private_status_start_reason_and_vote_ok(app: App) -> None:
     join(g, 4242, "Host", "host4242")
     await app.persist(g)
     loaded = await app.store.active_in_chat(-4243)
-    assert loaded and loaded.host_id == 4242 and len(loaded.players) == 1
+    assert loaded
+    assert loaded.host_id == 4242
+    assert len(loaded.players) == 1
     await cmd_status(FakeMsg(host, Chat(id=4242, type=ChatType.PRIVATE), "/status", app.bot))
     start_msg = FakeMsg(host, chat, "/startgame", app.bot)
     await cmd_startgame(start_msg)
@@ -341,7 +348,8 @@ async def test_private_status_start_reason_and_vote_ok(app: App) -> None:
     go = FakeMsg(host, chat, "/startgame", app.bot)
     await cmd_startgame(go)
     live = await app.store.active_in_chat(-4243)
-    assert live and live.phase in {Phase.NIGHT, Phase.DAY, Phase.FINISHED}
+    assert live
+    assert live.phase in {Phase.NIGHT, Phase.DAY, Phase.FINISHED}
 
     g = live
     g.phase = Phase.DAY
@@ -513,7 +521,9 @@ async def test_setup_profile_branches(app: App, tmp_path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
     await setup_bot_profile(bot)  # type: ignore[arg-type]
     langs = [c.kwargs.get("language_code") for c in bot.set_my_commands.await_args_list]
-    assert None in langs and "en" in langs and "uk" in langs
+    assert None in langs
+    assert "en" in langs
+    assert "uk" in langs
     # setMyName flood aborts the profile sync: nothing sent, no marker, so the next start retries.
     bot.set_my_description.assert_not_awaited()
     assert not list((tmp_path / "data").glob(".profile_*"))
@@ -528,7 +538,10 @@ async def test_setup_profile_branches(app: App, tmp_path, monkeypatch) -> None:
     desc_langs = [c.kwargs.get("language_code") for c in bot.set_my_description.await_args_list]
     short_langs = [c.kwargs.get("language_code") for c in bot.set_my_short_description.await_args_list]
     assert desc_langs == short_langs
-    assert None in desc_langs and "en" in desc_langs and "uk" in desc_langs and "pt" in desc_langs
+    assert None in desc_langs
+    assert "en" in desc_langs
+    assert "uk" in desc_langs
+    assert "pt" in desc_langs
     assert not legacy.exists()
     assert len(list((tmp_path / "data").glob(".profile_*"))) == 1
 
@@ -708,7 +721,8 @@ async def test_parity_commands_and_lynch(app: App) -> None:
     await app.persist(g)
     await app._timed_resolve_vote(g.id)
     live = await app.store.load(g.id)
-    assert live and live.phase == Phase.LYNCH
+    assert live
+    assert live.phase == Phase.LYNCH
     await cb_lynch(
         SimpleNamespace(
             from_user=User(id=4243, is_bot=False, first_name="P1"),

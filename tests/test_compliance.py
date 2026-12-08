@@ -48,8 +48,10 @@ def _capture(msg: FakeMsg) -> list[tuple[str, dict]]:
 def test_every_language_links_a_full_text(lang: str) -> None:
     privacy = texts.privacy_text(lang, 90)
     terms = texts.terms_text(lang)
-    assert "https://telegra.ph/" in privacy and "https://telegra.ph/" in terms
-    assert "/deletemydata" in privacy and "/paysupport" in terms
+    assert "https://telegra.ph/" in privacy
+    assert "https://telegra.ph/" in terms
+    assert "/deletemydata" in privacy
+    assert "/paysupport" in terms
     assert "90" in privacy
 
 
@@ -77,7 +79,9 @@ async def test_paysupport_request_reaches_owner(app: App) -> None:
     sent = _capture(msg)
     await botmod.cmd_paysupport(msg, SimpleNamespace(args="paid 100, no coins"))  # type: ignore[arg-type]
     text = app.alerts.send.await_args.args[1]
-    assert "@alice" in text and "id 5" in text and "paid 100, no coins" in text
+    assert "@alice" in text
+    assert "id 5" in text
+    assert "paid 100, no coins" in text
     assert sent[0][0] == t("uz", "paysupport.sent")
 
 
@@ -113,7 +117,8 @@ async def test_delete_erases_wallet_language_and_names(app: App) -> None:
     assert (await app.store.get_account(101))["coins"] == 0
     assert await app.store.get_lang(101) == "uz"
     p = (await app.store.load(done.id)).by_user(101)
-    assert p.first_name == "—" and p.username is None
+    assert p.first_name == "—"
+    assert p.username is None
     # Other players keep their names.
     assert (await app.store.load(done.id)).by_user(102).first_name == "P2"
 

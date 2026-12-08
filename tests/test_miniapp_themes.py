@@ -35,9 +35,11 @@ async def app(tmp_path, monkeypatch):
 async def test_state_has_default_theme_and_the_list(app: App) -> None:
     s = await build_state(app, {"id": 7, "first_name": "Ann"})
     assert s["theme"] == "dossier"
-    assert [x["id"] for x in s["themes"]] == list(THEMES) and len(THEMES) == 5
+    assert [x["id"] for x in s["themes"]] == list(THEMES)
+    assert len(THEMES) == 5
     assert all(x["name"] for x in s["themes"])
-    assert s["strings"]["theme.title"] and s["strings"]["theme.hint"]
+    assert s["strings"]["theme.title"]
+    assert s["strings"]["theme.hint"]
 
 
 @pytest.mark.asyncio

@@ -24,7 +24,8 @@ async def test_store_roundtrip(tmp_path, monkeypatch) -> None:
     mark_dm_ok(g, 1)
     await store.save(g)
     loaded = await store.load(g.id)
-    assert loaded and loaded.players[0].username == "a"
+    assert loaded
+    assert loaded.players[0].username == "a"
     assert (await store.active_in_chat(9)).id == g.id
     assert (await store.by_user_lobby_or_live(1)).id == g.id
     assert (await store.by_user_lobby_or_live(2)) is None

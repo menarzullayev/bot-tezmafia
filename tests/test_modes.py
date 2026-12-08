@@ -61,7 +61,8 @@ def test_old_saved_games_load_as_classic() -> None:
     data.pop("mode")
     data.pop("timers")
     loaded = from_dict(data)
-    assert loaded.mode == "classic" and loaded.timers == {}
+    assert loaded.mode == "classic"
+    assert loaded.timers == {}
 
 
 def test_chaos_start_and_public_counts() -> None:
@@ -80,10 +81,12 @@ def test_chaos_start_and_public_counts() -> None:
 async def test_secret_hides_roles_and_fast_shortens_timers(app: App) -> None:
     await app.store.set_chat_setting(-1, "mode", "secret")
     cfg = await app.game_cfg(-1)
-    assert cfg["reveal_on_death"] is False and cfg["mode"] == "secret"
+    assert cfg["reveal_on_death"] is False
+    assert cfg["mode"] == "secret"
     await app.store.set_chat_setting(-1, "mode", "fast")
     cfg = await app.game_cfg(-1)
-    assert cfg["timers"]["night"] == 25 and cfg["timers"]["day"] == 45
+    assert cfg["timers"]["night"] == 25
+    assert cfg["timers"]["day"] == 45
     assert cfg["reveal_on_death"] is True
 
 
@@ -153,7 +156,8 @@ def test_lobby_shows_non_classic_mode() -> None:
 
 def test_config_text_marks_secret_as_hidden() -> None:
     text = texts.config_text({"mode": "secret", "reveal": True, "mute": True, "day": 90, "night": 45})
-    assert t("uz", "mode.secret") in text and "❌" in text
+    assert t("uz", "mode.secret") in text
+    assert "❌" in text
 
 
 def test_begin_night_helper_still_works() -> None:

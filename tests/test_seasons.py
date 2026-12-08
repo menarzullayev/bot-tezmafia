@@ -59,7 +59,9 @@ async def test_game_end_feeds_the_season(app: App) -> None:
 
 def test_top_names_are_escaped() -> None:
     text = texts.top_text([("<b>evil</b>", 1, 1)], "uz", "<T>")
-    assert "<b>evil</b>" not in text and "&lt;b&gt;evil" in text and "&lt;T&gt;" in text
+    assert "<b>evil</b>" not in text
+    assert "&lt;b&gt;evil" in text
+    assert "&lt;T&gt;" in text
 
 
 def _top_query(view: str, chat_type: str) -> SimpleNamespace:
@@ -98,7 +100,8 @@ async def test_history_lists_recent_games(app: App) -> None:
     await app.persist(dropped)
     games = await app.store.recent_games(-100)
     text = texts.history_text(games)
-    assert t("uz", "go.short.mafia") in text and t("uz", "history.cancelled") in text
+    assert t("uz", "go.short.mafia") in text
+    assert t("uz", "history.cancelled") in text
     assert texts.history_text([]).endswith(t("uz", "history.empty"))
 
 
@@ -116,7 +119,8 @@ async def test_last_words_reach_the_group_once(app: App) -> None:
     msg = _dm(101, "I was <the> doctor")
     await botmod.on_last_words(msg)  # type: ignore[arg-type]
     posted = app.bot.send_message.await_args.args
-    assert posted[0] == -100 and "&lt;the&gt;" in posted[1]
+    assert posted[0] == -100
+    assert "&lt;the&gt;" in posted[1]
     msg.answer.assert_awaited_once()
     again = _dm(101, "one more")
     await botmod.on_last_words(again)  # type: ignore[arg-type]

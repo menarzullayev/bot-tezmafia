@@ -71,7 +71,8 @@ def test_authenticate_accepts_only_genuine_fresh_data() -> None:
 @pytest.mark.asyncio
 async def test_page_is_served_with_security_headers(client: TestClient) -> None:
     resp = await client.get("/")
-    assert resp.status == 200 and "telegram-web-app.js" in await resp.text()
+    assert resp.status == 200
+    assert "telegram-web-app.js" in await resp.text()
     assert resp.headers["X-Content-Type-Options"] == "nosniff"
 
 
@@ -89,7 +90,8 @@ async def test_state_returns_profile_achievements_top_and_shop(app: App, client:
     assert resp.status == 200
     data = await resp.json()
     assert data["lang"] == "ru"  # no stored preference: Telegram's language is used
-    assert data["profile"]["games"] == 1 and data["profile"]["xp"] == 35
+    assert data["profile"]["games"] == 1
+    assert data["profile"]["xp"] == 35
     assert len(data["achievements"]) == len(ACHIEVEMENTS)
     assert {a["key"] for a in data["achievements"] if a["unlocked"]} == {"first_game", "first_win"}
     assert [p["key"] for p in data["shop"]["packs"]] == list(STAR_PACKS)
@@ -102,7 +104,9 @@ async def test_invoice_is_created_for_the_caller(app: App, client: TestClient) -
     resp = await client.post("/api/invoice", json={"product": "c450"}, headers=_auth())
     assert (await resp.json()) == {"link": "https://t.me/$inv"}
     kw = app.bot.create_invoice_link.await_args.kwargs
-    assert kw["payload"] == "c450:7" and kw["currency"] == "XTR" and "subscription_period" not in kw
+    assert kw["payload"] == "c450:7"
+    assert kw["currency"] == "XTR"
+    assert "subscription_period" not in kw
     await client.post("/api/invoice", json={"product": "vip"}, headers=_auth())
     assert app.bot.create_invoice_link.await_args.kwargs["subscription_period"] == VIP_PERIOD
     bad = await client.post("/api/invoice", json={"product": "gold"}, headers=_auth())
@@ -117,7 +121,8 @@ async def test_badge_purchase_and_removal(app: App, client: TestClient) -> None:
     assert (await resp.json())["result"] == "no_gems"
     await app.store.credit_wallet(7, "Ann", gems=5)
     data = await (await client.post("/api/badge", json={"key": "star"}, headers=_auth())).json()
-    assert data["result"] == "bought" and data["state"]["profile"]["badge"] == "⭐"
+    assert data["result"] == "bought"
+    assert data["state"]["profile"]["badge"] == "⭐"
     data = await (await client.post("/api/badge", json={"key": "off"}, headers=_auth())).json()
     assert data["state"]["profile"]["badge"] == ""
     assert (await client.post("/api/badge", json={"key": "nope"}, headers=_auth())).status == 400

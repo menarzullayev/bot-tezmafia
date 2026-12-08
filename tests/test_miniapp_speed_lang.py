@@ -106,9 +106,12 @@ async def test_lang_unsigned_forged_and_rate_limited(app: App) -> None:
 @pytest.mark.asyncio
 async def test_state_lists_all_languages_with_native_names(app: App) -> None:
     s = await build_state(app, {"id": 7, "first_name": "Ann"})
-    assert {x["code"] for x in s["languages"]} == set(ALLOWED) == set(LANG_NAMES) and len(s["languages"]) == 11
+    assert {x["code"] for x in s["languages"]} == set(ALLOWED) == set(LANG_NAMES)
+    assert len(s["languages"]) == 11
     names = {x["code"]: x["name"] for x in s["languages"]}
-    assert names["uz"] == "O‘zbekcha" and names["ru"] == "Русский" and names["br"] == "Português (BR)"
+    assert names["uz"] == "O‘zbekcha"
+    assert names["ru"] == "Русский"
+    assert names["br"] == "Português (BR)"
 
 
 def test_every_locale_has_the_new_strings() -> None:
@@ -128,7 +131,8 @@ async def test_font_route_serves_woff2_immutable(app: App) -> None:
         r = await client.get(f"/assets/fonts/{name}")
         assert r.status == 200
         assert r.headers["Content-Type"] == "font/woff2"
-        assert "immutable" in r.headers["Cache-Control"] and "max-age=31536000" in r.headers["Cache-Control"]
+        assert "immutable" in r.headers["Cache-Control"]
+        assert "max-age=31536000" in r.headers["Cache-Control"]
         assert (await r.read())[:4] == b"wOF2"
 
 
@@ -168,15 +172,18 @@ def test_every_font_face_points_at_a_committed_file_and_nothing_external() -> No
 
 def test_page_has_no_google_fonts_and_no_native_select() -> None:
     html = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert "fonts.googleapis.com" not in html and "fonts.gstatic.com" not in html
+    assert "fonts.googleapis.com" not in html
+    assert "fonts.gstatic.com" not in html
     assert "preconnect" not in html
-    assert not re.search(r"<select\b", html, re.I) and 'createElement("select")' not in html
+    assert not re.search(r"<select\b", html, re.I)
+    assert 'createElement("select")' not in html
 
 
 def test_page_starts_state_early_and_loads_telegram_sdk_async() -> None:
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     head = html.split("</head>")[0]
-    assert "tgWebAppData" in head and "/api/state" in head  # the fetch starts in <head>
+    assert "tgWebAppData" in head
+    assert "/api/state" in head
     assert re.search(r'<script async src="https://telegram\.org/js/telegram-web-app\.js"', head)
     assert not re.search(r'<script src="https://telegram', html)  # never render-blocking
     body = html.split("<body>")[1]
@@ -204,7 +211,8 @@ def test_page_uses_the_sprite_for_core_icons() -> None:
         "check",
     } <= symbols
     assert used - {"id"} <= symbols, used - symbols  # every referenced icon exists in the sprite
-    assert "currentColor" in html and "--icon-sw" in html
+    assert "currentColor" in html
+    assert "--icon-sw" in html
     for emoji in ("💎", "✕", "⚠️"):  # content emojis only; these were UI glyphs
         assert emoji not in html
 
@@ -215,7 +223,8 @@ async def test_index_has_etag_and_answers_304(app: App) -> None:
         r = await client.get("/")
         assert r.status == 200
         etag = r.headers["ETag"]
-        assert etag and "max-age" in r.headers["Cache-Control"]
+        assert etag
+        assert "max-age" in r.headers["Cache-Control"]
         r2 = await client.get("/", headers={"If-None-Match": etag})
         assert r2.status == 304
         r3 = await client.get("/", headers={"If-None-Match": '"stale"'})

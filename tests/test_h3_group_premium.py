@@ -77,7 +77,8 @@ async def test_payment_turns_premium_on_and_announces(app: App) -> None:
     msg = _paid_message(7, f"gp:7:{GROUP}")
     await botmod.on_paid(msg)  # type: ignore[arg-type]
     until, title = await app.store.chat_premium(GROUP)
-    assert until > time.time() + 29 * 86400 and title == "Qora Shahar"
+    assert until > time.time() + 29 * 86400
+    assert title == "Qora Shahar"
     assert any(c[0] == "send_message" and c[1][0] == GROUP for c in app.bot.calls)
     await botmod.on_paid(_paid_message(7, f"gp:7:{GROUP}"))  # replayed update: nothing twice
     assert sum(c[0] == "send_message" and c[1][0] == GROUP for c in app.bot.calls) == 1
@@ -90,7 +91,9 @@ async def test_refund_ends_premium(app: App) -> None:
     await botmod.on_paid(_paid_message(7, f"gp:7:{GROUP}", charge="ch9"))  # type: ignore[arg-type]
     assert await app.store.chat_premium(GROUP)
     pay = await app.store.refund("ch9")
-    assert pay and pay.product == "gp" and await app.store.chat_premium(GROUP) is None
+    assert pay
+    assert pay.product == "gp"
+    assert await app.store.chat_premium(GROUP) is None
 
 
 @pytest.mark.asyncio
@@ -133,7 +136,8 @@ async def test_group_name_on_card_and_monthly_stats(app: App) -> None:
         await app.send_card(g, g.players[0], True, {"games": 1, "wins": 1, "xp": 40})
     finally:
         cards.result_card = real  # type: ignore[assignment]
-    assert "Qora Shahar" not in footers[0] and footers[1].startswith("Qora Shahar · ")
+    assert "Qora Shahar" not in footers[0]
+    assert footers[1].startswith("Qora Shahar · ")
 
     sent: list[str] = []
     m = FakeMsg(
@@ -141,7 +145,8 @@ async def test_group_name_on_card_and_monthly_stats(app: App) -> None:
     )
     m.answer = AsyncMock(side_effect=lambda text, **k: sent.append(text))  # type: ignore[method-assign]
     await botmod.cmd_groupstats(m)  # type: ignore[arg-type]
-    assert t("uz", "gs.months") in sent[-1] and time.strftime("%Y-%m") in sent[-1]
+    assert t("uz", "gs.months") in sent[-1]
+    assert time.strftime("%Y-%m") in sent[-1]
     await app.store.set_chat_premium(GROUP, 7, time.time() - 1, "Qora Shahar")  # expired (max() keeps the later date)
     async with app.store.engine.begin() as conn:
         from sqlalchemy import text
@@ -167,6 +172,7 @@ async def test_premium_command_and_link(app: App) -> None:
     )
     await botmod.cb_premium(q)  # type: ignore[arg-type]
     kw = app.bot.create_invoice_link.await_args.kwargs
-    assert kw["payload"] == f"gp:5:{GROUP}" and kw["subscription_period"] == 2592000
+    assert kw["payload"] == f"gp:5:{GROUP}"
+    assert kw["subscription_period"] == 2592000
     assert kw["prices"][0].amount == GROUP_PREMIUM_STARS
     q.answer.assert_awaited_with(t("uz", "premium.link_sent"), show_alert=True)

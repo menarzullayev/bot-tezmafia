@@ -63,13 +63,15 @@ async def test_daily_claim_once_per_day(app: App) -> None:
     assert first == {"streak": 1, "coins": 10, "gems": 0}
     assert await app.store.claim_daily(7, "Ann", "2026-10-14", "2026-10-13") is None
     second = await app.store.claim_daily(7, "Ann", "2026-10-15", "2026-10-14")
-    assert second["streak"] == 2 and (await app.store.get_account(7))["coins"] == 25
+    assert second["streak"] == 2
+    assert (await app.store.get_account(7))["coins"] == 25
     assert await app.store.streaks_at_risk("2026-10-15") == [(7, 2)]
 
 
 def test_quests_are_the_same_for_everyone_each_day() -> None:
     day = "2026-10-14"
-    assert todays_quests(day) == todays_quests(day) and len(set(todays_quests(day))) == 3
+    assert todays_quests(day) == todays_quests(day)
+    assert len(set(todays_quests(day))) == 3
     assert set(todays_quests(day)) <= set(QUESTS)
     days = {tuple(todays_quests(f"2026-10-{d:02d}")) for d in range(1, 15)}
     assert len(days) > 3
@@ -165,7 +167,9 @@ async def test_schedule_reminds_then_opens_lobby(app: App) -> None:
     assert dms == [101]
     await app.scheduler_pass(now=at + 1)
     lobby = await app.store.active_in_chat(-100)
-    assert lobby and lobby.phase == Phase.LOBBY and lobby.host_id == 100
+    assert lobby
+    assert lobby.phase == Phase.LOBBY
+    assert lobby.host_id == 100
     assert await app.store.open_schedules() == []
 
 
@@ -188,4 +192,5 @@ async def test_schedule_is_admin_only_and_cancellable(app: App) -> None:
 
 def test_quests_text_lists_three_quests() -> None:
     text = texts.quests_text("2026-10-14", {})
-    assert text.count("/") >= 3 and t("uz", "quests.title") in text
+    assert text.count("/") >= 3
+    assert t("uz", "quests.title") in text
