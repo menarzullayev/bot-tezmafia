@@ -53,9 +53,11 @@ def _force(g, roles: list[str]) -> None:
 
 
 def test_bag_all_sizes_and_errors() -> None:
-    assert bag_for(5).mafia == 1 and bag_for(5).doctor == 0
+    assert bag_for(5).mafia == 1
+    assert bag_for(5).doctor == 0
     assert bag_for(6).mafia == 1
-    assert bag_for(7).doctor == 1 and bag_for(7).mafia == 2
+    assert bag_for(7).doctor == 1
+    assert bag_for(7).mafia == 2
     assert bag_for(8).mafia == 2
     assert bag_for(9).mafia == 3
     assert bag_for(12).mafia == 3
@@ -238,7 +240,8 @@ def test_vote_tie_empty_and_elim_town_win() -> None:
     resolve_night(g)
     begin_voting(g, 0, 10)
     r = resolve_votes(g)
-    assert r["eliminated"] is None and r["tie"] is False
+    assert r["eliminated"] is None
+    assert r["tie"] is False
 
     g = _ready(5)
     _force(g, ["mafia", "detective", "citizen", "citizen", "citizen"])
@@ -249,7 +252,8 @@ def test_vote_tie_empty_and_elim_town_win() -> None:
     set_vote(g, 102, 2)
     r = resolve_votes(g)
     assert r["tie"] is True
-    assert g.players[0].alive and g.players[1].alive
+    assert g.players[0].alive
+    assert g.players[1].alive
 
     g = _ready(5)
     _force(g, ["mafia", "detective", "citizen", "citizen", "citizen"])

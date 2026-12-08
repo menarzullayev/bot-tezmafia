@@ -42,7 +42,8 @@ async def test_stale_value_is_served_at_once_and_refreshed_in_background(store: 
     assert await asyncio.wait_for(store.cached("k", slow), 1) == 1  # stale: old value, no waiting
     assert await asyncio.wait_for(store.cached("k", slow), 1) == 1  # one refresh in flight, not two
     await asyncio.sleep(0)  # let the refresh task start
-    assert time.monotonic() - started < 0.5 and calls == 2
+    assert time.monotonic() - started < 0.5
+    assert calls == 2
     gate.set()
     await asyncio.sleep(0.05)
     assert await store.cached("k", slow) == 2  # the background refresh landed

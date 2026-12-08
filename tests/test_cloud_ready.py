@@ -22,7 +22,8 @@ async def test_bot_refuses_to_poll_without_the_production_flag(tmp_path, monkeyp
     with pytest.raises(SystemExit) as exit_info:
         await botmod.run()
     assert exit_info.value.code == botmod.NOT_PRODUCTION != botmod.ALREADY_RUNNING  # supervisor keeps retrying
-    assert polled == [] and not (tmp_path / "data").exists()  # stopped before the lock, the DB and Telegram
+    assert polled == []
+    assert not (tmp_path / "data").exists()
 
 
 @pytest.mark.asyncio
@@ -38,7 +39,10 @@ async def test_health_reports_commit_and_uptime(tmp_path, monkeypatch) -> None:
     async with TestClient(TestServer(build_app(App(_settings(), store, FakeBot())))) as client:  # type: ignore[arg-type]
         r = await client.get("/health")
         body = await r.json()
-        assert r.status == 200 and body["ok"] is True and body["commit"] and body["uptime_s"] >= 0
+        assert r.status == 200
+        assert body["ok"] is True
+        assert body["commit"]
+        assert body["uptime_s"] >= 0
         assert r.headers["Cache-Control"] == "no-store"
         assert set(body) == {"ok", "commit", "started_at", "uptime_s"}  # nothing about users or config
     await store.engine.dispose()
@@ -112,11 +116,9 @@ def test_gate_passes_only_when_every_check_passes(monkeypatch, tmp_path) -> None
     assert autodeploy.local_gate("abcdef1234", runner) == "success"
     assert len(seen) == 3
     env = seen[0][1]["env"]
-    assert (
-        "TEZMAFIA_PRODUCTION" not in env
-        and env["BOT_TOKEN"].startswith("0000000000:")
-        and env["DATABASE_URL"].endswith(":memory:")
-    )
+    assert "TEZMAFIA_PRODUCTION" not in env
+    assert env["BOT_TOKEN"].startswith("0000000000:")
+    assert env["DATABASE_URL"].endswith(":memory:")
     assert seen[0][1]["cwd"] == tmp_path  # never the live checkout
     assert any(c[:3] == ("git", "worktree", "remove") for c in git_calls)  # the throwaway checkout is cleaned up
 
@@ -144,7 +146,8 @@ def test_gate_fails_on_timeout_and_on_checkout_error(monkeypatch, tmp_path) -> N
     def slow(cmd, **kw):
         raise subprocess.TimeoutExpired(cmd, 1)
 
-    assert autodeploy.local_gate("abcdef1234", slow) == "failure" and any("timeout" in line for line in logs)
+    assert autodeploy.local_gate("abcdef1234", slow) == "failure"
+    assert any("timeout" in line for line in logs)
 
     def broken_sh(*cmd, **kw):
         if cmd[:3] == ("git", "worktree", "add"):

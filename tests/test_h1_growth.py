@@ -113,9 +113,11 @@ async def test_weekly_digest_posts_to_channel_and_reports_to_owner(app: App) -> 
     await app.record_stats(_finished(-5))
     text = await app.weekly_digest(week_key())
     posts = [c for c in app.bot.calls if c[0] == "send_photo" and c[1][0] == "-1001"]
-    assert len(posts) == 1 and t("uz", "news.title", week=week_key()) in posts[0][2]["caption"]
+    assert len(posts) == 1
+    assert t("uz", "news.title", week=week_key()) in posts[0][2]["caption"]
     leaders = await app.store.week_top(week_key(), limit=3)
-    assert leaders and all(name in posts[0][2]["caption"] for _, name, _ in leaders)  # this week's leaders are named
+    assert leaders
+    assert all(name in posts[0][2]["caption"] for _, name, _ in leaders)
     app.dm.assert_any_await(OWNER, text.split("\n\n")[-1])
     app.bot.calls.clear()
     app.dm.reset_mock()
@@ -136,7 +138,8 @@ async def test_weekly_command_is_owner_only(app: App) -> None:
         )
         msg.answer = AsyncMock(side_effect=lambda text, **k: sent.append(text))  # type: ignore[method-assign]
         await botmod.cmd_weekly(msg, SimpleNamespace(args=None))  # type: ignore[arg-type]
-    assert len(sent) == 1 and t("uz", "funnel.title") in sent[0]
+    assert len(sent) == 1
+    assert t("uz", "funnel.title") in sent[0]
 
 
 @pytest.mark.asyncio
@@ -146,5 +149,6 @@ async def test_admin_tab_only_for_the_owner(app: App) -> None:
     app.settings.owner_id = OWNER
     assert (await build_state(app, {"id": 2, "first_name": "X"}))["admin"] is None
     admin = (await build_state(app, {"id": OWNER, "first_name": "O"}))["admin"]
-    assert admin and admin["lines"][0].startswith(t("uz", "funnel.added"))
+    assert admin
+    assert admin["lines"][0].startswith(t("uz", "funnel.added"))
     assert (await build_state(SimpleNamespace(store=app.store), {"id": OWNER, "first_name": "O"}))["admin"] is None

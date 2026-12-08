@@ -75,7 +75,8 @@ def _month_key(offset: int = 0) -> str:
 
 
 def test_new_player_gets_fifty_coins_in_total() -> None:
-    assert REF_NEW_COINS == 50 and REF_INVITER_COINS == 50
+    assert REF_NEW_COINS == 50
+    assert REF_INVITER_COINS == 50
 
 
 @pytest.mark.asyncio
@@ -106,7 +107,8 @@ async def test_tier_three_grants_the_wearable_recruiter_badge_and_tier_25_the_ti
     assert "recruiter" not in await app.store.owned_badges(INVITER)
     await _qualify(app, INVITER, 1, base=2000)
     emoji = SPECIAL_BADGES["recruiter"][0]
-    assert emoji == "🤝" and "recruiter" in await app.store.owned_badges(INVITER)
+    assert emoji == "🤝"
+    assert "recruiter" in await app.store.owned_badges(INVITER)
     assert (await app.store.get_account(INVITER))["badge"] == emoji  # worn, nothing else was
     await app.store.take_off_badge(INVITER)
     assert await app.store.buy_badge(INVITER, "Inv", "recruiter") == "owned"  # wearable like trophy/founder
@@ -252,8 +254,10 @@ async def test_top_view_lists_recruiters_with_the_title(app: App) -> None:
         await s.execute(text("INSERT INTO referral_tiers (user_id, tier, at) VALUES (10, 25, 0)"))
         await s.commit()
     view = await botmod._top_view("recruit", 1, "uz")
-    assert t("uz", "top.recruit", month=_month_key()) in view and "Ann 🤝 Qorashahar recruiter" in view
-    assert "Bob —" in view and "Qorashahar recruiter" not in view.split("Bob")[1]
+    assert t("uz", "top.recruit", month=_month_key()) in view
+    assert "Ann 🤝 Qorashahar recruiter" in view
+    assert "Bob —" in view
+    assert "Qorashahar recruiter" not in view.split("Bob")[1]
     from tezmafia.keyboards import top_kb
 
     for in_group in (True, False):
@@ -274,7 +278,8 @@ async def test_month_prizes_are_paid_once(app: App) -> None:
     assert app.dm.await_count == 2
     assert await app.award_recruiters(month) == []  # a second run, e.g. after a restart, pays nothing
     assert await app.award_recruiters(month) == []
-    assert (await app.store.get_account(10))["gems"] == 3 and app.dm.await_count == 2
+    assert (await app.store.get_account(10))["gems"] == 3
+    assert app.dm.await_count == 2
 
 
 @pytest.mark.asyncio
@@ -305,10 +310,12 @@ async def test_settings_toggle_hides_and_shows_the_player(app: App) -> None:
         answer=AsyncMock(side_effect=lambda text_="", **k: answered.append(text_)),
     )
     await botmod.cb_recruiter_toggle(query)  # type: ignore[arg-type]
-    assert await app.store.recruiter_hidden(INVITER) and answered[-1] == t("uz", "recruit.hidden_on")
+    assert await app.store.recruiter_hidden(INVITER)
+    assert answered[-1] == t("uz", "recruit.hidden_on")
     assert edit.await_args.kwargs["reply_markup"].inline_keyboard[-1][0].text == t("uz", "btn.recruit_hidden")
     await botmod.cb_recruiter_toggle(query)  # type: ignore[arg-type]
-    assert not await app.store.recruiter_hidden(INVITER) and answered[-1] == t("uz", "recruit.hidden_off")
+    assert not await app.store.recruiter_hidden(INVITER)
+    assert answered[-1] == t("uz", "recruit.hidden_off")
     query.message.chat.type = ChatType.GROUP  # the toggle is private-chat only
     await botmod.cb_recruiter_toggle(query)  # type: ignore[arg-type]
     assert not await app.store.recruiter_hidden(INVITER)
@@ -354,7 +361,8 @@ async def test_source_is_stored_on_the_first_start_only(app: App) -> None:
     await _start(app, 202, None)
     assert await _source_of(app, 202) == "direct"
     sent = await _start(app, 203, "ref_7")  # referral registration keeps working
-    assert await _source_of(app, 203) == "ref" and sent[0] == t("uz", "invite.welcome", coins=REF_NEW_COINS)
+    assert await _source_of(app, 203) == "ref"
+    assert sent[0] == t("uz", "invite.welcome", coins=REF_NEW_COINS)
     assert await app.store.referral_count(7) == 1
     await app.store.credit_wallet(204, "Old", coins=1)  # an existing player is not a new source
     await _start(app, 204, "ad_uz1")
@@ -365,7 +373,9 @@ async def test_source_is_stored_on_the_first_start_only(app: App) -> None:
 async def test_malicious_payload_is_sanitized_and_harmless(app: App) -> None:
     await _start(app, 301, "x'); DROP TABLE user_sources;--" + "Z" * 100)
     source = await _source_of(app, 301)
-    assert source and len(source) <= 32 and set(source) <= set("abcdefghijklmnopqrstuvwxyz0123456789_-")
+    assert source
+    assert len(source) <= 32
+    assert set(source) <= set("abcdefghijklmnopqrstuvwxyz0123456789_-")
     async with app.store.session() as s:
         assert (await s.execute(text("SELECT COUNT(*) FROM user_sources"))).scalar_one() == 1
     await _start(app, 302, "<script>")
@@ -419,7 +429,8 @@ async def test_weekly_digest_has_a_source_section_for_the_owner(app: App) -> Non
     )
     msg.answer = AsyncMock(side_effect=lambda text_, **k: sent.append(text_))  # type: ignore[method-assign]
     await botmod.cmd_weekly(msg, SimpleNamespace(args=None))  # type: ignore[arg-type]
-    assert len(sent) == 1 and "ad_uz1" in sent[0]
+    assert len(sent) == 1
+    assert "ad_uz1" in sent[0]
 
 
 @pytest.mark.asyncio
@@ -430,7 +441,8 @@ async def test_weekly_sources_are_not_shown_to_other_users(app: App) -> None:
     msg = FakeMsg(User(id=2, is_bot=False, first_name="U"), Chat(id=2, type=ChatType.PRIVATE), "/weekly", app.bot)
     msg.answer = AsyncMock(side_effect=lambda text_, **k: sent.append(text_))  # type: ignore[method-assign]
     await botmod.cmd_weekly(msg, SimpleNamespace(args="post"))  # type: ignore[arg-type]
-    assert sent == [] and app.dm.await_count == 0
+    assert sent == []
+    assert app.dm.await_count == 0
     # the public channel digest never carries the source section either
     assert t("uz", "funnel.sources") not in texts.weekly_digest(week_key(), 0, 0, [], [], "uz")
 
@@ -446,7 +458,8 @@ async def test_delete_user_erases_source_and_preference(app: App) -> None:
     await _start(app, 601, "ad_uz1")
     await app.store.set_recruiter_hidden(601, True)
     await app.store.delete_user(601)
-    assert await _source_of(app, 601) is None and not await app.store.recruiter_hidden(601)
+    assert await _source_of(app, 601) is None
+    assert not await app.store.recruiter_hidden(601)
 
 
 @pytest.mark.asyncio

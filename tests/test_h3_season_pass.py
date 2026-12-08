@@ -35,10 +35,15 @@ async def app(tmp_path, monkeypatch):
 
 
 def test_ladder_rules() -> None:
-    assert sp.PASS_START == "2026-11" and not sp.active("2026-10") and sp.active("2026-11") and sp.active("2027-01")
+    assert sp.PASS_START == "2026-11"
+    assert not sp.active("2026-10")
+    assert sp.active("2026-11")
+    assert sp.active("2027-01")
     assert [sp.tier_of(x) for x in (0, 99, 100, 1999, 2000, 99999)] == [0, 0, 1, 19, 20, 20]
-    assert sp.reward("free", 3) == {"coins": 15} and sp.reward("free", 5) == {"coins": 15, "gems": 1}
-    assert sp.reward("paid", 10) == {"skin": 1} and sp.reward("paid", 20) == {"gems": 5, "badge": 1}
+    assert sp.reward("free", 3) == {"coins": 15}
+    assert sp.reward("free", 5) == {"coins": 15, "gems": 1}
+    assert sp.reward("paid", 10) == {"skin": 1}
+    assert sp.reward("paid", 20) == {"gems": 5, "badge": 1}
     assert sp.claimable(250, False, set()) == ["f1", "f2"]
     assert sp.claimable(250, True, {"f1"}) == ["f2", "p1", "p2"]
     full = sp.total([f"f{n}" for n in range(1, 21)] + [f"p{n}" for n in range(1, 21)])
@@ -55,7 +60,8 @@ async def test_no_pass_before_the_start(app: App, monkeypatch) -> None:
     await app.record_stats(g)
     assert await app.store.pass_state(SEASON, 100) == (0, False, set())
     text, kb = await botmod._pass_view(100, "uz")
-    assert text == t("uz", "pass.soon", season="2999-01") and kb is None
+    assert text == t("uz", "pass.soon", season="2999-01")
+    assert kb is None
 
 
 @pytest.mark.asyncio
@@ -67,23 +73,30 @@ async def test_games_feed_pass_xp_and_claims_pay_once(app: App, monkeypatch) -> 
         g.winner, g.phase = "town", Phase.FINISHED
         await app.record_stats(g)
     xp, premium, taken = await app.store.pass_state(SEASON, 100)
-    assert xp >= 4 * 10 and not premium and taken == set()
+    assert xp >= 4 * 10
+    assert not premium
+    assert taken == set()
     async with app.store.engine.begin() as conn:  # jump to tier 12 for the test
         from sqlalchemy import text
 
         await conn.execute(text("UPDATE pass_progress SET xp = 1250 WHERE user_id = 100"))
     before = await app.store.get_account(100)
     got = await app.store.claim_pass(SEASON, 100, "P0")
-    assert got["ids"] == [f"f{n}" for n in range(1, 13)] and got["coins"] == 12 * 15 and got["gems"] == 2
+    assert got["ids"] == [f"f{n}" for n in range(1, 13)]
+    assert got["coins"] == 12 * 15
+    assert got["gems"] == 2
     after = await app.store.get_account(100)
-    assert after["coins"] - before["coins"] == 180 and after["gems"] - before["gems"] == 2
+    assert after["coins"] - before["coins"] == 180
+    assert after["gems"] - before["gems"] == 2
     assert (await app.store.claim_pass(SEASON, 100, "P0"))["ids"] == []  # nothing twice
 
     await app.store.set_pass_premium(SEASON, 100)
     got = await app.store.claim_pass(SEASON, 100, "P0")
     assert got["ids"] == [f"p{n}" for n in range(1, 13)]
-    assert got["skin"] == "noir" and (await app.store.skins_of(100))[1] == ["noir"]  # tier 10 skin, not worn
-    assert got["coins"] == 6 * 30 and got["gems"] == 5 * 2
+    assert got["skin"] == "noir"
+    assert (await app.store.skins_of(100))[1] == ["noir"]
+    assert got["coins"] == 6 * 30
+    assert got["gems"] == 5 * 2
 
 
 @pytest.mark.asyncio
@@ -98,7 +111,8 @@ async def test_tier_20_badge_and_skin_fallback(app: App, monkeypatch) -> None:
 
         await conn.execute(text("UPDATE pass_progress SET xp = 5000 WHERE user_id = 7"))
     got = await app.store.claim_pass(SEASON, 7, "A")
-    assert got["badge"] and got["skin"] == ""  # all skins owned: paid in gems instead
+    assert got["badge"]
+    assert got["skin"] == ""
     assert got["gems"] == 4 + 8 * 2 + 5 + 10
     assert "pass" in await app.store.owned_badges(7)
 
@@ -141,7 +155,8 @@ async def test_pass_view_and_buttons(app: App, monkeypatch) -> None:
 
         await conn.execute(text("UPDATE pass_progress SET xp = 230 WHERE user_id = 7"))
     text_, kb = await botmod._pass_view(7, "uz")
-    assert t("uz", "pass.progress", tier=2, tiers=20, xp=230, left=70) in text_ and t("uz", "pass.premium_on") in text_
+    assert t("uz", "pass.progress", tier=2, tiers=20, xp=230, left=70) in text_
+    assert t("uz", "pass.premium_on") in text_
     buttons = [b.callback_data for row in kb.inline_keyboard for b in row]
     assert buttons == ["ps:claim"]  # premium bought: no buy button
     answers: list[str] = []

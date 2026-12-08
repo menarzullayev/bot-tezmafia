@@ -67,7 +67,8 @@ def test_reward_tiers() -> None:
 
 def test_bots_are_seated_ready_and_counted_apart() -> None:
     g = _table(1, 4)
-    assert len(g.players) == 5 and all(p.dm_ok for p in g.players)
+    assert len(g.players) == 5
+    assert all(p.dm_ok for p in g.players)
     assert [p.user_id for p in g.players if is_bot(p.user_id)] == [-1, -2, -3, -4]
     assert [p.user_id for p in humans(g)] == [100]
     start(g)  # a lone person can practise against bots
@@ -125,17 +126,25 @@ async def test_rewards_follow_people_count(app: App) -> None:
     assert full["games"] == half["games"] == solo["games"] == 1
     from tezmafia.shop import PLAY_COINS, WIN_COINS
 
-    assert full["coins"] >= PLAY_COINS + WIN_COINS and full["gems"] >= 1  # game reward (plus any quests)
-    assert half["coins"] == (PLAY_COINS + WIN_COINS) // 2 and half["gems"] == 0  # half, no quests, no gems
-    assert solo["coins"] == 0 and solo["xp"] > 0 and solo["gems"] == 0  # XP only
+    assert full["coins"] >= PLAY_COINS + WIN_COINS
+    assert full["gems"] >= 1
+    assert half["coins"] == (PLAY_COINS + WIN_COINS) // 2
+    assert half["gems"] == 0
+    assert solo["coins"] == 0
+    assert solo["xp"] > 0
+    assert solo["gems"] == 0
     week = {uid for uid, _, _ in await app.store.week_top(week_key(), limit=50)}
-    assert 5000 in week and 3000 not in week and 1000 not in week  # no tournament points with bots
+    assert 5000 in week
+    assert 3000 not in week
+    assert 1000 not in week
     season = {name for name, _, _ in await app.store.season_top(time.strftime("%Y-%m"), limit=50)}
-    assert "P5000" in season and "P3000" not in season
+    assert "P5000" in season
+    assert "P3000" not in season
     for uid in (-1, -2):
         assert (await app.store.get_account(uid))["games"] == 0  # bots never get a stats row
     cards = [c for c in app.bot.calls if c[0] == "send_photo"]
-    assert cards and all(c[1][0] > 0 for c in cards)
+    assert cards
+    assert all(c[1][0] > 0 for c in cards)
     assert any(t("uz", "bot.reward_note", humans=3) in c[2]["caption"] for c in cards)
     assert await app.store.achievement_count(1000) == 0  # no achievements farmed against bots
 
@@ -157,7 +166,8 @@ async def test_addbot_is_for_the_host_and_fills_the_lobby(app: App) -> None:
     assert sent[-1] == t("uz", "next.host_only")
     await botmod.cmd_addbot(msg(100), SimpleNamespace(args="4"))  # type: ignore[arg-type]
     lobby = await app.store.active_in_chat(-100)
-    assert len(lobby.players) == 5 and sum(is_bot(p.user_id) for p in lobby.players) == 4
+    assert len(lobby.players) == 5
+    assert sum(is_bot(p.user_id) for p in lobby.players) == 4
 
 
 @pytest.mark.asyncio
@@ -180,7 +190,8 @@ async def test_a_full_game_with_bots_runs_to_the_end(app: App) -> None:
             break
         await steps[game.phase](g.id)
     final = await app.store.load(g.id)
-    assert final.phase == Phase.FINISHED and final.winner
+    assert final.phase == Phase.FINISHED
+    assert final.winner
     assert (await app.store.get_account(100))["games"] == 1
 
 

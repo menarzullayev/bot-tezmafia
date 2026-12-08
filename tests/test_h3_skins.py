@@ -76,7 +76,8 @@ async def test_role_dm_and_result_card_use_the_skin(app: App, monkeypatch) -> No
     start(g)
     await app.send_role_dms(g)
     by_user = dict(sent)
-    assert by_user[100].startswith("raven/skins/gold/") and by_user[101].startswith("raven/roles/")
+    assert by_user[100].startswith("raven/skins/gold/")
+    assert by_user[101].startswith("raven/roles/")
 
     seen: list[str] = []
     import tezmafia.cards as cards
@@ -103,12 +104,15 @@ async def test_skin_buttons_and_mini_app(app: App) -> None:
     rows = [r[0].callback_data for r in skins_kb([], "").inline_keyboard]
     assert rows == [f"sk:{k}" for k in SKINS]
     worn = skins_kb(["noir"], "noir").inline_keyboard
-    assert worn[0][0].text.startswith("✓") and worn[-1][0].callback_data == "sk:off"
+    assert worn[0][0].text.startswith("✓")
+    assert worn[-1][0].callback_data == "sk:off"
     await app.store.credit_wallet(100, "P0", gems=SKIN_COST)
     await app.store.buy_skin(100, "P0", "neon", SKIN_COST)
     state = await build_state(app, {"id": 100, "first_name": "P0"})
     items = {i["key"]: i for i in state["skins"]["items"]}
-    assert items["neon"]["owned"] and items["neon"]["worn"] and not items["noir"]["owned"]
+    assert items["neon"]["owned"]
+    assert items["neon"]["worn"]
+    assert not items["noir"]["owned"]
     assert str(SKIN_COST) in items["noir"]["label"]
 
 
@@ -131,4 +135,5 @@ async def test_skin_callback(app: App) -> None:
     await botmod.cb_skin(query("sk:noir"))  # type: ignore[arg-type]
     assert answers[-1] == t("uz", "gems.no_gems")
     await botmod.cb_skin(query("sk:off"))  # type: ignore[arg-type]
-    assert answers[-1] == t("uz", "skins.removed") and (await app.store.skins_of(100))[0] == ""
+    assert answers[-1] == t("uz", "skins.removed")
+    assert (await app.store.skins_of(100))[0] == ""

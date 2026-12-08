@@ -47,7 +47,8 @@ def _cb(data: str, user_id: int = 7, chat_type: str = ChatType.PRIVATE) -> Simpl
 def test_shop_offers_packs_vip_and_gems() -> None:
     data = [b.callback_data for row in shop_kb().inline_keyboard for b in row]
     assert {f"st:{k}" for k in STAR_PACKS} <= set(data)
-    assert "st:vip" in data and "m:gems" in data
+    assert "st:vip" in data
+    assert "m:gems" in data
 
 
 @pytest.mark.asyncio
@@ -57,7 +58,8 @@ async def test_pack_sends_xtr_invoice_to_dm(app: App) -> None:
     await botmod.cb_stars(q)  # type: ignore[arg-type]
     kw = app.bot.send_invoice.await_args.kwargs
     assert app.bot.send_invoice.await_args.args[0] == 7
-    assert kw["currency"] == "XTR" and kw["payload"] == "c450:7"
+    assert kw["currency"] == "XTR"
+    assert kw["payload"] == "c450:7"
     assert kw["prices"][0].amount == STAR_PACKS["c450"][0]
 
 
@@ -83,7 +85,8 @@ async def test_vip_uses_a_30_day_subscription_link(app: App) -> None:
     app.bot.send_message = AsyncMock()  # type: ignore[method-assign]
     await botmod.cb_stars(_cb("st:vip"))  # type: ignore[arg-type]
     kw = app.bot.create_invoice_link.await_args.kwargs
-    assert kw["subscription_period"] == VIP_PERIOD and kw["prices"][0].amount == VIP_STARS
+    assert kw["subscription_period"] == VIP_PERIOD
+    assert kw["prices"][0].amount == VIP_STARS
     button = app.bot.send_message.await_args.kwargs["reply_markup"].inline_keyboard[0][0]
     assert button.url == "https://t.me/$abc"
 

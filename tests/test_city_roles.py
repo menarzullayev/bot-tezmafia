@@ -47,7 +47,9 @@ def _force(g, roles: list[str]) -> None:
 
 def test_bag_extras_and_public() -> None:
     b8 = bag_for(8)
-    assert b8.don == 1 and b8.sergeant == 1 and b8.total == 8
+    assert b8.don == 1
+    assert b8.sergeant == 1
+    assert b8.total == 8
     b16 = bag_for(16)
     assert b16.total == 16
     assert b16.citizen >= 1
@@ -105,7 +107,8 @@ def test_lucky_kamikaze_hobo_maniac_suicide() -> None:
     set_night_action(g, 100, 2)
     r = resolve_night(g)
     assert r["killed"] is None
-    assert g.players[1].alive and g.players[1].lucky_used
+    assert g.players[1].alive
+    assert g.players[1].lucky_used
 
     g = _ready(5)
     _force(g, ["mafia", "kamikaze", "citizen", "citizen", "citizen"])
@@ -163,7 +166,9 @@ def test_sergeant_mayor_lynch_extend() -> None:
     set_vote(g, 101, 1)
     set_vote(g, 102, 3)
     seat, tie, tally = peek_votes(g)
-    assert seat == 1 and not tie and tally[1] == 2
+    assert seat == 1
+    assert not tie
+    assert tally[1] == 2
 
     g = _ready(5)
     _force(g, ["mafia", "citizen", "citizen", "citizen", "citizen"])
@@ -175,7 +180,8 @@ def test_sergeant_mayor_lynch_extend() -> None:
     assert set_lynch_vote(g, 102, True)[0]
     assert set_lynch_vote(g, 103, False)[0]
     r = resolve_lynch(g)
-    assert r["confirmed"] and r["winner"] == Winner.TOWN
+    assert r["confirmed"]
+    assert r["winner"] == Winner.TOWN
 
     g = new_game(1, 1)
     assert extend_lobby(g, 30)[0]
@@ -236,7 +242,9 @@ def test_sergeant_mayor_lynch_extend() -> None:
 
 def test_az_roles_and_detective_shoot() -> None:
     b20 = bag_for(20)
-    assert b20.total == 20 and b20.journalist == 1 and b20.arsonist == 1
+    assert b20.total == 20
+    assert b20.journalist == 1
+    assert b20.arsonist == 1
     assert bag_for(23).snitch == 1
 
     g = _ready(5)
@@ -434,7 +442,8 @@ def test_shop_items_and_detective_n1() -> None:
     begin_night(g, 0, 10)
     set_night_action(g, 100, 2)
     resolve_night(g)
-    assert g.detective_result and g.detective_result["is_mafia"] is False
+    assert g.detective_result
+    assert g.detective_result["is_mafia"] is False
 
     g = _ready(5)
     _force(g, ["killer", "citizen", "citizen", "citizen", "citizen"])

@@ -243,34 +243,47 @@ def test_lethal_matrix(source: str, victim: str, protect: bool, expected: str) -
     out = night(g, *acts)
     atk, vic = g.players[0], g.players[1]
     if expected == "D":
-        assert not vic.alive and atk.alive
+        assert not vic.alive
+        assert atk.alive
         assert vic.seat in g.night_deaths
     elif expected == "L":
-        assert vic.alive and atk.alive
+        assert vic.alive
+        assert atk.alive
     elif expected == "S":
-        assert vic.alive and atk.alive
+        assert vic.alive
+        assert atk.alive
         assert vic.lucky_used if victim == "lucky" else True
         if victim == "shield":
             assert not vic.shop_shield
         if victim == "killer_shield":
             assert not vic.shop_killer_shield
     elif expected == "X":
-        assert vic.alive and not atk.alive
+        assert vic.alive
+        assert not atk.alive
     elif expected == "B":
-        assert not vic.alive and not atk.alive
+        assert not vic.alive
+        assert not atk.alive
     elif expected == "C":
-        assert vic.alive and vic.faction == Faction.MAFIA and atk.alive
+        assert vic.alive
+        assert vic.faction == Faction.MAFIA
+        assert atk.alive
     elif expected == "H":
-        assert vic.alive and atk.alive and out["miss"]
+        assert vic.alive
+        assert atk.alive
+        assert out["miss"]
     elif expected == "P":
-        assert vic.alive and atk.alive and out["saved"]
+        assert vic.alive
+        assert atk.alive
+        assert out["saved"]
         assert not (victim == "lucky" and vic.lucky_used)
         assert not (victim == "shield" and not vic.shop_shield)
         assert not (victim == "werewolf" and vic.faction == Faction.MAFIA)
     else:  # pragma: no cover
         raise AssertionError(expected)
     if victim == "mask" and expected == "D":
-        assert vic.seat in g.masked_deaths and g.last_death_role is None and not vic.shop_mask
+        assert vic.seat in g.masked_deaths
+        assert g.last_death_role is None
+        assert not vic.shop_mask
     if source == "gun":
         assert not atk.shop_gun, "the bullet is spent whatever happens"
 
@@ -329,28 +342,36 @@ def test_hanging_matrix(kind: str, path: str, outcome: str) -> None:
         out = resolve_votes(g)
     else:
         seat, tie, _ = peek_votes(g)
-        assert seat == 1 and not tie
+        assert seat == 1
+        assert not tie
         begin_lynch(g, seat, 0, 60)
         for p in g.alive_players():
             if p.user_id != victim.user_id:
                 assert set_lynch_vote(g, p.user_id, True)[0]
         out = resolve_lynch(g)
     if outcome == "D":
-        assert not victim.alive and out["eliminated"] == 1 and g.last_death_cause == "vote"
+        assert not victim.alive
+        assert out["eliminated"] == 1
+        assert g.last_death_cause == "vote"
         if kind == "mask":
-            assert g.last_death_role is None and 1 in g.masked_deaths
+            assert g.last_death_role is None
+            assert 1 in g.masked_deaths
         else:
             assert g.last_death_role == victim.role
     elif outcome == "S":
-        assert victim.alive and out["eliminated"] is None
+        assert victim.alive
+        assert out["eliminated"] is None
         assert (kind != "lucky") or victim.lucky_used
         assert (kind != "vote_shield") or not victim.shop_vote_shield
     elif outcome == "K":
         assert not victim.alive
         assert not g.players[1].alive, "the first voter by seat is taken along"
-        assert g.players[2].alive and g.players[3].alive
+        assert g.players[2].alive
+        assert g.players[3].alive
     elif outcome == "W":
-        assert not victim.alive and out["winner"] == Winner.SUICIDE and g.phase == Phase.FINISHED
+        assert not victim.alive
+        assert out["winner"] == Winner.SUICIDE
+        assert g.phase == Phase.FINISHED
 
 
 def test_hanging_matrix_size() -> None:
@@ -371,14 +392,18 @@ def test_blocked_killers_do_not_kill(role: str) -> None:
     assert not g0.players[2].alive, "baseline: the unblocked attacker kills"
     g = build(["hooker", base, "citizen"])
     out = night(g, (0, 1), (1, 2, kind))
-    assert g.players[2].alive and g.players[1].blocked and g.players[1].night_action is None
+    assert g.players[2].alive
+    assert g.players[1].blocked
+    assert g.players[1].night_action is None
     assert out["blocked"] == [g.players[1].user_id]
 
 
 def test_blocked_mafia_means_no_mafia_target() -> None:
     g = build(["hooker", "mafia", "citizen"])
     out = night(g, (0, 1), (1, 2))
-    assert out["miss"] and not out["saved"] and out["killed"] is None
+    assert out["miss"]
+    assert not out["saved"]
+    assert out["killed"] is None
 
 
 def test_blocked_detective_gets_no_result() -> None:
@@ -390,7 +415,8 @@ def test_blocked_detective_gets_no_result() -> None:
 def test_blocked_doctor_does_not_save() -> None:
     g = build(["hooker", "doctor", "mafia", "citizen"])
     out = night(g, (0, 1), (1, 3), (2, 3))
-    assert not g.players[3].alive and not out["saved"]
+    assert not g.players[3].alive
+    assert not out["saved"]
 
 
 def test_blocked_lawyer_does_not_cover() -> None:
@@ -399,7 +425,8 @@ def test_blocked_lawyer_does_not_cover() -> None:
     assert out["detective_result"]["is_mafia"] is True
     g2 = build(["hooker", "lawyer", "detective", "mafia"])
     out2 = night(g2, (1, 3), (2, 3))
-    assert out2["detective_result"]["is_mafia"] is False and g2.lawyer_cover == 4
+    assert out2["detective_result"]["is_mafia"] is False
+    assert g2.lawyer_cover == 4
 
 
 def test_blocked_hobo_is_home_and_can_be_killed() -> None:
@@ -435,13 +462,15 @@ def test_blocked_crook_steals_no_vote() -> None:
 def test_blocked_snitch_cannot_win() -> None:
     g = build(["hooker", "snitch", "detective", "citizen"])
     out = night(g, (0, 1), (1, 3), (2, 3))
-    assert not g.snitch_hit and out["winner"] is None
+    assert not g.snitch_hit
+    assert out["winner"] is None
 
 
 def test_blocked_mafia_member_leaves_the_vote_to_the_others() -> None:
     g = build(["hooker", "mafia", "mafia", "citizen", "citizen"])
     night(g, (0, 1), (1, 3), (2, 4))
-    assert g.players[3].alive and not g.players[4].alive
+    assert g.players[3].alive
+    assert not g.players[4].alive
 
 
 def test_a_blocked_player_still_counts_as_having_acted_for_afk() -> None:
@@ -534,7 +563,8 @@ def test_mafia_target_resolution(mode, block, votes, victim) -> None:
 def test_lawyer_journalist_killer_do_not_vote_in_the_mafia_kill() -> None:
     g = build(["lawyer", "journalist", "citizen", "citizen"])
     out = night(g, (0, 2), (1, 2))
-    assert out["miss"] and g.players[2].alive
+    assert out["miss"]
+    assert g.players[2].alive
 
 
 def test_mafia_cannot_aim_at_the_own_faction() -> None:
@@ -550,7 +580,8 @@ def test_mafia_cannot_aim_at_the_own_faction() -> None:
 def test_mafia_and_maniac_on_one_victim_is_one_death() -> None:
     g = build(["mafia", "maniac", "citizen"])
     out = night(g, (0, 2), (1, 2))
-    assert out["deaths"] == [3] and out["killed"] == 3
+    assert out["deaths"] == [3]
+    assert out["killed"] == 3
 
 
 def test_mafia_and_maniac_on_different_victims_is_two_deaths() -> None:
@@ -562,7 +593,9 @@ def test_mafia_and_maniac_on_different_victims_is_two_deaths() -> None:
 def test_doctor_saves_the_mafia_victim_not_the_maniac_one() -> None:
     g = build(["mafia", "maniac", "doctor", "citizen", "citizen"])
     out = night(g, (0, 3), (1, 4), (2, 3))
-    assert g.players[3].alive and not g.players[4].alive and out["saved"]
+    assert g.players[3].alive
+    assert not g.players[4].alive
+    assert out["saved"]
 
 
 def test_executioner_ignores_the_doctor_but_the_night_is_still_reported_saved() -> None:
@@ -587,7 +620,8 @@ def test_D16_day_announcement_says_saved_although_the_victim_died() -> None:
 def test_D16_two_deaths_in_a_night_only_the_last_is_announced() -> None:
     g = build(["mafia", "maniac", "citizen", "citizen"])
     night(g, (0, 2), (1, 3))
-    assert sorted(g.night_deaths) == [3, 4] and g.last_death_seat == 4
+    assert sorted(g.night_deaths) == [3, 4]
+    assert g.last_death_seat == 4
 
 
 @D
@@ -597,7 +631,8 @@ def test_D16_a_maniac_kill_is_announced_as_a_mafia_miss() -> None:
 
     g = build(["maniac", "citizen", "citizen"])
     out = night(g, (0, 1))
-    assert out["miss"] is True and g.last_death_seat == 2
+    assert out["miss"] is True
+    assert g.last_death_seat == 2
     assert t("en", "day.miss") in texts.day_group(g, True, "en")
 
 
@@ -610,13 +645,15 @@ def test_only_the_first_doctor_maniac_killer_act() -> None:
     assert g2.players[2].alive is False and g2.players[3].alive is True, "only the first Maniac hunts"
     g3 = build(["killer", "killer", "citizen", "citizen"])
     night(g3, (0, 2), (1, 3))
-    assert not g3.players[2].alive and g3.players[3].alive
+    assert not g3.players[2].alive
+    assert g3.players[3].alive
 
 
 def test_doctor_may_save_themselves_only_once() -> None:
     g = build(["doctor", "mafia", "citizen"])
     night(g, (0, 0), (1, 0))
-    assert g.players[0].alive and g.players[0].doctor_self_used
+    assert g.players[0].alive
+    assert g.players[0].doctor_self_used
     begin_night(g, 0, 60)
     assert act(g, 0, 0) == (False, "self_used")
     assert act(g, 0, 2) == (True, "ok")
@@ -636,21 +673,25 @@ def test_a_blocked_doctors_self_save_is_not_used_up() -> None:
 def test_executioner_dies_when_aiming_at_the_detective_whatever_protects_them() -> None:
     g = build(["killer", "detective", "doctor"])
     night(g, (0, 1), (2, 1))
-    assert not g.players[0].alive and g.players[1].alive
+    assert not g.players[0].alive
+    assert g.players[1].alive
 
 
 @D
 def test_D19_executioner_also_dies_when_the_detective_was_killed_earlier_that_night() -> None:
     g = build(["killer", "detective", "mafia"])
     night(g, (0, 1), (2, 1))
-    assert not g.players[0].alive and not g.players[1].alive
+    assert not g.players[0].alive
+    assert not g.players[1].alive
 
 
 @D
 def test_D9_enchanter_reflects_onto_the_first_mafia_by_seat_not_the_voter() -> None:
     g = build(["mafia", "don", "mage"])
     night(g, (1, 2))  # only the Don voted
-    assert not g.players[0].alive and g.players[1].alive and g.players[2].alive
+    assert not g.players[0].alive
+    assert g.players[1].alive
+    assert g.players[2].alive
 
 
 def test_enchanter_reflects_every_kind_of_attack_but_not_the_trial() -> None:
@@ -667,13 +708,16 @@ def test_D10_kamikaze_blast_ignores_the_victims_protections() -> None:
     resolve_night(g)
     day_votes(g, {0: 1, 2: 1, 3: 1})
     resolve_votes(g)
-    assert not g.players[1].alive and not g.players[0].alive and g.players[0].lucky_used is False
+    assert not g.players[1].alive
+    assert not g.players[0].alive
+    assert g.players[0].lucky_used is False
 
 
 def test_traitor_joins_the_mafia_and_then_counts_for_them() -> None:
     g = build(["mafia", "werewolf", "citizen"], pad=0)
     night(g, (0, 1))
-    assert g.players[1].alive and g.players[1].faction == Faction.MAFIA
+    assert g.players[1].alive
+    assert g.players[1].faction == Faction.MAFIA
     assert win_check(g) == Winner.MAFIA, "2 mafia-side against 1 citizen"
 
 
@@ -739,7 +783,8 @@ def test_the_check_sees_the_state_before_the_night_happens() -> None:
     """A Traitor converted this very night still reads as a civilian."""
     g = build(["detective", "werewolf", "mafia"])
     out = night(g, (0, 1), (2, 1))
-    assert g.players[1].faction == Faction.MAFIA and out["detective_result"]["is_mafia"] is False
+    assert g.players[1].faction == Faction.MAFIA
+    assert out["detective_result"]["is_mafia"] is False
 
 
 def test_detective_may_not_shoot_the_first_night_nor_check_oneself() -> None:
@@ -758,7 +803,8 @@ def test_D17_a_detective_killed_the_same_night_still_gets_the_answer_and_still_s
     assert not g.players[0].alive and not g.players[3].alive, "the dead Detective's shot lands"
     g2 = build(["detective", "mafia", "citizen"])
     out2 = night(g2, (0, 1), (1, 0))
-    assert out2["detective_result"]["seat"] == 2 and not g2.players[0].alive
+    assert out2["detective_result"]["seat"] == 2
+    assert not g2.players[0].alive
 
 
 HELPERS = ["detective", "sergeant", "doctor", "hooker", "hobo", "mayor"]
@@ -801,7 +847,8 @@ def test_D3_dervish_information_is_computed_wrongly_and_never_delivered() -> Non
 def test_D4_dervish_who_sleeps_at_the_victims_door_dies_with_them() -> None:
     g = build(["mafia", "citizen", "hobo", "doctor"])
     night(g, (0, 1), (2, 1))
-    assert not g.players[1].alive and not g.players[2].alive
+    assert not g.players[1].alive
+    assert not g.players[2].alive
 
 
 def test_dervish_cannot_stay_at_his_own_door() -> None:
@@ -812,7 +859,8 @@ def test_dervish_cannot_stay_at_his_own_door() -> None:
 def test_informer_wins_when_the_detective_checks_the_same_person() -> None:
     g = build(["snitch", "detective", "citizen"])
     out = night(g, (0, 2), (1, 2))
-    assert out["winner"] == Winner.SNITCH and g.phase == Phase.FINISHED
+    assert out["winner"] == Winner.SNITCH
+    assert g.phase == Phase.FINISHED
 
 
 @pytest.mark.parametrize(
@@ -827,14 +875,16 @@ def test_informer_needs_the_same_target_and_a_check_not_a_shot(snitch_target, de
     if detective_target is not None:
         acts.append((1, detective_target, kind))
     out = night(g, *acts)
-    assert out["winner"] is None and not g.snitch_hit
+    assert out["winner"] is None
+    assert not g.snitch_hit
 
 
 @D
 def test_D18_informer_killed_the_same_night_still_wins() -> None:
     g = build(["snitch", "detective", "mafia", "citizen"])
     out = night(g, (0, 3), (1, 3), (2, 0))
-    assert not g.players[0].alive and out["winner"] == Winner.SNITCH
+    assert not g.players[0].alive
+    assert out["winner"] == Winner.SNITCH
 
 
 # --- Swindler (crook) and the vote steal -----------------------------------------------------
@@ -853,7 +903,10 @@ def _crook_day(extra_votes: dict[int, int], crook_vote: int | None, victim: int 
 def test_swindler_steals_the_victims_vote() -> None:
     g = _crook_day({1: 2}, crook_vote=3)
     seat, tie, tally = peek_votes(g)
-    assert g.players[1].vote == 4 and tally == {4: 2} and seat == 4 and not tie
+    assert g.players[1].vote == 4
+    assert tally == {4: 2}
+    assert seat == 4
+    assert not tie
 
 
 def test_swindler_without_a_vote_steals_nothing() -> None:
@@ -895,27 +948,31 @@ def test_arsonist_marks_accumulate_without_duplicates_and_ignite_clears_them() -
     begin_night(g, 0, 60)
     night(g, (0, 0))
     assert [p.alive for p in g.players[:4]] == [True, False, False, True]
-    assert g.arson_marks == [] and g.arson_kills == 2
+    assert g.arson_marks == []
+    assert g.arson_kills == 2
 
 
 def test_arsonist_fire_ignores_the_doctor_and_burns_lucky_only_once() -> None:
     g = build(["arsonist", "doctor", "lucky"], marks=(1, 2))
     night(g, (0, 0), (1, 1))  # the Doctor saves themself
     assert not g.players[1].alive, "protection does not stop fire"
-    assert g.players[2].alive and g.players[2].lucky_used
+    assert g.players[2].alive
+    assert g.players[2].lucky_used
     assert g.arson_kills == 1
 
 
 def test_three_burned_lives_win_the_game_for_the_arsonist() -> None:
     g = build(["arsonist", "citizen", "citizen", "citizen", "citizen"], marks=(1, 2, 3))
     out = night(g, (0, 0))
-    assert g.arson_kills == 3 and out["winner"] == Winner.ARSONIST
+    assert g.arson_kills == 3
+    assert out["winner"] == Winner.ARSONIST
 
 
 def test_arsonist_igniting_with_no_marks_burns_nothing() -> None:
     g = build(["arsonist", "citizen"])
     night(g, (0, 0))
-    assert g.arson_kills == 0 and g.players[1].alive
+    assert g.arson_kills == 0
+    assert g.players[1].alive
 
 
 @D
@@ -925,7 +982,8 @@ def test_D5_marks_that_already_died_still_count_as_burned_lives() -> None:
     for i in (1, 2, 3):
         g.players[i].alive = False
     out = night(g, (0, 0))
-    assert g.arson_kills == 3 and out["winner"] == Winner.ARSONIST
+    assert g.arson_kills == 3
+    assert out["winner"] == Winner.ARSONIST
 
 
 @D
@@ -952,7 +1010,8 @@ def test_D21_attackers_killed_earlier_the_same_night_act_unevenly() -> None:
 def test_sergeant_becomes_detective_when_the_detective_dies_at_night() -> None:
     g = build(["detective", "sergeant", "mafia"])
     night(g, (2, 0))
-    assert g.players[1].role == "detective" and g.players[1].alive
+    assert g.players[1].role == "detective"
+    assert g.players[1].alive
 
 
 def test_sergeant_stays_while_a_detective_lives_and_promotes_after_a_hanging() -> None:
@@ -961,7 +1020,8 @@ def test_sergeant_stays_while_a_detective_lives_and_promotes_after_a_hanging() -
     assert g.players[1].role == "sergeant"
     day_votes(g, {1: 0, 2: 0, 3: 0})
     resolve_votes(g)
-    assert not g.players[0].alive and g.players[1].role == "detective"
+    assert not g.players[0].alive
+    assert g.players[1].role == "detective"
 
 
 def test_promoted_sergeant_is_a_night_role_afterwards() -> None:
@@ -978,29 +1038,35 @@ def test_pistol_fires_once_from_the_first_night_and_not_at_oneself() -> None:
     g = build([("citizen", {"shop_gun": True}), "citizen"], night_no=1)
     assert act(g, 0, 0) == (False, "no_self")
     night(g, (0, 1))
-    assert not g.players[1].alive and not g.players[0].shop_gun
+    assert not g.players[1].alive
+    assert not g.players[0].shop_gun
 
 
 def test_pistol_is_dead_weight_for_a_night_role() -> None:
     g = build([("doctor", {"shop_gun": True}), "citizen", "citizen"])
     night(g, (0, 1))
-    assert g.players[1].alive and g.players[0].shop_gun and g.players[0].detective_mode is None
+    assert g.players[1].alive
+    assert g.players[0].shop_gun
+    assert g.players[0].detective_mode is None
 
 
 @D
 def test_D7_a_pistol_owner_who_never_shoots_is_removed_as_idle_after_two_nights() -> None:
     g = build([("citizen", {"shop_gun": True}), "citizen"])
     resolve_night(g)
-    assert g.players[0].alive and g.players[0].idle_nights == 1
+    assert g.players[0].alive
+    assert g.players[0].idle_nights == 1
     begin_night(g, 0, 60)
     out = resolve_night(g)
-    assert not g.players[0].alive and out["afk"] == [1]
+    assert not g.players[0].alive
+    assert out["afk"] == [1]
 
 
 def test_blocked_pistol_stays_loaded() -> None:
     g = build(["hooker", ("citizen", {"shop_gun": True}), "citizen"])
     night(g, (0, 1), (1, 2))
-    assert g.players[2].alive and g.players[1].shop_gun
+    assert g.players[2].alive
+    assert g.players[1].shop_gun
 
 
 # --- Idle (AFK) -------------------------------------------------------------------------------
@@ -1009,11 +1075,15 @@ def test_blocked_pistol_stays_loaded() -> None:
 def test_a_night_role_idle_two_nights_in_a_row_is_removed() -> None:
     g = build(["doctor", "citizen"])
     out1 = resolve_night(g)
-    assert g.players[0].alive and out1["afk"] == [] and g.players[0].idle_nights == 1
+    assert g.players[0].alive
+    assert out1["afk"] == []
+    assert g.players[0].idle_nights == 1
     begin_night(g, 0, 60)
     out2 = resolve_night(g)
-    assert not g.players[0].alive and out2["afk"] == [1]
-    assert g.chronicle[-1]["cause"] == "afk" and 1 in g.afk_deaths
+    assert not g.players[0].alive
+    assert out2["afk"] == [1]
+    assert g.chronicle[-1]["cause"] == "afk"
+    assert 1 in g.afk_deaths
 
 
 def test_acting_resets_the_idle_counter() -> None:
@@ -1021,7 +1091,8 @@ def test_acting_resets_the_idle_counter() -> None:
     resolve_night(g)
     begin_night(g, 0, 60)
     night(g, (0, 1))
-    assert g.players[0].alive and g.players[0].idle_nights == 0
+    assert g.players[0].alive
+    assert g.players[0].idle_nights == 0
     begin_night(g, 0, 60)
     resolve_night(g)
     assert g.players[0].alive
@@ -1033,7 +1104,8 @@ def test_roles_without_a_night_job_are_never_idle(role: str) -> None:
     for _ in range(4):
         night(g, (1, 2))
         begin_night(g, 0, 60)
-    assert g.players[0].alive and g.players[0].idle_nights == 0
+    assert g.players[0].alive
+    assert g.players[0].idle_nights == 0
 
 
 @pytest.mark.parametrize("role", sorted(r.value for r in NIGHT_ROLES))
@@ -1042,7 +1114,8 @@ def test_every_night_role_is_removed_after_two_idle_nights(role: str) -> None:
     resolve_night(g)
     begin_night(g, 0, 60)
     out = resolve_night(g)
-    assert not g.players[0].alive and out["afk"] == [1]
+    assert not g.players[0].alive
+    assert out["afk"] == [1]
 
 
 @D
@@ -1052,7 +1125,9 @@ def test_D6_lucky_one_also_survives_an_idle_removal() -> None:
     resolve_night(g)
     begin_night(g, 0, 60)
     out = resolve_night(g)
-    assert g.players[0].alive and g.players[0].lucky_used and out["afk"] == []
+    assert g.players[0].alive
+    assert g.players[0].lucky_used
+    assert out["afk"] == []
 
 
 # --- Hobo immunity, shared by every attack ------------------------------------------------------
@@ -1228,7 +1303,8 @@ def test_ordered_pairs(a: str, b: str, scenario: str) -> None:
 
 
 def test_ordered_pair_grid_size() -> None:
-    assert len(list(_pair_cases())) == 3 * len(PAIRS) and len(PAIRS) >= 200
+    assert len(list(_pair_cases())) == 3 * len(PAIRS)
+    assert len(PAIRS) >= 200
 
 
 # --------------------------------------------------------------------------------------------
@@ -1273,7 +1349,8 @@ def test_nobody_may_vote_for_themselves_a_dead_player_or_out_of_phase() -> None:
     assert set_vote(g, g.players[1].user_id, 4) == (False, "bad_target")
     assert set_vote(g, g.players[3].user_id, 2) == (False, "dead")
     assert set_vote(g, g.players[1].user_id, 3) == (True, "ok")
-    assert set_vote(g, g.players[1].user_id, None) == (True, "cleared") and g.players[1].vote is None
+    assert set_vote(g, g.players[1].user_id, None) == (True, "cleared")
+    assert g.players[1].vote is None
 
 
 # trial: (yes, no) -> confirmed
@@ -1290,7 +1367,8 @@ def test_the_trial_needs_more_yes_than_no(yes: int, no: int, confirmed: bool) ->
     for p in voters[yes : yes + no]:
         assert set_lynch_vote(g, p.user_id, False)[0]
     out = resolve_lynch(g)
-    assert out["confirmed"] is confirmed and (out["eliminated"] == 1) is confirmed
+    assert out["confirmed"] is confirmed
+    assert (out["eliminated"] == 1) is confirmed
     assert (out["yes"], out["no"]) == (yes, no)
 
 
@@ -1327,7 +1405,8 @@ def test_D1_lawyer_cover_also_saves_the_partner_from_the_gallows(path: str) -> N
         for p in (g.players[2], g.players[3], g.players[4]):
             set_lynch_vote(g, p.user_id, True)
         out = resolve_lynch(g)
-    assert g.players[1].alive and out["eliminated"] is None
+    assert g.players[1].alive
+    assert out["eliminated"] is None
 
 
 @pytest.mark.parametrize("path", ["direct", "trial"])
@@ -1347,7 +1426,8 @@ def test_lawyer_cover_of_someone_else_or_a_blocked_lawyer_saves_nobody(path: str
             for p in (g.players[2], g.players[3], g.players[4]):
                 set_lynch_vote(g, p.user_id, True)
             out = resolve_lynch(g)
-        assert not g.players[1].alive and out["eliminated"] == 2
+        assert not g.players[1].alive
+        assert out["eliminated"] == 2
 
 
 def test_lawyer_cover_expires_with_the_next_night() -> None:
@@ -1377,7 +1457,8 @@ def test_secret_mode_never_reveals_the_role_of_the_hanged() -> None:
     g = build(["citizen", "citizen", "citizen", "mafia", "citizen"], pad=0, reveal=False)
     day_votes(g, {1: 0, 2: 0, 3: 0})
     resolve_votes(g)
-    assert not g.players[0].alive and g.last_death_role is None
+    assert not g.players[0].alive
+    assert g.last_death_role is None
 
 
 # --------------------------------------------------------------------------------------------
@@ -1528,7 +1609,9 @@ def test_every_survivor_combination_of_up_to_four_players_matches_the_rules() ->
 def test_game_over_sets_phase_and_winner(kind, winner) -> None:
     roles = {"town": ["citizen"], "mafia": ["mafia"], "draw": []}[winner]
     g = build(roles, pad=0)
-    assert win_check(g) == kind and g.winner == winner and g.phase == Phase.FINISHED
+    assert win_check(g) == kind
+    assert g.winner == winner
+    assert g.phase == Phase.FINISHED
 
 
 # Solo roles: how each one wins through real play ---------------------------------------------
@@ -1538,19 +1621,22 @@ def test_suicide_hanged_wins_immediately_even_with_the_town_alive() -> None:
     g = build(["suicide", "citizen", "citizen", "citizen", "mafia"], pad=0)
     day_votes(g, {1: 0, 2: 0, 3: 0})
     out = resolve_votes(g)
-    assert out["winner"] == Winner.SUICIDE and g.phase == Phase.FINISHED
+    assert out["winner"] == Winner.SUICIDE
+    assert g.phase == Phase.FINISHED
 
 
 def test_suicide_killed_at_night_does_not_win() -> None:
     g = build(["suicide", "mafia", "citizen", "citizen", "citizen"], pad=0)
     out = night(g, (1, 0))
-    assert out["winner"] is None and not g.players[0].alive
+    assert out["winner"] is None
+    assert not g.players[0].alive
 
 
 def test_mage_wins_as_the_last_one_alive_and_not_before() -> None:
     g = build(["mage", "mafia"], pad=0)
     out = night(g, (1, 0))
-    assert not g.players[1].alive and out["winner"] == Winner.MAGE
+    assert not g.players[1].alive
+    assert out["winner"] == Winner.MAGE
 
 
 def test_maniac_wins_when_the_last_other_is_a_suicide() -> None:
@@ -1591,14 +1677,19 @@ def test_stalemate_boundaries_rounds_and_alive(alive_n: int, calls: int, draw_at
             break
     assert first == draw_at
     if draw_at:
-        assert g.winner == Winner.DRAW and g.phase == Phase.FINISHED and g.deadline is None
+        assert g.winner == Winner.DRAW
+        assert g.phase == Phase.FINISHED
+        assert g.deadline is None
 
 
 def test_stalemate_needs_three_full_quiet_rounds_not_two() -> None:
     g, _ = _quiet(4)
-    assert not end_if_stalemate(g) and g.quiet_rounds == 1
-    assert not end_if_stalemate(g) and g.quiet_rounds == 2
-    assert end_if_stalemate(g) and g.quiet_rounds == 3
+    assert not end_if_stalemate(g)
+    assert g.quiet_rounds == 1
+    assert not end_if_stalemate(g)
+    assert g.quiet_rounds == 2
+    assert end_if_stalemate(g)
+    assert g.quiet_rounds == 3
 
 
 def test_a_death_resets_the_stalemate_counter() -> None:
@@ -1606,8 +1697,10 @@ def test_a_death_resets_the_stalemate_counter() -> None:
     end_if_stalemate(g)
     end_if_stalemate(g)
     g.chronicle.append({"n": 1, "seat": 9, "cause": "night"})
-    assert not end_if_stalemate(g) and g.quiet_rounds == 0
-    assert not end_if_stalemate(g) and not end_if_stalemate(g)
+    assert not end_if_stalemate(g)
+    assert g.quiet_rounds == 0
+    assert not end_if_stalemate(g)
+    assert not end_if_stalemate(g)
     assert end_if_stalemate(g)
 
 
@@ -1622,7 +1715,8 @@ def test_fifth_player_alive_blocks_the_draw_and_the_fourth_allows_it() -> None:
 def test_the_very_first_call_before_night_one_does_not_count() -> None:
     g, _ = _quiet(4)
     g.night_no = 0
-    assert not end_if_stalemate(g) and g.quiet_rounds == 0
+    assert not end_if_stalemate(g)
+    assert g.quiet_rounds == 0
 
 
 def test_stalemate_limits_are_parameters() -> None:
@@ -1638,7 +1732,8 @@ def test_kick_counts_as_a_death_for_the_stalemate() -> None:
     end_if_stalemate(g)
     end_if_stalemate(g)
     kick(g, g.players[0].user_id)
-    assert not end_if_stalemate(g) and g.quiet_rounds == 0
+    assert not end_if_stalemate(g)
+    assert g.quiet_rounds == 0
 
 
 # --------------------------------------------------------------------------------------------
@@ -1669,13 +1764,15 @@ UNLOCK = {
 def test_classic_dealing_by_table_size(n: int) -> None:
     bag = bag_for(n)
     mafia = 1 if n <= 6 else 2 if n <= 8 else 3 if n <= 12 else 4 if n <= 17 else 5
-    assert bag.total == n and len(bag.as_list()) == n
+    assert bag.total == n
+    assert len(bag.as_list()) == n
     assert (bag.mafia, bag.detective, bag.doctor) == (mafia, 1, 0 if n <= 6 else 1)
     assert bag.don == (1 if n >= 7 else 0)
     for role, threshold in UNLOCK.items():
         assert getattr(bag, role) == (1 if n >= threshold else 0), (n, role)
     assert (bag.citizen >= 1) == (n < 18), "plain citizens run out from 18 players"
-    assert bag.as_list().count(Role.DON) == bag.don and bag.as_list().count(Role.MAFIA) == bag.mafia - bag.don
+    assert bag.as_list().count(Role.DON) == bag.don
+    assert bag.as_list().count(Role.MAFIA) == bag.mafia - bag.don
 
 
 def test_below_five_players_there_is_no_game() -> None:
@@ -1686,7 +1783,8 @@ def test_below_five_players_there_is_no_game() -> None:
 def test_the_21_roles_split_10_5_6_and_5_are_core() -> None:
     by = {f: [r for r in Role if ROLE_FACTION[r] == f] for f in Faction}
     assert (len(by[Faction.TOWN]), len(by[Faction.MAFIA]), len(by[Faction.NEUTRAL])) == (10, 5, 6)
-    assert len(Role) == 21 and len(SPECIALS) == 16
+    assert len(Role) == 21
+    assert len(SPECIALS) == 16
     assert {r.value for r in Role} - set(SPECIALS) == {"citizen", "mafia", "don", "detective", "doctor"}
 
 
@@ -1722,7 +1820,9 @@ def test_chaos_keeps_the_core_and_never_deals_a_disabled_role(n: int) -> None:
     classic = bag_for(n)
     for seed in range(8):
         bag = chaos_bag(n, random.Random(seed), ["maniac", "mage"])
-        assert bag.total == n and bag.maniac == 0 and bag.mage == 0
+        assert bag.total == n
+        assert bag.maniac == 0
+        assert bag.mage == 0
         assert (bag.mafia, bag.don, bag.detective, bag.doctor) == (
             classic.mafia,
             classic.don,
@@ -1742,9 +1842,12 @@ def test_kick_mid_game_removes_the_action_and_the_votes() -> None:
     g = build(["mafia", "citizen", "citizen", "citizen", "citizen"], pad=0)
     act(g, 0, 1)
     done, winner = kick(g, g.players[0].user_id)
-    assert done and winner == Winner.TOWN and g.phase == Phase.FINISHED
+    assert done
+    assert winner == Winner.TOWN
+    assert g.phase == Phase.FINISHED
     assert g.chronicle[-1] == {"n": g.night_no, "seat": 1, "cause": "kick"}
-    assert g.players[0].night_action is None and not g.players[0].alive
+    assert g.players[0].night_action is None
+    assert not g.players[0].alive
 
 
 def test_kick_clears_the_votes_against_the_kicked_player() -> None:
@@ -1752,7 +1855,9 @@ def test_kick_clears_the_votes_against_the_kicked_player() -> None:
     resolve_night(g)
     day_votes(g, {1: 0, 2: 0, 3: 4})
     kick(g, g.players[0].user_id)
-    assert g.players[1].vote is None and g.players[2].vote is None and g.players[3].vote == 5
+    assert g.players[1].vote is None
+    assert g.players[2].vote is None
+    assert g.players[3].vote == 5
 
 
 def test_kick_the_detective_promotes_the_sergeant() -> None:
@@ -1790,7 +1895,8 @@ def test_regression_a_kicked_accused_is_not_reported_as_hanged() -> None:
     for p in g.alive_players()[:3]:
         set_lynch_vote(g, p.user_id, True)
     out = resolve_lynch(g)
-    assert out["confirmed"] and out["eliminated"] is None
+    assert out["confirmed"]
+    assert out["eliminated"] is None
     assert sum(1 for ev in g.chronicle if ev["seat"] == 1) == 1
 
 
@@ -1802,7 +1908,8 @@ def test_regression_a_spent_pistol_clears_the_idle_count() -> None:
     assert g.players[0].idle_nights == 1
     begin_night(g, 0, 60)
     night(g, (0, 2), (1, 2))
-    assert not g.players[0].shop_gun and g.players[0].idle_nights == 0
+    assert not g.players[0].shop_gun
+    assert g.players[0].idle_nights == 0
 
 
 def test_bots_never_aim_at_their_own_faction_while_anyone_else_lives() -> None:
@@ -1851,7 +1958,8 @@ def test_bot_ids_are_negative_unique_and_not_counted_as_humans() -> None:
         add_bot(g)
     assert [p.user_id for p in g.players] == [1, -1, -2, -3, -4]
     assert [p.user_id for p in humans(g)] == [1]
-    assert all(is_bot(p.user_id) for p in g.players[1:]) and all(p.dm_ok for p in g.players[1:])
+    assert all(is_bot(p.user_id) for p in g.players[1:])
+    assert all(p.dm_ok for p in g.players[1:])
 
 
 def test_add_bot_stops_at_the_table_limit_and_outside_the_lobby() -> None:
@@ -1910,7 +2018,8 @@ def test_D11_a_kicked_player_on_the_winning_side_is_still_counted_as_a_winner() 
     g = build(["mafia", "mafia", "citizen", "citizen", "citizen"], pad=0)
     kick(g, g.players[0].user_id)
     g.winner = Winner.MAFIA
-    assert player_won(g, g.players[0]) is True and g.last_death_seat is None
+    assert player_won(g, g.players[0]) is True
+    assert g.last_death_seat is None
 
 
 @D
@@ -1918,4 +2027,5 @@ def test_D23_the_doctor_cannot_stop_fire() -> None:
     """Texts only say the Executioner ignores protection; the Arsonist's fire does too."""
     g = build(["arsonist", "doctor", "citizen"], marks=(1,))
     night(g, (0, 0), (1, 1))
-    assert not g.players[1].alive and g.arson_kills == 1
+    assert not g.players[1].alive
+    assert g.arson_kills == 1

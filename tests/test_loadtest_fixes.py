@@ -49,7 +49,8 @@ def test_nobody_alive_is_a_draw_and_nobody_wins() -> None:
     start(g)
     for p in g.players:
         p.alive = False
-    assert win_check(g) == Winner.DRAW and g.phase == Phase.FINISHED
+    assert win_check(g) == Winner.DRAW
+    assert g.phase == Phase.FINISHED
     assert not any(player_won(g, p) for p in g.players)
 
 
@@ -80,7 +81,8 @@ async def test_draw_card_says_draw(app: App) -> None:
         p.alive = False
     await app.record_stats(g)
     captions = [c[2]["caption"] for c in app.bot.calls if c[0] == "send_photo"]
-    assert captions and all(c.startswith(t("uz", "card.draw")) for c in captions)
+    assert captions
+    assert all(c.startswith(t("uz", "card.draw")) for c in captions)
     assert (await app.store.get_account(g.players[0].user_id))["wins"] == 0
 
 
@@ -143,7 +145,8 @@ async def test_retry_only_retries_locks(app: App) -> None:
             raise OperationalError("UPDATE", {}, Exception("database is locked"))
         return "ok"
 
-    assert await app.store.retry(flaky) == "ok" and calls["n"] == 3
+    assert await app.store.retry(flaky) == "ok"
+    assert calls["n"] == 3
 
     async def broken():
         raise OperationalError("UPDATE", {}, Exception("no such table: x"))
@@ -191,7 +194,8 @@ async def test_delete_user_scrubs_only_own_games_including_cancelled(app: App) -
     assert result["games"] == 2
     for g in (mine, cancelled):
         stored = await app.store.load(g.id)
-        assert stored.by_user(100).first_name == "—" and stored.by_user(101).first_name == "P1"
+        assert stored.by_user(100).first_name == "—"
+        assert stored.by_user(101).first_name == "P1"
     assert (await app.store.load(other.id)).by_user(1100).first_name == "P0"
     assert await app.store.user_games(100) == []
 
@@ -226,7 +230,8 @@ async def test_prune_runs_in_batches_and_drops_links(app: App) -> None:
     assert await app.store.prune_finished(90) == 4500
     async with app.store.engine.connect() as conn:
         left = (await conn.execute(text("SELECT COUNT(*) FROM game_players WHERE user_id = 7"))).scalar()
-    assert left == 0 and await app.store.load(fresh.id) is not None
+    assert left == 0
+    assert await app.store.load(fresh.id) is not None
 
 
 # --- Telegram call budget --------------------------------------------------------------------
@@ -251,7 +256,8 @@ async def test_long_news_falls_back_to_its_own_dm(app: App) -> None:
     p = g.players[0]
     sent = await app.send_card(g, p, True, {"games": 1, "wins": 1, "xp": 40}, extra="x" * 2000)
     caption = [c for c in app.bot.calls if c[0] == "send_photo"][-1][2]["caption"]
-    assert sent is False and len(caption) < 1024  # caller then sends the news as a DM
+    assert sent is False
+    assert len(caption) < 1024
     assert await app.send_card(g, p, True, {"games": 1, "wins": 1, "xp": 40}, extra="news") is True
 
 
@@ -288,7 +294,8 @@ async def test_active_users_stays_on_the_date_range(app: App) -> None:
                 )
             )
         )
-    assert "ix_activity_user" not in plan and "day>" in plan
+    assert "ix_activity_user" not in plan
+    assert "day>" in plan
     await app.store.optimize()  # must not fail on a fresh database
 
 
@@ -339,7 +346,8 @@ async def test_unchanged_lobby_is_not_reposted(app: App) -> None:
 
     app.bot.edit_message_text = same  # type: ignore[method-assign]
     await app.refresh_lobby(g)
-    assert not [c for c in app.bot.calls if c[0] in ("send_message", "pin")] and g.lobby_message_id == 9
+    assert not [c for c in app.bot.calls if c[0] in ("send_message", "pin")]
+    assert g.lobby_message_id == 9
 
 
 # --- stalemate rule ----------------------------------------------------------------------------
@@ -363,7 +371,9 @@ def test_three_quiet_rounds_with_few_alive_is_a_draw() -> None:
     g = _quiet_game(2)
     g.deaths_seen = len(g.chronicle)
     assert [end_if_stalemate(g) for _ in range(3)] == [False, False, True]
-    assert g.winner == Winner.DRAW and g.phase == Phase.FINISHED and g.alive_players()
+    assert g.winner == Winner.DRAW
+    assert g.phase == Phase.FINISHED
+    assert g.alive_players()
 
 
 def test_big_table_is_never_stopped_by_the_stalemate_rule() -> None:
@@ -371,7 +381,8 @@ def test_big_table_is_never_stopped_by_the_stalemate_rule() -> None:
 
     g = _quiet_game(6)
     g.deaths_seen = len(g.chronicle)
-    assert not any(end_if_stalemate(g) for _ in range(10)) and g.phase != Phase.FINISHED
+    assert not any(end_if_stalemate(g) for _ in range(10))
+    assert g.phase != Phase.FINISHED
 
 
 def test_a_death_resets_the_quiet_count() -> None:
@@ -383,7 +394,8 @@ def test_a_death_resets_the_quiet_count() -> None:
     end_if_stalemate(g)
     g.chronicle.append({"n": 3, "seat": 1, "cause": "vote"})
     g.players[0].alive = False
-    assert not end_if_stalemate(g) and g.quiet_rounds == 0
+    assert not end_if_stalemate(g)
+    assert g.quiet_rounds == 0
 
 
 def test_old_payloads_do_not_count_past_deaths_as_new() -> None:
@@ -393,7 +405,8 @@ def test_old_payloads_do_not_count_past_deaths_as_new() -> None:
     raw = to_dict(g)
     del raw["quiet_rounds"], raw["deaths_seen"]
     back = from_dict(raw)
-    assert back.quiet_rounds == 0 and back.deaths_seen == len(g.chronicle)
+    assert back.quiet_rounds == 0
+    assert back.deaths_seen == len(g.chronicle)
 
 
 @pytest.mark.asyncio
@@ -406,8 +419,10 @@ async def test_stalemate_finishes_through_enter_night_with_its_own_text(app: App
     app.finish = AsyncMock()  # type: ignore[method-assign]
     await app.enter_night(g)
     app.finish.assert_awaited_once()
-    assert g.winner == "draw" and texts.outcome_key(g) == "stalemate"
+    assert g.winner == "draw"
+    assert texts.outcome_key(g) == "stalemate"
     assert t("uz", "go.stalemate") in texts.game_over(g, "uz")
     for p in g.players:
         p.alive = False
-    assert texts.outcome_key(g) == "draw" and t("uz", "go.draw") in texts.game_over(g, "uz")
+    assert texts.outcome_key(g) == "draw"
+    assert t("uz", "go.draw") in texts.game_over(g, "uz")

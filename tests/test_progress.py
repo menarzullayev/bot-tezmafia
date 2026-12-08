@@ -111,4 +111,5 @@ def test_profile_shows_level_and_achievements() -> None:
 
 def test_progress_dm_lists_news_and_level() -> None:
     text = texts.progress_dm(["first_win"], 2)
-    assert t("uz", "ach.first_win") in text and t("uz", "lvl.up", level=2) in text
+    assert t("uz", "ach.first_win") in text
+    assert t("uz", "lvl.up", level=2) in text
