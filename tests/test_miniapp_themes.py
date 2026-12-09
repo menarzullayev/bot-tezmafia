@@ -108,7 +108,9 @@ def test_a_stored_unknown_theme_falls_back_to_default() -> None:
 
 
 def test_every_locale_has_the_theme_strings() -> None:
-    for f in sorted(LOCALES.glob("*.json")):
+    files = sorted(LOCALES.glob("*.json"))
+    assert files, "no locale files found"
+    for f in files:
         data = json.loads(f.read_text(encoding="utf-8"))
         for key in KEYS:
             assert data.get(key, "").strip(), f"{f.name} missing {key}"

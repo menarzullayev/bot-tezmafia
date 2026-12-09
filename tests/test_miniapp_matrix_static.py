@@ -11,6 +11,7 @@ from tezmafia.webapp.server import THEMES
 ROOT = Path(__file__).resolve().parent.parent
 HTML = (ROOT / "tezmafia" / "webapp" / "static" / "index.html").read_text(encoding="utf-8")
 LOCALES = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (ROOT / "tezmafia" / "locales").glob("*.json")}
+assert LOCALES, "no locale files found under tezmafia/locales"
 FONTS = ROOT / "assets" / "fonts"
 # Letters that Kazakh, Kyrgyz and Tajik (and Ukrainian) text needs beyond basic Russian Cyrillic.
 CYR_EXT = "әғқңөұүһіҷҳӣӯӘҒҚҢӨҰҮҺІҶҲӢӮ"

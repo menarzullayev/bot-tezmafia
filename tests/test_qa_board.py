@@ -802,12 +802,15 @@ async def qa_60(tmp, mp):
 
 async def qa_61(tmp, mp):
     pkg = ROOT / "tezmafia"
-    for path in pkg.rglob("*.py"):
+    files = list(pkg.rglob("*.py"))
+    assert files, "no python files found under tezmafia/"
+    for path in files:
         ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 
 
 async def qa_62(tmp, mp):
     src = (ROOT / "tezmafia" / "engine.py").read_text(encoding="utf-8")
+    assert src.strip(), "tezmafia/engine.py is empty or missing"
     assert "\t" not in src
 
 
