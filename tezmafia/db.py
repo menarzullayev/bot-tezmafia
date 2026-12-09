@@ -4,6 +4,7 @@ import asyncio
 import functools
 import json
 import logging
+import re
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -347,12 +348,23 @@ def _sqlite_pragmas(dbapi_conn: Any, _record: Any) -> None:
 
 
 def _portable_sql(dialect: str, statement: str) -> str:
-    """Spell SQLite's `INSERT OR IGNORE` for the dialect (0008.43); other statements pass unchanged."""
-    if "INSERT OR IGNORE" not in statement or dialect == "sqlite":
+    """Spell SQLite-only syntax for the dialect (0008.43); SQLite statements pass unchanged."""
+    if dialect == "sqlite":
         return statement
+    if "INSERT OR IGNORE" in statement:
+        if dialect == "mysql":
+            statement = statement.replace("INSERT OR IGNORE", "INSERT IGNORE", 1)
+        else:
+            statement = (
+                statement.replace("INSERT OR IGNORE", "INSERT", 1).rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+            )
     if dialect == "mysql":
-        return statement.replace("INSERT OR IGNORE", "INSERT IGNORE", 1)
-    return statement.replace("INSERT OR IGNORE", "INSERT", 1).rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+        # MySQL's upsert has no conflict target; the assignments after DO UPDATE SET carry over unchanged.
+        statement = re.sub(r"ON CONFLICT\([^)]*\) DO UPDATE SET", "ON DUPLICATE KEY UPDATE", statement)
+    if "MAX(0, MIN(100, " in statement:
+        # SQLite's max()/min() take several arguments; PostgreSQL and MySQL use GREATEST/LEAST (same nesting).
+        statement = statement.replace("MAX(0, MIN(100, ", "GREATEST(0, LEAST(100, ")
+    return statement
 
 
 def _rewrite_insert_ignore(conn: Any, cursor: Any, statement: str, parameters: Any, context: Any, many: bool) -> Any:
@@ -750,7 +762,7 @@ class Store:
                     await s.execute(
                         text(
                             "INSERT INTO season_stats (season, chat_id, user_id, name, games, wins) VALUES (:s, :c, :u, :n, 1, :w)"
-                            " ON CONFLICT(season, chat_id, user_id) DO UPDATE SET name = :n, games = games + 1, wins = wins + :w"
+                            " ON CONFLICT(season, chat_id, user_id) DO UPDATE SET name = :n, games = season_stats.games + 1, wins = season_stats.wins + :w"
                         ),
                         {**p, "s": season, "c": scope},
                     )
@@ -759,7 +771,7 @@ class Store:
                         text(
                             "INSERT INTO weekly_stats (week, user_id, name, games, wins, points)"
                             " VALUES (:k, :u, :n, 1, :w, :pt) ON CONFLICT(week, user_id) DO UPDATE SET name = :n,"
-                            " games = games + 1, wins = wins + :w, points = points + :pt"
+                            " games = weekly_stats.games + 1, wins = weekly_stats.wins + :w, points = weekly_stats.points + :pt"
                         ),
                         {**p, "k": week, "pt": 1 + 3 * w},
                     )
@@ -769,7 +781,7 @@ class Store:
                     await s.execute(
                         text(
                             "INSERT INTO pass_progress (season, user_id, xp, premium, claimed) VALUES (:s, :u, :x, 0, '[]')"
-                            " ON CONFLICT(season, user_id) DO UPDATE SET xp = xp + :x"
+                            " ON CONFLICT(season, user_id) DO UPDATE SET xp = pass_progress.xp + :x"
                         ),
                         {"s": season, "u": uid, "x": xp},
                     )
@@ -777,8 +789,8 @@ class Store:
                 await s.execute(
                     text(
                         "INSERT INTO fair_play (user_id, score, afk) VALUES (:u, MAX(0, MIN(100, 100 + :d)), :a)"
-                        " ON CONFLICT(user_id) DO UPDATE SET score = MAX(0, MIN(100, COALESCE(score, 100) + :d)),"
-                        " afk = COALESCE(afk, 0) + :a"
+                        " ON CONFLICT(user_id) DO UPDATE SET score = MAX(0, MIN(100, COALESCE(fair_play.score, 100) + :d)),"
+                        " afk = COALESCE(fair_play.afk, 0) + :a"
                     ),
                     {"u": uid, "d": delta, "a": 1 if afk else 0},
                 )
@@ -1515,8 +1527,8 @@ class Store:
             await s.execute(
                 text(
                     "INSERT INTO weekly_stats (week, user_id, name, games, wins, points) VALUES (:w, :u, :n, 1, :x, :p)"
-                    " ON CONFLICT(week, user_id) DO UPDATE SET name = :n, games = games + 1, wins = wins + :x,"
-                    " points = points + :p"
+                    " ON CONFLICT(week, user_id) DO UPDATE SET name = :n, games = weekly_stats.games + 1, wins = weekly_stats.wins + :x,"
+                    " points = weekly_stats.points + :p"
                 ),
                 {"w": week, "u": user_id, "n": name[:128], "x": 1 if won else 0, "p": pts},
             )
@@ -1848,7 +1860,7 @@ class Store:
                 await s.execute(
                     text(
                         "INSERT INTO season_stats (season, chat_id, user_id, name, games, wins) VALUES (:s, :c, :u, :n, 1, :w)"
-                        " ON CONFLICT(season, chat_id, user_id) DO UPDATE SET name = :n, games = games + 1, wins = wins + :w"
+                        " ON CONFLICT(season, chat_id, user_id) DO UPDATE SET name = :n, games = season_stats.games + 1, wins = season_stats.wins + :w"
                     ),
                     {"s": season, "c": scope, "u": user_id, "n": name[:128], "w": 1 if won else 0},
                 )
