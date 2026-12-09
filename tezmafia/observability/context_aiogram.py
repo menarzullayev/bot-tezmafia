@@ -1,7 +1,8 @@
 """Bind the update context to every log line of an aiogram bot (decision 0008.76).
 
     dp.update.outer_middleware(UpdateLogContext())
-    dp.message.middleware(HandlerLogContext())          # and callback_query, inline_query, ... as used
+    dp.message.middleware(HandlerLogContext())          # and callback_query, inline_query, ... as
+    used
 
 Only numeric ids are bound: never username, phone or message text.
 """

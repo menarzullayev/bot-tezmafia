@@ -9,8 +9,10 @@ call `configure_logging()` once at the entry point, and declare it for the CI sm
 What it guarantees:
 * one JSON object per line on stdout (`LOG_FORMAT=console` is for local development only; production
   never sets it, 0008.78);
-* `structlog.get_logger()` and stdlib `logging.getLogger()` lines leave through the same chain (0008.75);
-* context bound with `structlog.contextvars` (update_id, user_id, chat_id, handler, request_id) is on
+* `structlog.get_logger()` and stdlib `logging.getLogger()` lines leave through the same chain
+(0008.75);
+* context bound with `structlog.contextvars` (update_id, user_id, chat_id, handler, request_id) is
+on
   every line, structlog and stdlib alike (0008.76);
 * secrets are masked on every line: values under secret-looking keys, and Telegram bot-token-shaped
   substrings anywhere (0008.77).
@@ -76,7 +78,9 @@ def _shared_processors() -> list[structlog.typing.Processor]:
 
 
 def configure_logging(level: str = "INFO", *, log_format: str | None = None, stream: TextIO | None = None) -> None:
-    """Route structlog and stdlib logging through one redacting chain to `stream` (stdout by default)."""
+    """Route structlog and stdlib logging through one redacting chain to `stream` (stdout by
+    default).
+    """
     fmt = (log_format or os.environ.get("LOG_FORMAT") or "json").lower()
     if fmt not in LOG_FORMATS:
         msg = f"LOG_FORMAT must be one of {LOG_FORMATS}, got {fmt!r}"
@@ -95,7 +99,8 @@ def configure_logging(level: str = "INFO", *, log_format: str | None = None, str
         cache_logger_on_first_use=False,
     )
     formatter = structlog.stdlib.ProcessorFormatter(
-        # Lines from stdlib loggers (aiogram, SQLAlchemy, aiohttp, ...) get the same fields, `extra=` included.
+        # Lines from stdlib loggers (aiogram, SQLAlchemy, aiohttp, ...) get the same fields,
+        # `extra=` included.
         foreign_pre_chain=[*_shared_processors(), structlog.stdlib.ExtraAdder()],
         processors=[
             structlog.stdlib.ProcessorFormatter.remove_processors_meta,
@@ -108,10 +113,10 @@ def configure_logging(level: str = "INFO", *, log_format: str | None = None, str
     handler.setFormatter(formatter)
     root = logging.getLogger()
     root.handlers[:] = [handler]
+    # A bad LOG_LEVEL must not crash-loop a bot under supervisor/systemd: fall back to INFO and say
+    # so once.
     name = level.upper()
-    if not isinstance(logging.getLevelName(name), int):
-        # A bad LOG_LEVEL must not stop the bot (the supervisor would restart it in a loop): INFO, and say so once.
-        root.setLevel(logging.INFO)
-        structlog.get_logger("tezmafia").warning("log_level_invalid", level=level, fallback="INFO")
-        return
-    root.setLevel(name)
+    valid = isinstance(logging.getLevelName(name), int)
+    root.setLevel(name if valid else logging.INFO)
+    if not valid:
+        structlog.get_logger(__name__).warning("log_level_invalid", given=level, used="INFO")

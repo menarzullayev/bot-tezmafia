@@ -12,12 +12,17 @@ dependencies = [
   "pydantic>=2.14.4,<3",
   "pillow>=13.0.0,<14",
   "structlog>=26.1.0,<27",
+  "aiohttp>=3.14.5,<4",
+  "tenacity>=9.2.1,<10",
+  "aiolimiter>=1.3.0,<2",
 ]
 
 [dependency-groups]
 dev = [
   "diff-cover==12.0.0",
   "hypothesis==6.170.34",
+  "pytest-socket==0.8.1",
+  "time-machine==3.6.0",
   "mypy==2.4.1",
   "pytest==9.2.0",
   "pytest-asyncio==1.5.0",
@@ -44,6 +49,7 @@ tezmafia = ["locales/*.json", "legal_urls.json", "webapp/static/*.html"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+addopts = ["--allow-hosts=127.0.0.1,::1", "--allow-unix-socket"]  # 0008.84: no real network; unix sockets are local IPC (multiprocessing forkserver)
 timeout = 60
 testpaths = ["tests"]
 pythonpath = ["."]
@@ -150,3 +156,15 @@ files = ["tezmafia"]
 
 [tool.tg-standard]
 logging = "tezmafia.observability.logging_setup:configure_logging"
+
+[tool.deptry]
+# design/ and scripts/ are operator and design tools outside the bot package; their third-party tools (playwright,
+# pyrogram, fontTools, vtracer) are not dependencies of the bot. shortcut: move them to an extra when a tool becomes product code.
+exclude = [".venv", ".git", ".mypy_cache", ".ruff_cache", ".pytest_cache", "build", "dist", "design", "scripts"]
+
+[tool.deptry.per_rule_ignores]
+# pytest-socket is loaded by pytest (addopts), never imported.
+# aiosqlite is loaded by name from DATABASE_URL (0008.43), never imported.
+DEP002 = ["pytest-socket", "aiosqlite"]
+# DEP004: test-only tools (pytest, hypothesis) are imported by the test modules, which deptry scans as package code.
+DEP004 = ["pytest", "hypothesis"]

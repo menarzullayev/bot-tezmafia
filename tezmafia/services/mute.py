@@ -8,6 +8,7 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.types import ChatPermissions
 
 from tezmafia.engine import Game
+from tezmafia.resilience.calls import chat_info, chat_member
 
 log = logging.getLogger("tezmafia")
 
@@ -39,7 +40,7 @@ async def _restrict(bot: Bot, chat_id: int, user_id: int, perms: ChatPermissions
 async def _speak(bot: Bot, chat_id: int) -> ChatPermissions:
     """The group's default member permissions, so unmuting never grants more than the group allows."""
     try:
-        chat = await bot.get_chat(chat_id)
+        chat = await chat_info(bot, chat_id)
     except TelegramAPIError:
         return SPEAK
     return chat.permissions or SPEAK
@@ -57,7 +58,7 @@ async def apply_phase_mutes(bot: Bot, game: Game, night: bool, enabled: bool) ->
     if not enabled:
         return
     try:
-        me = await bot.get_chat_member(game.chat_id, (await bot.me()).id)
+        me = await chat_member(bot, game.chat_id, (await bot.me()).id)
         if me.status not in (ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.CREATOR):
             return
     except TelegramAPIError:
