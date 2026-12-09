@@ -6,12 +6,12 @@ import pytest
 
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
 from tezmafia import bot as botmod
-from tezmafia import texts
 from tezmafia.bot import App
 from tezmafia.db import Store
 from tezmafia.engine import start
-from tezmafia.i18n import LANGS, t
 from tezmafia.progress import ACHIEVEMENTS, Outcome, earned, level_of, xp_for
+from tezmafia.shared import texts
+from tezmafia.shared.i18n import LANGS, t
 
 
 @pytest.fixture

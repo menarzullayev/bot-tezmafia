@@ -45,7 +45,7 @@ def cmd(lang: str, key: str) -> str:
     return key if text == full else text
 
 
-_LOCALES = Path(__file__).resolve().parent / "locales"
+_LOCALES = Path(__file__).resolve().parents[1] / "locales"
 
 
 def normalize_lang(raw: str) -> str:

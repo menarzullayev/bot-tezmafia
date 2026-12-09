@@ -147,7 +147,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–", "ℹ"]
 "tezmafia/season_pass.py" = ["S105"]
 "tezmafia/services/runtime.py" = ["SIM115"]
 "tezmafia/shop.py" = ["C420"]
-"tezmafia/texts.py" = ["RUF001", "E501"]
+"tezmafia/shared/texts.py" = ["RUF001", "E501"]
 "tezmafia/webapp/server.py" = ["S607", "E501"]
 # shortcut: long legacy lines (CI extend-select re-enables E501); removed when the module is reformatted in PR2.
 
@@ -159,7 +159,7 @@ plugins = ["pydantic.mypy"]
 files = ["tezmafia"]
 
 [tool.tg-standard]
-logging = "tezmafia.observability.logging_setup:configure_logging"
+logging = "tezmafia.shared.observability.logging_setup:configure_logging"
 
 [tool.deptry]
 # design/ and scripts/ are operator and design tools outside the bot package; their third-party tools (playwright,

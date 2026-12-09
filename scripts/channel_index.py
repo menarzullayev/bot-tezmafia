@@ -81,7 +81,7 @@ async def main() -> None:
     from aiogram import Bot
     from aiogram.client.default import DefaultBotProperties
 
-    from tezmafia.config import Settings
+    from tezmafia.shared.config import Settings
 
     bot = Bot(Settings().bot_token, default=DefaultBotProperties(parse_mode="HTML", link_preview_is_disabled=True))
     try:

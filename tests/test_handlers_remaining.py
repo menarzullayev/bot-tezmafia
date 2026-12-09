@@ -16,7 +16,6 @@ from aiogram.types import Chat, User
 
 from tezmafia import bot as botmod
 from tezmafia.bot import App
-from tezmafia.config import Settings
 from tezmafia.db import Store
 from tezmafia.engine import (
     Phase,
@@ -31,6 +30,7 @@ from tezmafia.engine import (
 from tezmafia.engine import (
     start as eng_start,
 )
+from tezmafia.shared.config import Settings
 
 
 def _settings() -> Settings:

@@ -15,7 +15,7 @@ from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.db import Store
 from tezmafia.engine import Phase, Winner, player_won, start, win_check
-from tezmafia.i18n import t
+from tezmafia.shared.i18n import t
 
 
 @pytest.fixture
@@ -411,7 +411,7 @@ def test_old_payloads_do_not_count_past_deaths_as_new() -> None:
 
 @pytest.mark.asyncio
 async def test_stalemate_finishes_through_enter_night_with_its_own_text(app: App) -> None:
-    from tezmafia import texts
+    from tezmafia.shared import texts
 
     g = _quiet_game(2)
     g.deaths_seen, g.quiet_rounds = len(g.chronicle), 2

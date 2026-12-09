@@ -31,7 +31,7 @@ from tezmafia.engine import (
     new_game,
     start,
 )
-from tezmafia.i18n import t
+from tezmafia.shared.i18n import t
 from tezmafia.social import reward_tier, week_key
 
 

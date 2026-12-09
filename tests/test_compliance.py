@@ -13,13 +13,13 @@ from aiogram.types import Chat, User
 
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
-from tezmafia import texts
 from tezmafia.bot import App
 from tezmafia.db import Store
 from tezmafia.engine import cancel, join, new_game
-from tezmafia.i18n import LANGS, t
+from tezmafia.shared import texts
+from tezmafia.shared.i18n import LANGS, t
 
-URLS = json.loads((Path(texts.__file__).with_name("legal_urls.json")).read_text(encoding="utf-8"))
+URLS = json.loads((Path(texts.__file__).resolve().parents[1] / "legal_urls.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture

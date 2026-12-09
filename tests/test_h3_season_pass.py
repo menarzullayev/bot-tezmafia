@@ -13,7 +13,7 @@ from tezmafia import bot as botmod
 from tezmafia import season_pass as sp
 from tezmafia.bot import App
 from tezmafia.engine import Phase, start
-from tezmafia.i18n import t
+from tezmafia.shared.i18n import t
 
 SEASON = time.strftime("%Y-%m")
 

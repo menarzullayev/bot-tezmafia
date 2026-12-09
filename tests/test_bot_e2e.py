@@ -11,9 +11,9 @@ from aiogram.types import Chat, User
 
 from tezmafia import bot as botmod
 from tezmafia.bot import App, router
-from tezmafia.config import Settings
 from tezmafia.db import Store
 from tezmafia.engine import Phase, Winner, begin_night, join, mark_dm_ok, new_game
+from tezmafia.shared.config import Settings
 
 
 def _settings() -> Settings:

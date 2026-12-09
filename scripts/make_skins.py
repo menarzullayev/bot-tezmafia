@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
-from tezmafia.brand import ASSETS
+from tezmafia.shared.brand import ASSETS
 
 STYLES = ("noir", "gold", "neon")
 SRC = ASSETS / "raven" / "roles"

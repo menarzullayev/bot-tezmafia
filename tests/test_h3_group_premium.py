@@ -15,7 +15,7 @@ from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.db import Store
 from tezmafia.engine import Phase, start
-from tezmafia.i18n import t
+from tezmafia.shared.i18n import t
 from tezmafia.shop import GROUP_PREMIUM_STARS, PREMIUM_DAY_CHOICES
 
 GROUP = -100

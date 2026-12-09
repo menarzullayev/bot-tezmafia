@@ -19,7 +19,7 @@ from tezmafia.bot import App
 from tezmafia.cards import result_card
 from tezmafia.db import Store
 from tezmafia.engine import start
-from tezmafia.i18n import t
+from tezmafia.shared.i18n import t
 from tezmafia.social import CLAN_COST, TOUR_GEMS, clean_clan_name, points, week_key
 
 
@@ -281,7 +281,7 @@ def test_every_locale_has_the_g3_keys() -> None:
 
 @pytest.mark.asyncio
 async def test_trophy_shows_in_shop_only_for_owners(app: App) -> None:
-    from tezmafia.keyboards import gems_kb
+    from tezmafia.shared.keyboards import gems_kb
     from tezmafia.webapp.server import build_state
 
     def keys(kb):

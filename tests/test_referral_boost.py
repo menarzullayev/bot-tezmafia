@@ -15,17 +15,17 @@ from sqlalchemy import text
 
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
-from tezmafia import texts
 from tezmafia.bot import App
 from tezmafia.db import Store
 from tezmafia.engine import Phase, start
-from tezmafia.i18n import t
 from tezmafia.retention import (
     REF_INVITER_COINS,
     REF_NEW_COINS,
     REF_TIERS,
     normalize_source,
 )
+from tezmafia.shared import texts
+from tezmafia.shared.i18n import t
 from tezmafia.shop import SPECIAL_BADGES
 from tezmafia.social import week_key
 
@@ -255,7 +255,7 @@ async def test_top_view_lists_recruiters_with_the_title(app: App) -> None:
     assert "Ann 🤝 Qorashahar recruiter" in view
     assert "Bob —" in view
     assert "Qorashahar recruiter" not in view.split("Bob")[1]
-    from tezmafia.keyboards import top_kb
+    from tezmafia.shared.keyboards import top_kb
 
     for in_group in (True, False):
         data = [b.callback_data for row in top_kb("recruit", in_group).inline_keyboard for b in row]

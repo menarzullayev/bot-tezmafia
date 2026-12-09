@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from tezmafia.config import Settings
+from tezmafia.shared.config import Settings
 
 
 @pytest.mark.parametrize(

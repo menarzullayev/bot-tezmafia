@@ -14,8 +14,8 @@ from typing import Any
 import pytest
 import structlog
 
-from tezmafia.observability.context_aiogram import HandlerLogContext, UpdateLogContext
-from tezmafia.observability.logging_setup import MASK, configure_logging
+from tezmafia.shared.observability.context_aiogram import HandlerLogContext, UpdateLogContext
+from tezmafia.shared.observability.logging_setup import MASK, configure_logging
 
 # Built at run time so no token-shaped literal sits in the source (secret scanners).
 FAKE_BOT_TOKEN = "12345678" + ":" + "fake" * 9

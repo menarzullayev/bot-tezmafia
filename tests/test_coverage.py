@@ -6,8 +6,6 @@ import random
 
 import pytest
 
-from tezmafia import texts
-from tezmafia.emoji import FX, SLOTS, ce, icon
 from tezmafia.engine import (
     Phase,
     Winner,
@@ -30,9 +28,11 @@ from tezmafia.engine import (
     to_dict,
     win_check,
 )
-from tezmafia.i18n import t
-from tezmafia.keyboards import lobby_kb, night_kb, roles_kb, vote_kb
 from tezmafia.roles import Role, bag_for
+from tezmafia.shared import texts
+from tezmafia.shared.emoji import FX, SLOTS, ce, icon
+from tezmafia.shared.i18n import t
+from tezmafia.shared.keyboards import lobby_kb, night_kb, roles_kb, vote_kb
 
 
 def _ready(n: int = 5, host: int = 100) -> object:

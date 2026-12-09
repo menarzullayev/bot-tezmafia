@@ -10,8 +10,14 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from tezmafia.resilience.limiter import TelegramSendLimiter
-from tezmafia.resilience.retry import MAX_BACKOFF, MAX_FLOOD_WAIT, external_retry, flood_wait_seconds, is_transient
+from tezmafia.shared.resilience.limiter import TelegramSendLimiter
+from tezmafia.shared.resilience.retry import (
+    MAX_BACKOFF,
+    MAX_FLOOD_WAIT,
+    external_retry,
+    flood_wait_seconds,
+    is_transient,
+)
 
 
 class TelegramRetryAfterError(Exception):  # shaped like aiogram's

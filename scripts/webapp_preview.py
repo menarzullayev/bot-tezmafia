@@ -69,7 +69,7 @@ async def main(port: int = 8797) -> None:
     async def state(r: web.Request) -> web.Response:
         from urllib.parse import parse_qs, urlparse
 
-        from tezmafia.i18n import ALLOWED
+        from tezmafia.shared.i18n import ALLOWED
         from tezmafia.webapp.server import THEMES
 
         want = parse_qs(urlparse(r.headers.get("Referer", "")).query)
@@ -91,7 +91,7 @@ async def main(port: int = 8797) -> None:
         return web.json_response({"result": "ok", "state": await build_state(fake_app, user)})  # type: ignore[arg-type]
 
     async def lang(r: web.Request) -> web.Response:
-        from tezmafia.i18n import ALLOWED
+        from tezmafia.shared.i18n import ALLOWED
 
         code = (await r.json()).get("lang")
         if code not in ALLOWED:

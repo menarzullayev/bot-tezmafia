@@ -12,7 +12,7 @@ from pathlib import Path
 
 from tezmafia.roles import Role
 
-ASSETS = Path(__file__).resolve().parent.parent / "assets"
+ASSETS = Path(__file__).resolve().parents[2] / "assets"
 
 # Contrast on RAVEN_BLACK (WCAG): ivory 15.6, gold 7.7, red_text 4.8, raven_red 3.8 (marks/large text
 # only), burgundy 1.8 (surface only; ivory on burgundy 9.0). See docs/brand/raven.md.

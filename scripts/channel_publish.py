@@ -46,7 +46,7 @@ from aiogram.types import (
     RichTextUrl,
 )
 
-from tezmafia.brand import ASSETS
+from tezmafia.shared.brand import ASSETS
 
 ROOT = Path(__file__).resolve().parent.parent / "channel"
 STATE = ROOT / ".state"
@@ -229,7 +229,7 @@ async def main() -> None:
         print(f"{len(posts)} posts build fine")
         return
 
-    from tezmafia.config import Settings
+    from tezmafia.shared.config import Settings
 
     bot = Bot(Settings().bot_token)
     STATE.mkdir(exist_ok=True)

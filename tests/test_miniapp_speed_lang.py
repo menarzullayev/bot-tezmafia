@@ -14,7 +14,7 @@ from tests.test_webapp import init_data
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.db import Store
-from tezmafia.i18n import ALLOWED
+from tezmafia.shared.i18n import ALLOWED
 from tezmafia.webapp.server import LANG_NAMES, STATIC, build_app, build_state
 
 ROOT = Path(__file__).resolve().parent.parent

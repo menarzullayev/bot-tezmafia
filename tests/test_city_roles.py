@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import random
 
-from tezmafia import texts
 from tezmafia.engine import (
     Phase,
     Winner,
@@ -25,9 +24,10 @@ from tezmafia.engine import (
     to_dict,
     win_check,
 )
-from tezmafia.i18n import t
-from tezmafia.keyboards import lang_kb, lynch_kb, night_kb
 from tezmafia.roles import ROLE_FACTION, Role, bag_for
+from tezmafia.shared import texts
+from tezmafia.shared.i18n import t
+from tezmafia.shared.keyboards import lang_kb, lynch_kb, night_kb
 
 
 def _ready(n: int = 5) -> object:
@@ -195,8 +195,8 @@ def test_sergeant_mayor_lynch_extend() -> None:
     assert night_kb(live, live.players[0].user_id)
     assert lynch_kb(live).inline_keyboard
     assert lang_kb().inline_keyboard
-    from tezmafia.i18n import LANGS
-    from tezmafia.keyboards import chats_kb, host_kb
+    from tezmafia.shared.i18n import LANGS
+    from tezmafia.shared.keyboards import chats_kb, host_kb
 
     assert len(lang_kb().inline_keyboard) == len(LANGS)
     en_label = LANGS["en"]

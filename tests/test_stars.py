@@ -16,8 +16,8 @@ from tests.test_bot_e2e import FakeBot, FakeMsg, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.engine import join, new_game
-from tezmafia.i18n import t
-from tezmafia.keyboards import shop_kb
+from tezmafia.shared.i18n import t
+from tezmafia.shared.keyboards import shop_kb
 from tezmafia.shop import BADGES, PLAY_COINS, STAR_PACKS, VIP_PERIOD, VIP_STARS, WIN_COINS
 
 

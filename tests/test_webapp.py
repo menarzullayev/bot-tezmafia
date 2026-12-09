@@ -145,7 +145,7 @@ async def test_app_command_needs_a_public_url(app: App) -> None:
     from aiogram.enums import ChatType
     from aiogram.types import Chat
 
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
 
     sent: list[tuple[str, dict]] = []
     msg = SimpleNamespace(

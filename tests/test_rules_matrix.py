@@ -607,8 +607,8 @@ def test_executioner_ignores_the_doctor_but_the_night_is_still_reported_saved() 
 
 @D
 def test_D16_day_announcement_says_saved_although_the_victim_died() -> None:
-    from tezmafia import texts
-    from tezmafia.i18n import t
+    from tezmafia.shared import texts
+    from tezmafia.shared.i18n import t
 
     g = build(["mafia", "killer", "doctor", "citizen"])
     night(g, (0, 3), (1, 3), (2, 3))
@@ -626,8 +626,8 @@ def test_D16_two_deaths_in_a_night_only_the_last_is_announced() -> None:
 
 @D
 def test_D16_a_maniac_kill_is_announced_as_a_mafia_miss() -> None:
-    from tezmafia import texts
-    from tezmafia.i18n import t
+    from tezmafia.shared import texts
+    from tezmafia.shared.i18n import t
 
     g = build(["maniac", "citizen", "citizen"])
     out = night(g, (0, 1))
