@@ -5,6 +5,7 @@ import functools
 import json
 import logging
 import re
+import secrets
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -465,6 +466,11 @@ def make_engine(url: str, **kwargs: Any) -> AsyncEngine:
     return engine
 
 
+def _transient_lock(error: BaseException) -> bool:
+    message = str(error)
+    return any(part in message for part in ("locked", "Deadlock found", "deadlock detected", "could not serialize"))
+
+
 class Store:
     def __init__(self, url: str) -> None:
         if url.startswith("sqlite"):
@@ -599,9 +605,12 @@ class Store:
             try:
                 return await fn()
             except OperationalError as e:
-                if "locked" not in str(e) or attempt == attempts - 1:
+                # SQLite: "database is locked"; MySQL: deadlock 1213; PostgreSQL: deadlock or serialization failure.
+                # The transaction was rolled back, so running it again is safe.
+                if not _transient_lock(e) or attempt == attempts - 1:
                     raise
-                await asyncio.sleep(0.5 * (attempt + 1))
+                # Jittered: writers that collided must not retry at the same instant and collide again.
+                await asyncio.sleep(0.5 * (attempt + 1) * (0.5 + secrets.randbelow(1000) / 1000))
         return None
 
     async def prune_activity(self, keep_days: int = 400) -> None:
@@ -795,8 +804,11 @@ class Store:
 
         coins = PLAY_COINS + (WIN_COINS if won else 0)
         gems = WIN_GEMS if won else 0
+        # The row first, in its own short transaction (see _credit_wallet): no insert gap locks held by the update.
         async with self.session() as s:
             await self._ensure(s, user_id, name)
+            await s.commit()
+        async with self.session() as s:
             vip_until = (await s.execute(select(UserStat.vip_until).where(UserStat.user_id == user_id))).scalar()
             if vip_until and vip_until > time.time():
                 coins += int(coins * VIP_COIN_BONUS)
@@ -1723,8 +1735,16 @@ class Store:
             }
 
     async def credit_wallet(self, user_id: int, name: str, coins: int = 0, gems: int = 0) -> None:
+        await self.retry(lambda: self._credit_wallet(user_id, name, coins, gems), attempts=10)
+
+    async def _credit_wallet(self, user_id: int, name: str, coins: int, gems: int) -> None:
+        # The row first, in its own short transaction (INSERT OR IGNORE is idempotent): with the balance update in the
+        # same transaction, concurrent writers took the insert's gap locks and the update's row lock in conflicting
+        # orders and deadlocked on MySQL (0008.43). The balance change is then one single-row UPDATE.
         async with self.session() as s:
             await self._ensure(s, user_id, name)
+            await s.commit()
+        async with self.session() as s:
             await s.execute(
                 text(
                     "UPDATE stats SET name = CASE WHEN :n != '' THEN :n ELSE name END, coins = MAX(0, COALESCE(coins, 0) + :c),"
