@@ -189,8 +189,9 @@ source_modules = ["tezmafia.modules.game.domain", "tezmafia.modules.shop.domain"
 forbidden_modules = ["aiogram", "aiohttp", "tezmafia.db", "tezmafia.bot", "tezmafia.webapp", "tezmafia.modules.game.infrastructure", "tezmafia.modules.activity.infrastructure", "tezmafia.shared.runtime"]
 
 [[tool.importlinter.contracts]]
-# Known debt: shared/brand, keyboards and texts import game domain types (Role, Game); tightened when those
-# presentation modules move to modules/<feature>/presentation (L3 PR 4-5).
+# Known debt (tracked in PR #25, L3 PR 1b): 16 imports from shared/ into modules/ (brand, keyboards, texts: Role,
+# Game, bag_for, SPECIALS, ITEMS, BADGES, SKINS, STAR_PACKS, VIP, PASS_STARS, ACHIEVEMENTS, level_of, QUESTS).
+# Resolved in L3 PR 4-5 (feature presentation modules) and enforced in PR 7 (shared -> modules forbidden).
 name = "Shared modules do not depend on storage, web, the bot or the app"
 type = "forbidden"
 source_modules = ["tezmafia.shared"]
