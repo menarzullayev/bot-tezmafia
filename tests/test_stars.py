@@ -15,7 +15,6 @@ from aiogram.types import Chat, User
 from tests.test_bot_e2e import FakeBot, FakeMsg, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
-from tezmafia.db import Store
 from tezmafia.engine import join, new_game
 from tezmafia.i18n import t
 from tezmafia.keyboards import shop_kb
@@ -23,16 +22,13 @@ from tezmafia.shop import BADGES, PLAY_COINS, STAR_PACKS, VIP_PERIOD, VIP_STARS,
 
 
 @pytest.fixture
-async def app(tmp_path, monkeypatch):
+async def app(store, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "data").mkdir()
-    store = Store(f"sqlite+aiosqlite:///{tmp_path}/data/t.db")
-    await store.init()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
     application.alerts = SimpleNamespace(send=AsyncMock(return_value=True))  # type: ignore[assignment]
     botmod.app = application
-    yield application
-    await store.engine.dispose()
+    return application
 
 
 def _cb(data: str, user_id: int = 7, chat_type: str = ChatType.PRIVATE) -> SimpleNamespace:
@@ -214,3 +210,13 @@ async def test_concurrent_wallet_updates_are_not_lost(app: App) -> None:
     await asyncio.gather(*(app.store.bump_stat(7, "U", won=False) for _ in range(10)))
     assert (await app.store.get_account(7))["coins"] == 20 * 5 + 10 * PLAY_COINS
     assert (await app.store.get_account(7))["games"] == 10
+
+
+@pytest.mark.asyncio
+async def test_credit_wallet_creates_the_account_and_credits_it(app: App) -> None:
+    # Characterization of the row-first split (0008.43): a brand-new player gets an account and the amounts land.
+    await app.store.credit_wallet(9, "New", coins=7, gems=2)
+    account = await app.store.get_account(9)
+    assert (account["coins"], account["gems"]) == (7, 2)
+    await app.store.credit_wallet(9, "", coins=3)
+    assert (await app.store.get_account(9))["coins"] == 10

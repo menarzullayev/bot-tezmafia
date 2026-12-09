@@ -12,7 +12,6 @@ from tests.test_bot_e2e import FakeBot, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia import season_pass as sp
 from tezmafia.bot import App
-from tezmafia.db import Store
 from tezmafia.engine import Phase, start
 from tezmafia.i18n import t
 
@@ -20,18 +19,15 @@ SEASON = time.strftime("%Y-%m")
 
 
 @pytest.fixture
-async def app(tmp_path, monkeypatch):
+async def app(store, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "data").mkdir()
-    store = Store(f"sqlite+aiosqlite:///{tmp_path}/data/t.db")
-    await store.init()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
     botmod.app = application
     application.dm = AsyncMock(return_value=True)  # type: ignore[method-assign]
     yield application
     for task in application.timers.values():
         task.cancel()
-    await store.engine.dispose()
 
 
 def test_ladder_rules() -> None:
