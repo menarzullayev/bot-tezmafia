@@ -7,7 +7,7 @@ from typing import Any
 from tezmafia.shared.infrastructure.db_models import ChatPref, ChatSettings
 from tezmafia.shared.infrastructure.store_base import StoreBase
 
-log = logging.getLogger("tezmafia.db")
+log = logging.getLogger(__name__)
 
 
 class ChatStore(StoreBase):

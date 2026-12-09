@@ -44,7 +44,7 @@ from tezmafia.shared.infrastructure.db_models import (
     WeeklyStat,
 )
 
-log = logging.getLogger("tezmafia.db")
+log = logging.getLogger(__name__)
 
 
 class StoreBase:

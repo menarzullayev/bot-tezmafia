@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engin
 
 from tezmafia.shared.infrastructure.db_models import UserStat
 
-log = logging.getLogger("tezmafia.db")
+log = logging.getLogger(__name__)
 
 
 def _rowcount(result: Result[Any]) -> int:

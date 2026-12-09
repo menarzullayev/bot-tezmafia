@@ -8,7 +8,7 @@ from tezmafia.shared.infrastructure.db_dialect import _rowcount
 from tezmafia.shared.infrastructure.db_models import Schedule, ScheduleSub
 from tezmafia.shared.infrastructure.store_base import StoreBase
 
-log = logging.getLogger("tezmafia.db")
+log = logging.getLogger(__name__)
 
 
 class ScheduleStore(StoreBase):
