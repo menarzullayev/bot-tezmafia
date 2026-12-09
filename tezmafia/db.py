@@ -1735,7 +1735,10 @@ class Store:
             }
 
     async def credit_wallet(self, user_id: int, name: str, coins: int = 0, gems: int = 0) -> None:
-        await self.retry(lambda: self._credit_wallet(user_id, name, coins, gems), attempts=10)
+        # SQLite serializes writers with busy_timeout (30 s): retrying there only multiplies the wait, so 3 tries.
+        # Server databases resolve deadlocks by retrying the transaction: 10 tries.
+        attempts = 3 if self.engine.dialect.name == "sqlite" else 10
+        await self.retry(lambda: self._credit_wallet(user_id, name, coins, gems), attempts=attempts)
 
     async def _credit_wallet(self, user_id: int, name: str, coins: int, gems: int) -> None:
         # The row first, in its own short transaction (INSERT OR IGNORE is idempotent): with the balance update in the
