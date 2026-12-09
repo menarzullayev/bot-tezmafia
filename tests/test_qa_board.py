@@ -44,10 +44,10 @@ from tezmafia.modules.game.domain.roles import ROLE_FACTION, ROLE_UZ, Role, bag_
 from tezmafia.modules.game.infrastructure.mute import apply_phase_mutes
 from tezmafia.modules.shop.domain.shop import ITEMS, empty_flags, resolve_item
 from tezmafia.qa_catalog import TICKETS, assert_complete
+from tezmafia.runtime.store import Store
 from tezmafia.shared import i18n, texts
 from tezmafia.shared.config import Settings
 from tezmafia.shared.emoji import ce
-from tezmafia.shared.infrastructure.store import Store
 from tezmafia.shared.keyboards import menu_kb, night_kb, shop_kb, vote_kb
 
 ROOT = Path(__file__).resolve().parents[1]

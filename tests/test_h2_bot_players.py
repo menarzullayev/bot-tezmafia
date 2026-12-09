@@ -31,8 +31,8 @@ from tezmafia.modules.game.domain.engine import (
     start,
 )
 from tezmafia.modules.social.domain.social import reward_tier, week_key
+from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
-from tezmafia.shared.infrastructure.store import Store
 
 
 @pytest.fixture

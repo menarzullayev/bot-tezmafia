@@ -16,9 +16,9 @@ from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.activity.infrastructure.analytics import ActivityMiddleware, channel_of
 from tezmafia.modules.game.domain.engine import Phase, begin_night, join, new_game, start
+from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
-from tezmafia.shared.infrastructure.store import Store
 from tezmafia.shared.keyboards import lobby_kb, my_role_kb
 
 

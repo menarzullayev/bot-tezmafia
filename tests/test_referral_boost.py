@@ -25,9 +25,9 @@ from tezmafia.modules.retention.domain.retention import (
 )
 from tezmafia.modules.shop.domain.shop import SPECIAL_BADGES
 from tezmafia.modules.social.domain.social import week_key
+from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
-from tezmafia.shared.infrastructure.store import Store
 
 OWNER = 1
 INVITER = 7

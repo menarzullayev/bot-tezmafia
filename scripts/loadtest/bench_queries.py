@@ -33,7 +33,7 @@ async def main() -> None:
 
     from tezmafia.modules.game.domain.engine import join, mark_dm_ok, new_game, start
     from tezmafia.modules.social.domain.social import week_key
-    from tezmafia.shared.infrastructure.store import Store
+    from tezmafia.runtime.store import Store
     from tezmafia.webapp.server import build_state
 
     store = Store(f"sqlite+aiosqlite:///{args.db}")

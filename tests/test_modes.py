@@ -15,9 +15,9 @@ from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import begin_night, from_dict, start, to_dict
 from tezmafia.modules.game.domain.roles import ROLE_FACTION, Faction, Role, bag_for, chaos_bag
+from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
-from tezmafia.shared.infrastructure.store import Store
 
 
 @pytest.fixture

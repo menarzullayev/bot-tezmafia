@@ -9,9 +9,9 @@ from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import start
 from tezmafia.modules.progress.domain.progress import ACHIEVEMENTS, Outcome, earned, level_of, xp_for
+from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import LANGS, t
-from tezmafia.shared.infrastructure.store import Store
 
 
 @pytest.fixture

@@ -17,7 +17,7 @@ from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.progress.domain.progress import ACHIEVEMENTS
 from tezmafia.modules.shop.domain.shop import STAR_PACKS, VIP_PERIOD
-from tezmafia.shared.infrastructure.store import Store
+from tezmafia.runtime.store import Store
 from tezmafia.webapp.server import RateLimit, authenticate, build_app
 
 TOKEN = "1:TEST"  # same as _settings()

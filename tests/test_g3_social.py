@@ -19,8 +19,8 @@ from tezmafia.bot import App
 from tezmafia.modules.game.domain.cards import result_card
 from tezmafia.modules.game.domain.engine import start
 from tezmafia.modules.social.domain.social import CLAN_COST, TOUR_GEMS, clean_clan_name, points, week_key
+from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
-from tezmafia.shared.infrastructure.store import Store
 
 
 @pytest.fixture

@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from tezmafia.shared.infrastructure.store import Store
+from tezmafia.runtime.store import Store
 
 
 @pytest.fixture

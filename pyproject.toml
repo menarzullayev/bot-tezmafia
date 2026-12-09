@@ -182,16 +182,23 @@ root_packages = ["tezmafia"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "Feature domain code is free of Telegram, storage, web and app-composition imports"
+name = "Feature domain code is free of Telegram, storage, web, runtime and feature-infrastructure imports"
 type = "forbidden"
 source_modules = ["tezmafia.modules.game.domain", "tezmafia.modules.shop.domain", "tezmafia.modules.progress.domain", "tezmafia.modules.season_pass.domain", "tezmafia.modules.social.domain", "tezmafia.modules.retention.domain"]
-forbidden_modules = ["aiogram", "aiohttp", "tezmafia.bot", "tezmafia.webapp", "tezmafia.modules.game.infrastructure", "tezmafia.modules.activity.infrastructure", "tezmafia.shared.runtime"]
+forbidden_modules = ["aiogram", "aiohttp", "tezmafia.bot", "tezmafia.webapp", "tezmafia.runtime", "tezmafia.shared.infrastructure", "tezmafia.shared.runtime", "tezmafia.modules.activity.infrastructure", "tezmafia.modules.chat.infrastructure", "tezmafia.modules.clans.infrastructure", "tezmafia.modules.game.infrastructure", "tezmafia.modules.moderation.infrastructure", "tezmafia.modules.progress.infrastructure", "tezmafia.modules.retention.infrastructure", "tezmafia.modules.schedule.infrastructure", "tezmafia.modules.season_pass.infrastructure", "tezmafia.modules.shop.infrastructure", "tezmafia.modules.social.infrastructure", "tezmafia.modules.stats.infrastructure"]
 
 [[tool.importlinter.contracts]]
-# Known debt (tracked in PR #25, L3 PR 1b): 16 imports from shared/ into modules/ (brand, keyboards, texts: Role,
-# Game, bag_for, SPECIALS, ITEMS, BADGES, SKINS, STAR_PACKS, VIP, PASS_STARS, ACHIEVEMENTS, level_of, QUESTS).
-# Resolved in L3 PR 4-5 (feature presentation modules) and enforced in PR 7 (shared -> modules forbidden).
-name = "Shared modules do not depend on storage, web, the bot or the app"
+# Known debt (tracked in PR #25, L3 PR 1b; PR 2/3 store_base imports game.domain.engine too): 16 imports from shared/ into
+# modules/ (brand, keyboards, texts: Role, Game, bag_for, SPECIALS, ITEMS, BADGES, SKINS, STAR_PACKS, VIP, PASS_STARS,
+# ACHIEVEMENTS, level_of, QUESTS) and shared/infrastructure/store_base.py (Game). Resolved in L3 PR 4-5 (feature
+# presentation modules) and enforced in PR 7 (shared -> modules forbidden).
+name = "Shared modules do not depend on the bot, storage, web, the runtime or the app"
 type = "forbidden"
 source_modules = ["tezmafia.shared"]
-forbidden_modules = ["tezmafia.bot", "tezmafia.webapp"]
+forbidden_modules = ["tezmafia.bot", "tezmafia.webapp", "tezmafia.runtime"]
+
+[[tool.importlinter.contracts]]
+name = "Feature modules do not import the runtime composition root"
+type = "forbidden"
+source_modules = ["tezmafia.modules"]
+forbidden_modules = ["tezmafia.runtime"]

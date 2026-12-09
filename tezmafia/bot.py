@@ -97,12 +97,12 @@ from tezmafia.modules.shop.domain.shop import (
     resolve_item,
     resolve_role,
 )
+from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.brand import ASSETS, caption_fits, media, role_card, win_media
 from tezmafia.shared.config import Settings
 from tezmafia.shared.emoji import FX
 from tezmafia.shared.i18n import LANGS, TG_LANG, cmd, phase_label, t
-from tezmafia.shared.infrastructure.store import Store
 from tezmafia.shared.keyboards import (
     chats_kb,
     config_kb,

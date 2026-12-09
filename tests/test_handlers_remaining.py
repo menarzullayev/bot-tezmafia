@@ -29,8 +29,8 @@ from tezmafia.modules.game.domain.engine import (
 from tezmafia.modules.game.domain.engine import (
     start as eng_start,
 )
+from tezmafia.runtime.store import Store
 from tezmafia.shared.config import Settings
-from tezmafia.shared.infrastructure.store import Store
 
 
 def _settings() -> Settings:

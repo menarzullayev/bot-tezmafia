@@ -41,7 +41,7 @@ def checked_db(path: str) -> str:
 
 def ensure_schema(path: str) -> None:
     """Create the bot's tables in a new test database (the generator inserts into existing tables)."""
-    from tezmafia.shared.infrastructure.store import Store
+    from tezmafia.runtime.store import Store
 
     async def run() -> None:
         store = Store(f"sqlite+aiosqlite:///{path}")

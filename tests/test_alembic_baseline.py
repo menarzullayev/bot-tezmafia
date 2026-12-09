@@ -9,7 +9,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import text
 
-from tezmafia.shared.infrastructure.store import Store
+from tezmafia.runtime.store import Store
 
 ROOT = Path(__file__).resolve().parent.parent
 

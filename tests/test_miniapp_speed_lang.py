@@ -13,8 +13,8 @@ from tests.test_bot_e2e import FakeBot, _settings
 from tests.test_webapp import init_data
 from tezmafia import bot as botmod
 from tezmafia.bot import App
+from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import ALLOWED
-from tezmafia.shared.infrastructure.store import Store
 from tezmafia.webapp.server import LANG_NAMES, STATIC, build_app, build_state
 
 ROOT = Path(__file__).resolve().parent.parent

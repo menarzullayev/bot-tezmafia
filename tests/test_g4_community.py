@@ -17,9 +17,9 @@ from tezmafia.bot import App
 from tezmafia.modules.game.domain import engine
 from tezmafia.modules.game.domain.engine import Phase, from_dict, kick, player_won, start, to_dict
 from tezmafia.modules.social.domain.social import FAIR_AFK_PENALTY, FAIR_GAME_BONUS
+from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
-from tezmafia.shared.infrastructure.store import Store
 
 ADMIN = 1  # _settings().owner_id counts as admin everywhere
 
