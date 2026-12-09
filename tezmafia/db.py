@@ -433,6 +433,22 @@ def _game_players_backfill_sql(dialect: str) -> str:
     return head + select + " WHERE g.updated_at IS NULL AND g.status = 'finished'"
 
 
+_ACTIVE_USERS_SQL = {
+    "sqlite": "SELECT COUNT(DISTINCT user_id) FROM activity INDEXED BY sqlite_autoindex_activity_1 WHERE day >= :d",
+    "other": "SELECT COUNT(DISTINCT user_id) FROM activity WHERE day >= :d",
+}
+
+
+def _ddl_for(dialect: str, ddl: str) -> str:
+    """Spell a CREATE INDEX for the dialect (0008.43). MySQL has no IF NOT EXISTS for indexes (an existing index
+    raises and is skipped by the caller) and no partial indexes: the plain index on the same columns is used
+    (shortcut: the partial index is larger than needed on MySQL, a generated column would restore it)."""
+    if dialect != "mysql" or not ddl.startswith("CREATE INDEX"):
+        return ddl
+    ddl = ddl.replace("CREATE INDEX IF NOT EXISTS", "CREATE INDEX", 1)
+    return ddl.split(" WHERE ", 1)[0]
+
+
 class Store:
     def __init__(self, url: str) -> None:
         if url.startswith("sqlite"):
@@ -490,7 +506,7 @@ class Store:
         ):
             async with self.engine.begin() as conn:
                 try:
-                    await conn.execute(text(ddl))
+                    await conn.execute(text(_ddl_for(self.engine.dialect.name, ddl)))
                 except Exception:
                     pass
         if self.engine.dialect.name == "sqlite":
@@ -668,7 +684,7 @@ class Store:
         """Distinct users active on or after since_day (YYYY-MM-DD), optionally in one channel."""
         # Pinned to the (day, user_id, channel) primary key: with ix_activity_user the planner scanned all
         # 8M rows of the load-test database (33 s) instead of the date range (0.7 s).
-        sql = "SELECT COUNT(DISTINCT user_id) FROM activity INDEXED BY sqlite_autoindex_activity_1 WHERE day >= :d"
+        sql = _ACTIVE_USERS_SQL.get(self.engine.dialect.name, _ACTIVE_USERS_SQL["other"])
         if channel:
             sql += " AND channel = :c"
         async with self.session() as s:
