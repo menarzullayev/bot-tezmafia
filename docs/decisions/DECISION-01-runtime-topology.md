@@ -1,6 +1,6 @@
 # DECISION-01 — Runtime va persistens
 
-**Status:** accepted  
+**Status:** superseded by 0008.43 (2026-12-09: every bot also runs on PostgreSQL and MySQL; the database_url check accepts sqlite+aiosqlite, postgresql+asyncpg and mysql+asyncmy). The original text is kept below.  
 **Date:** 2026-09-21  
 **Decider:** user (AskUserQuestion `runtime-topology`)
 

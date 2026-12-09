@@ -5,6 +5,7 @@ SQLite URL cannot share a schema between connections, so it falls back to a temp
 """
 
 import os
+from collections.abc import AsyncIterator
 from pathlib import Path
 
 import pytest
@@ -12,7 +13,7 @@ from db_fixtures import db_engine, db_schema, db_session
 from db_marker import pytest_addoption, pytest_collection_modifyitems, pytest_configure
 from sqlalchemy import MetaData
 
-from tezmafia.db import Base
+from tezmafia.db import Base, Store
 
 __all__ = [
     "db_engine",
@@ -36,3 +37,17 @@ def db_url(tmp_path_factory: pytest.TempPathFactory) -> str:
 @pytest.fixture(scope="session")
 def db_metadata() -> MetaData:
     return Base.metadata
+
+
+@pytest.fixture
+async def store(db_url: str, tmp_path: Path) -> AsyncIterator[Store]:
+    """An empty Store with the current schema: a fresh file on SQLite (as before), dropped tables on the server legs."""
+    is_sqlite = db_url.startswith("sqlite")
+    url = f"sqlite+aiosqlite:///{tmp_path / 'store.db'}" if is_sqlite else db_url
+    store = Store(url)
+    if not is_sqlite:
+        async with store.engine.begin() as conn:
+            await conn.run_sync(Base.metadata.drop_all)
+    await store.init()
+    yield store
+    await store.engine.dispose()
