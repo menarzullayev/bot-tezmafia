@@ -6,7 +6,7 @@ Recorded on the pre-move code first; after the move the resolved paths must be t
 import json
 from pathlib import Path
 
-from tezmafia import brand, i18n, texts
+from tezmafia.shared import brand, i18n, texts
 
 ROOT = Path(__file__).resolve().parent.parent
 

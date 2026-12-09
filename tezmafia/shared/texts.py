@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from tezmafia.emoji import ce
 from tezmafia.engine import Game
-from tezmafia.i18n import item_desc, item_title, lang_label, role_card_body, role_dm_body, role_title, t
 from tezmafia.roles import Role, bag_for
+from tezmafia.shared.emoji import ce
+from tezmafia.shared.i18n import item_desc, item_title, lang_label, role_card_body, role_dm_body, role_title, t
 
 
 def countdown(deadline: float | None) -> str:
@@ -602,7 +602,7 @@ def _legal_url(kind: str, lang: str) -> str:
     import json
     from pathlib import Path
 
-    path = Path(__file__).with_name("legal_urls.json")
+    path = Path(__file__).resolve().parents[1] / "legal_urls.json"
     try:
         urls: dict[str, str] = json.loads(path.read_text(encoding="utf-8")).get(kind, {})
     except OSError, ValueError:

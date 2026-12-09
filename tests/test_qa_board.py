@@ -20,11 +20,8 @@ from aiogram.filters import CommandObject
 from aiogram.types import Chat, User
 
 from tezmafia import bot as botmod
-from tezmafia import i18n, texts
 from tezmafia.bot import App
-from tezmafia.config import Settings
 from tezmafia.db import Store
-from tezmafia.emoji import ce
 from tezmafia.engine import (
     Phase,
     begin_night,
@@ -44,10 +41,13 @@ from tezmafia.engine import (
     to_dict,
     win_check,
 )
-from tezmafia.keyboards import menu_kb, night_kb, shop_kb, vote_kb
 from tezmafia.qa_catalog import TICKETS, assert_complete
 from tezmafia.roles import ROLE_FACTION, ROLE_UZ, Role, bag_for
 from tezmafia.services.mute import apply_phase_mutes
+from tezmafia.shared import i18n, texts
+from tezmafia.shared.config import Settings
+from tezmafia.shared.emoji import ce
+from tezmafia.shared.keyboards import menu_kb, night_kb, shop_kb, vote_kb
 from tezmafia.shop import ITEMS, empty_flags, resolve_item
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -103,8 +103,8 @@ def resolve_item(raw: str) -> str | None:
 
 
 def resolve_role(raw: str) -> str | None:
-    from tezmafia.i18n import ALLOWED, role_title
     from tezmafia.roles import ROLE_UZ, Role
+    from tezmafia.shared.i18n import ALLOWED, role_title
 
     key = raw.strip().lower().replace("‘", "'")
     if key in {r.value for r in Role}:

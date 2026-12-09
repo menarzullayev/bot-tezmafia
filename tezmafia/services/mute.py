@@ -8,7 +8,7 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.types import ChatPermissions
 
 from tezmafia.engine import Game
-from tezmafia.resilience.calls import chat_info, chat_member
+from tezmafia.shared.resilience.calls import chat_info, chat_member
 
 log = logging.getLogger("tezmafia")
 

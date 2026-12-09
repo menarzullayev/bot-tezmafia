@@ -21,8 +21,8 @@ from aiogram.types import LabeledPrice
 from aiogram.utils.web_app import safe_parse_webapp_init_data
 from aiohttp import web
 
-from tezmafia.i18n import ALLOWED, normalize_lang, t
 from tezmafia.progress import ACHIEVEMENTS, XP_PER_LEVEL_STEP, level_of
+from tezmafia.shared.i18n import ALLOWED, normalize_lang, t
 from tezmafia.shop import BADGES, SPECIAL_BADGES, STAR_PACKS, VIP_PERIOD, VIP_STARS
 
 if TYPE_CHECKING:
@@ -284,9 +284,9 @@ async def quests_state(app: Any, uid: int, lang: str) -> dict[str, Any]:
 
 
 async def roles_state(app: Any, uid: int, lang: str) -> dict[str, Any]:
-    from tezmafia.brand import role_card
-    from tezmafia.i18n import role_card_body, role_title
     from tezmafia.roles import ROLE_FACTION, Role
+    from tezmafia.shared.brand import role_card
+    from tezmafia.shared.i18n import role_card_body, role_title
 
     skin = (await app.store.skins_of(uid))[0]
     items = [
@@ -367,7 +367,7 @@ async def skins_state(app: Any, uid: int, lang: str, gems: int) -> dict[str, Any
 
 async def admin_state(app: Any, uid: int, lang: str) -> dict[str, Any] | None:
     """Owner-only funnel for the Mini App; everyone else gets None (the tab is not shown)."""
-    from tezmafia.texts import funnel_lines
+    from tezmafia.shared.texts import funnel_lines
 
     settings = getattr(app, "settings", None)
     if not settings or not getattr(settings, "owner_id", None) or uid != settings.owner_id:
@@ -382,8 +382,8 @@ async def admin_state(app: Any, uid: int, lang: str) -> dict[str, Any] | None:
 
 def chronicle_entry(game: Any, uid: int, lang: str) -> dict[str, Any]:
     from tezmafia.engine import player_won
-    from tezmafia.i18n import role_title
-    from tezmafia.texts import chronicle_lines, outcome_key
+    from tezmafia.shared.i18n import role_title
+    from tezmafia.shared.texts import chronicle_lines, outcome_key
 
     me = game.by_user(uid)
     won = bool(me and player_won(game, me))
@@ -546,7 +546,7 @@ async def daily(request: web.Request) -> web.Response:
 
 async def asset(request: web.Request) -> web.FileResponse:
     """Role portraits (and skins) for the role index; the route pattern only matches those files."""
-    from tezmafia.brand import ASSETS
+    from tezmafia.shared.brand import ASSETS
 
     path = ASSETS / request.match_info["path"]
     if not path.is_file():
@@ -556,7 +556,7 @@ async def asset(request: web.Request) -> web.FileResponse:
 
 async def font(request: web.Request) -> web.FileResponse:
     """Self-hosted woff2 files; the route pattern allows only a flat [a-z0-9-].woff2 name, so no path can escape."""
-    from tezmafia.brand import ASSETS
+    from tezmafia.shared.brand import ASSETS
 
     root = (ASSETS / FONT_DIR).resolve()
     path = (root / request.match_info["name"]).resolve()

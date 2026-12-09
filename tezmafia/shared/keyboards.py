@@ -4,8 +4,8 @@ from typing import Any
 
 from aiogram.types import CopyTextButton, DisabledButton, InlineKeyboardButton, InlineKeyboardMarkup
 
-from tezmafia.emoji import icon
 from tezmafia.engine import Game
+from tezmafia.shared.emoji import icon
 
 
 def _btn(
@@ -33,8 +33,8 @@ def _btn(
 
 
 def roles_kb(lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import role_title
     from tezmafia.roles import Role
+    from tezmafia.shared.i18n import role_title
 
     rows: list[list[InlineKeyboardButton]] = []
     row: list[InlineKeyboardButton] = []
@@ -50,7 +50,7 @@ def roles_kb(lang: str = "uz") -> InlineKeyboardMarkup:
 
 def _start_button(game: Game, lang: str) -> InlineKeyboardButton:
     """Greyed out (Bot API 10.3 disabled button) until enough players sit at the table."""
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
 
     label = t(lang, "btn.start")
     if len(game.players) < game.min_players:
@@ -63,7 +63,7 @@ def _start_button(game: Game, lang: str) -> InlineKeyboardButton:
 
 
 def my_role_kb(game: Game, lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
 
     return InlineKeyboardMarkup(
         inline_keyboard=[[_btn(t(lang, "btn.my_role"), callback_data=f"me:{game.id}", emoji="lock")]]
@@ -71,7 +71,7 @@ def my_role_kb(game: Game, lang: str = "uz") -> InlineKeyboardMarkup:
 
 
 def lobby_kb(game: Game, bot_username: str, lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
 
     deep = f"https://t.me/{bot_username}?start=g_{game.id}"
     add = add_group_url(bot_username)
@@ -163,7 +163,7 @@ def add_group_url(bot_username: str) -> str:
 
 
 def host_kb(bot_username: str, lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
 
     return InlineKeyboardMarkup(
         inline_keyboard=[
@@ -179,7 +179,7 @@ def host_kb(bot_username: str, lang: str = "uz") -> InlineKeyboardMarkup:
 
 
 def chats_kb(games: list[Game], bot_username: str, lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import phase_label, t
+    from tezmafia.shared.i18n import phase_label, t
 
     rows: list[list[InlineKeyboardButton]] = []
     for game in games[:8]:
@@ -191,7 +191,7 @@ def chats_kb(games: list[Game], bot_username: str, lang: str = "uz") -> InlineKe
 
 
 def menu_kb(lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
 
     return InlineKeyboardMarkup(
         inline_keyboard=[
@@ -209,7 +209,7 @@ def menu_kb(lang: str = "uz") -> InlineKeyboardMarkup:
 
 
 def shop_kb(lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import item_title, t
+    from tezmafia.shared.i18n import item_title, t
     from tezmafia.shop import ITEMS, STAR_PACKS, VIP_STARS
 
     rows = [
@@ -227,7 +227,7 @@ def shop_kb(lang: str = "uz") -> InlineKeyboardMarkup:
 
 
 def gems_kb(owned: list[str], worn: str, lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
     from tezmafia.shop import BADGES, SPECIAL_BADGES
 
     rows = []
@@ -247,7 +247,7 @@ def link_kb(text: str, url: str) -> InlineKeyboardMarkup:
 
 
 def lynch_kb(game: Game, lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
 
     return InlineKeyboardMarkup(
         inline_keyboard=[
@@ -261,7 +261,7 @@ def lynch_kb(game: Game, lang: str = "uz") -> InlineKeyboardMarkup:
 
 def lang_kb(lang: str = "uz", recruiter_hidden: bool | None = None) -> InlineKeyboardMarkup:
     """Language buttons; in a private chat `recruiter_hidden` adds the leaderboard visibility toggle."""
-    from tezmafia.i18n import LANGS, t
+    from tezmafia.shared.i18n import LANGS, t
 
     current = lang if lang in LANGS else "uz"
     rows = [
@@ -275,14 +275,14 @@ def lang_kb(lang: str = "uz", recruiter_hidden: bool | None = None) -> InlineKey
 
 
 def vote_kb(game: Game, lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
 
     skip = [_btn(t(lang, "btn.vote_clear"), callback_data=f"vx:{game.id}", style="danger", emoji="cancel")]
     return player_buttons(game, "v", extra=[skip])
 
 
 def delete_kb(lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
 
     return InlineKeyboardMarkup(
         inline_keyboard=[
@@ -295,7 +295,7 @@ def delete_kb(lang: str = "uz") -> InlineKeyboardMarkup:
 
 
 def config_kb(cfg: dict[str, Any], lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
 
     def mode_btn(key: str) -> InlineKeyboardButton:
         chosen = cfg["mode"] == key
@@ -329,8 +329,8 @@ def config_kb(cfg: dict[str, Any], lang: str = "uz") -> InlineKeyboardMarkup:
 
 
 def config_roles_kb(off: list[str], lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import role_title, t
     from tezmafia.roles import SPECIALS
+    from tezmafia.shared.i18n import role_title, t
 
     buttons = [
         _btn(f"{'❌' if key in off else '✅'} {role_title(lang, key)}", callback_data=f"cfr:{key}") for key in SPECIALS
@@ -341,7 +341,7 @@ def config_roles_kb(off: list[str], lang: str = "uz") -> InlineKeyboardMarkup:
 
 
 def rematch_kb(game: Game, lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
 
     return InlineKeyboardMarkup(
         inline_keyboard=[[_btn(t(lang, "btn.rematch"), callback_data=f"rm:{game.id}", style="success", emoji="bolt")]]
@@ -349,7 +349,7 @@ def rematch_kb(game: Game, lang: str = "uz") -> InlineKeyboardMarkup:
 
 
 def top_kb(view: str, in_group: bool, lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
 
     views = ["season", "group", "all", "recruit"] if in_group else ["season", "all", "recruit"]
     return InlineKeyboardMarkup(
@@ -363,7 +363,7 @@ def top_kb(view: str, in_group: bool, lang: str = "uz") -> InlineKeyboardMarkup:
 
 
 def remind_kb(schedule_id: int, lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
 
     return InlineKeyboardMarkup(
         inline_keyboard=[
@@ -373,14 +373,14 @@ def remind_kb(schedule_id: int, lang: str = "uz") -> InlineKeyboardMarkup:
 
 
 def invite_kb(link: str, lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
 
     return InlineKeyboardMarkup(inline_keyboard=[[_btn(t(lang, "btn.link"), copy_text=link, emoji="pin")]])
 
 
 def pass_kb(claimable: int, premium: bool, lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
     from tezmafia.season_pass import PASS_STARS
+    from tezmafia.shared.i18n import t
 
     rows = []
     if claimable:
@@ -391,7 +391,7 @@ def pass_kb(claimable: int, premium: bool, lang: str = "uz") -> InlineKeyboardMa
 
 
 def premium_kb(chat_id: int, lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
     from tezmafia.shop import GROUP_PREMIUM_STARS
 
     label = t(lang, "btn.premium_buy", stars=GROUP_PREMIUM_STARS)
@@ -399,7 +399,7 @@ def premium_kb(chat_id: int, lang: str = "uz") -> InlineKeyboardMarkup:
 
 
 def skins_kb(owned: list[str], worn: str, lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
     from tezmafia.shop import SKIN_COST, SKINS
 
     rows = []
@@ -416,7 +416,7 @@ def skins_kb(owned: list[str], worn: str, lang: str = "uz") -> InlineKeyboardMar
 
 def share_kb(lang: str = "uz") -> InlineKeyboardMarkup:
     """Opens the chat picker with the bot's inline mode pre-filled with "card"."""
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
 
     return InlineKeyboardMarkup(
         inline_keyboard=[[InlineKeyboardButton(text=t(lang, "btn.share"), switch_inline_query="card")]]
@@ -424,7 +424,7 @@ def share_kb(lang: str = "uz") -> InlineKeyboardMarkup:
 
 
 def invite_inline_kb(bot_username: str, lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.i18n import t
+    from tezmafia.shared.i18n import t
 
     return InlineKeyboardMarkup(
         inline_keyboard=[

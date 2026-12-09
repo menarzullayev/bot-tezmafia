@@ -7,7 +7,7 @@ Sends are not here: a repeated send_message is a user-visible duplicate, so send
 from aiogram import Bot
 from aiogram.types import Chat, ChatMemberUnion
 
-from tezmafia.resilience.retry import external_retry
+from tezmafia.shared.resilience.retry import external_retry
 
 
 @external_retry()

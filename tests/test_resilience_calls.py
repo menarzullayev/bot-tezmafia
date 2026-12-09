@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 from aiogram.exceptions import TelegramNetworkError
 
-from tezmafia.resilience.calls import chat_member
+from tezmafia.shared.resilience.calls import chat_member
 
 
 async def test_read_is_retried_on_network_error() -> None:

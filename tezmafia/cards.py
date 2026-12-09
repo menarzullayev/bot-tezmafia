@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from tezmafia.brand import ASSETS, PALETTE, role_card
+from tezmafia.shared.brand import ASSETS, PALETTE, role_card
 
 W, H = 1280, 720
 FONTS_BOLD = (

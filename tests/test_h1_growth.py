@@ -14,7 +14,7 @@ from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.db import Store
 from tezmafia.engine import Phase, start
-from tezmafia.i18n import t
+from tezmafia.shared.i18n import t
 from tezmafia.social import FOUNDER_COINS, FOUNDER_GEMS, FOUNDER_MAX_GROUPS
 
 OWNER = 1

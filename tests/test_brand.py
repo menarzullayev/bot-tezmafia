@@ -1,9 +1,9 @@
 import pytest
 from PIL import Image
 
-from tezmafia import brand
 from tezmafia.engine import Winner
 from tezmafia.roles import Role
+from tezmafia.shared import brand
 
 
 def test_every_media_file_ships() -> None:

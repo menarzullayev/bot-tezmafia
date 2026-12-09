@@ -2046,7 +2046,7 @@ class Store:
         return found
 
     async def set_lang(self, chat_id: int, lang: str) -> str:
-        from tezmafia.i18n import normalize_lang
+        from tezmafia.shared.i18n import normalize_lang
 
         lang = normalize_lang(lang)
         async with self.session() as s:

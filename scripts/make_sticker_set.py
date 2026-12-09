@@ -16,8 +16,8 @@ from aiogram import Bot
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import FSInputFile, InputSticker
 
-from tezmafia.brand import ASSETS
-from tezmafia.config import Settings
+from tezmafia.shared.brand import ASSETS
+from tezmafia.shared.config import Settings
 
 STICKERS = ASSETS / "raven" / "stickers"
 TITLE = "TezMafia — Qarg‘a"

@@ -17,8 +17,8 @@ from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.db import Store
 from tezmafia.engine import Phase, begin_night, cancel, join, mark_dm_ok, new_game
-from tezmafia.i18n import t
 from tezmafia.services.runtime import Alerter, ChatLocks, InstanceLock, RetryAfterMiddleware
+from tezmafia.shared.i18n import t
 
 
 @pytest.fixture

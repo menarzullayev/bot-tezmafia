@@ -218,8 +218,8 @@ async def main() -> None:
 
     from tezmafia import bot as botmod
     from tezmafia.bot import App
-    from tezmafia.config import Settings
     from tezmafia.db import Store
+    from tezmafia.shared.config import Settings
 
     settings = Settings(
         bot_token="1:LOAD",

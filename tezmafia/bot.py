@@ -54,11 +54,7 @@ from aiogram.types import (
     WebAppInfo,
 )
 
-from tezmafia import texts
-from tezmafia.brand import ASSETS, caption_fits, media, role_card, win_media
-from tezmafia.config import Settings
 from tezmafia.db import Store
-from tezmafia.emoji import FX
 from tezmafia.engine import (
     Game,
     Phase,
@@ -89,8 +85,16 @@ from tezmafia.engine import (
     set_vote,
     start,
 )
-from tezmafia.i18n import LANGS, TG_LANG, cmd, phase_label, t
-from tezmafia.keyboards import (
+from tezmafia.roles import NIGHT_ROLES, ROLE_FACTION, SPECIALS, Role
+from tezmafia.services.analytics import ActivityMiddleware
+from tezmafia.services.mute import apply_phase_mutes, unmute_all
+from tezmafia.services.runtime import Alerter, ChatLocks, InstanceLock, RetryAfterMiddleware
+from tezmafia.shared import texts
+from tezmafia.shared.brand import ASSETS, caption_fits, media, role_card, win_media
+from tezmafia.shared.config import Settings
+from tezmafia.shared.emoji import FX
+from tezmafia.shared.i18n import LANGS, TG_LANG, cmd, phase_label, t
+from tezmafia.shared.keyboards import (
     chats_kb,
     config_kb,
     config_roles_kb,
@@ -117,14 +121,10 @@ from tezmafia.keyboards import (
     top_kb,
     vote_kb,
 )
-from tezmafia.observability.context_aiogram import HandlerLogContext, UpdateLogContext
-from tezmafia.observability.logging_setup import configure_logging
-from tezmafia.resilience.calls import chat_info, chat_member
-from tezmafia.resilience.limiter import TelegramSendLimiter
-from tezmafia.roles import NIGHT_ROLES, ROLE_FACTION, SPECIALS, Role
-from tezmafia.services.analytics import ActivityMiddleware
-from tezmafia.services.mute import apply_phase_mutes, unmute_all
-from tezmafia.services.runtime import Alerter, ChatLocks, InstanceLock, RetryAfterMiddleware
+from tezmafia.shared.observability.context_aiogram import HandlerLogContext, UpdateLogContext
+from tezmafia.shared.observability.logging_setup import configure_logging
+from tezmafia.shared.resilience.calls import chat_info, chat_member
+from tezmafia.shared.resilience.limiter import TelegramSendLimiter
 from tezmafia.shop import (
     BADGES,
     ROLE_TICKET_COST,
@@ -704,8 +704,8 @@ class App:
     async def send_card(self, game: Game, player: Any, won: bool, totals: dict[str, int], extra: str = "") -> bool:
         """Shareable result card in the player's DM; its file id is kept for inline sharing."""
         from tezmafia.cards import result_card
-        from tezmafia.i18n import role_title
         from tezmafia.progress import level_of
+        from tezmafia.shared.i18n import role_title
 
         lang = await self.lang(player.user_id)
         result = t(lang, "card.draw" if game.winner == "draw" else "card.win" if won else "card.loss")
@@ -797,7 +797,7 @@ class App:
 
     async def weekly_digest(self, week: str, post: bool = True) -> str:
         """Monday digest: channel post (when configured) and the owner's funnel report."""
-        from tezmafia.keyboards import add_group_url
+        from tezmafia.shared.keyboards import add_group_url
         from tezmafia.social import TOUR_GEMS
 
         season = time.strftime("%Y-%m")
@@ -2684,7 +2684,7 @@ async def cb_my_role(query: CallbackQuery) -> None:
         await query.answer()
     except TelegramAPIError:
         # Older clients or a rejected ephemeral: a private alert carries the role title instead.
-        from tezmafia.i18n import role_title
+        from tezmafia.shared.i18n import role_title
 
         await query.answer(f"🔒 {role_title(lang, player.role)}", show_alert=True)
 

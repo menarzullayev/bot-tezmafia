@@ -5,7 +5,7 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from enum import StrEnum
 
-from tezmafia.i18n import role_title
+from tezmafia.shared.i18n import role_title
 
 
 class Role(StrEnum):
@@ -167,7 +167,7 @@ class RoleBag:
         )
 
     def public_counts(self, lang: str = "uz") -> list[tuple[str, int]]:
-        from tezmafia.i18n import role_title
+        from tezmafia.shared.i18n import role_title
 
         def name(role: Role) -> str:
             return role_title(lang, role.value) if lang != "uz" else ROLE_UZ[role]
