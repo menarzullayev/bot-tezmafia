@@ -7,6 +7,8 @@ requires-python = ">=3.14,<3.15"
 dependencies = [
   "aiogram>=3.34.0,<4",
   "aiosqlite>=0.22.1,<1",
+  "asyncpg==0.32.0",
+  "asyncmy==0.2.18",
   "sqlalchemy[asyncio]>=2.1.10,<3",
   "pydantic-settings>=2.16.4,<3",
   "pydantic>=2.14.4,<3",
@@ -165,6 +167,7 @@ exclude = [".venv", ".git", ".mypy_cache", ".ruff_cache", ".pytest_cache", "buil
 [tool.deptry.per_rule_ignores]
 # pytest-socket is loaded by pytest (addopts), never imported.
 # aiosqlite is loaded by name from DATABASE_URL (0008.43), never imported.
-DEP002 = ["pytest-socket", "aiosqlite"]
+DEP002 = ["pytest-socket", "aiosqlite", "asyncpg", "asyncmy"]
+# asyncpg and asyncmy are loaded by name from DATABASE_URL (0008.43), never imported.
 # DEP004: test-only tools (pytest, hypothesis) are imported by the test modules, which deptry scans as package code.
 DEP004 = ["pytest", "hypothesis"]
