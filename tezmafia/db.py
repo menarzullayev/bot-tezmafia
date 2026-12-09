@@ -1,13 +1,11 @@
 from __future__ import annotations
 
 import logging
-import time
-
-from sqlalchemy import delete, func, select, text
 
 from tezmafia.modules.chat.infrastructure.store import ChatStore
 from tezmafia.modules.clans.infrastructure.store import ClanStore
 from tezmafia.modules.game.infrastructure.store import GameStore
+from tezmafia.modules.moderation.infrastructure.store import ModerationStore
 from tezmafia.modules.progress.infrastructure.store import ProgressStore
 from tezmafia.modules.retention.infrastructure.store import RetentionStore
 from tezmafia.modules.schedule.infrastructure.store import ScheduleStore
@@ -114,6 +112,7 @@ __all__ = [
 
 
 class Store(
+    ModerationStore,
     ChatStore,
     ScheduleStore,
     ClanStore,
@@ -126,63 +125,4 @@ class Store(
     ShopStore,
     StoreBase,
 ):
-    async def adjust_fair_play(self, user_id: int, afk: bool, penalty: int, bonus: int) -> int:
-        async with self.session() as s:
-            row = await s.get(FairPlay, user_id)
-            if row is None:
-                row = FairPlay(user_id=user_id, score=100, afk=0)
-                s.add(row)
-            row.score = max(0, min(100, (row.score if row.score is not None else 100) + (-penalty if afk else bonus)))
-            if afk:
-                row.afk = (row.afk or 0) + 1
-            await s.commit()
-            return row.score
-
-    async def fair_play(self, user_id: int) -> int:
-        async with self.session() as s:
-            row = await s.get(FairPlay, user_id)
-            return 100 if row is None or row.score is None else row.score
-
-    async def ban(self, chat_id: int, user_id: int, by: int) -> None:
-        async with self.session() as s:
-            await s.merge(ChatBan(chat_id=chat_id, user_id=user_id, by=by, at=time.time()))
-            await s.commit()
-
-    async def unban(self, chat_id: int, user_id: int) -> bool:
-        async with self.session() as s:
-            res = await s.execute(delete(ChatBan).where(ChatBan.chat_id == chat_id, ChatBan.user_id == user_id))
-            await s.commit()
-            return bool(_rowcount(res))
-
-    async def is_banned(self, chat_id: int, user_id: int) -> bool:
-        async with self.session() as s:
-            return await s.get(ChatBan, (chat_id, user_id)) is not None
-
-    async def record_founder(self, chat_id: int, user_id: int) -> bool:
-        """Remember the first person who added the bot to a group (re-adds keep the first)."""
-        async with self.session() as s:
-            res = await s.execute(
-                text("INSERT OR IGNORE INTO group_founders (chat_id, user_id, added_at) VALUES (:c, :u, :t)"),
-                {"c": chat_id, "u": user_id, "t": time.time()},
-            )
-            await s.commit()
-            return bool(_rowcount(res))
-
-    async def claim_founder_reward(self, chat_id: int, max_groups: int) -> int | None:
-        """The founder to pay for this group's first full game, once, within the per-person cap."""
-        async with self.session() as s:
-            row = await s.get(GroupFounder, chat_id)
-            if row is None or row.rewarded_at is not None:
-                return None
-            paid = (
-                await s.execute(
-                    select(func.count())
-                    .select_from(GroupFounder)
-                    .where(GroupFounder.user_id == row.user_id, GroupFounder.rewarded_at.is_not(None))
-                )
-            ).scalar_one()
-            if paid >= max_groups:
-                return None
-            row.rewarded_at = time.time()
-            await s.commit()
-            return row.user_id
+    pass
