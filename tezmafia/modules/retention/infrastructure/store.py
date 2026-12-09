@@ -8,7 +8,7 @@ from tezmafia.shared.infrastructure.db_dialect import _rowcount, _stat
 from tezmafia.shared.infrastructure.db_models import QuestProgress, UserStat
 from tezmafia.shared.infrastructure.store_base import StoreBase
 
-log = logging.getLogger("tezmafia.db")
+log = logging.getLogger(__name__)
 
 
 class RetentionStore(StoreBase):

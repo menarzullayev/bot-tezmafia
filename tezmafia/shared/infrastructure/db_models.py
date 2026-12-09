@@ -6,7 +6,7 @@ import time
 from sqlalchemy import BigInteger, Float, Integer, String, Text, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-log = logging.getLogger("tezmafia.db")
+log = logging.getLogger(__name__)
 
 
 class Base(DeclarativeBase):

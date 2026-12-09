@@ -16,7 +16,7 @@ from tezmafia.modules.shop.domain.shop import (
 from tezmafia.shared.infrastructure.db_models import GamePlayer, GameRow, LastCard, UserStat
 from tezmafia.shared.infrastructure.store_base import StoreBase
 
-log = logging.getLogger("tezmafia.db")
+log = logging.getLogger(__name__)
 
 
 class GameStore(StoreBase):
