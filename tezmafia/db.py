@@ -521,8 +521,14 @@ class Store:
                 try:
                     await conn.execute(text(_ddl_for(self.engine.dialect.name, ddl)))
                 except Exception as e:
-                    # Most are expected (column or index already there); logged so a real failure is visible.
-                    log.warning("schema step not applied: %s (%s)", ddl[:80], type(e).__name__)
+                    # Expected on an existing database (column or index already there): DEBUG. Anything else is
+                    # a real failure and stays a WARNING.
+                    message = str(e).lower()
+                    expected = (
+                        "duplicate column" in message or "already exists" in message or "duplicate key name" in message
+                    )
+                    level = log.debug if expected else log.warning
+                    level("schema step not applied: %s (%s)", ddl[:80], type(e).__name__)
         if self.engine.dialect.name == "sqlite":
             async with self.engine.begin() as conn:
                 await conn.execute(text("PRAGMA optimize"))

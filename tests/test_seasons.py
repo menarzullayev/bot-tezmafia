@@ -14,21 +14,17 @@ from tests.test_bot_e2e import FakeBot, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia import texts
 from tezmafia.bot import App
-from tezmafia.db import Store
 from tezmafia.engine import cancel, start
 from tezmafia.i18n import t
 
 
 @pytest.fixture
-async def app(tmp_path, monkeypatch):
+async def app(store, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "data").mkdir()
-    store = Store(f"sqlite+aiosqlite:///{tmp_path}/data/t.db")
-    await store.init()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
     botmod.app = application
-    yield application
-    await store.engine.dispose()
+    return application
 
 
 @pytest.mark.asyncio
