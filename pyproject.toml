@@ -55,7 +55,8 @@ asyncio_mode = "auto"
 addopts = ["--allow-hosts=127.0.0.1,::1", "--allow-unix-socket"]  # 0008.84: no real network; unix sockets are local IPC (multiprocessing forkserver)
 timeout = 60
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "tests"]
+db_fixtures = ["db_session", "db_engine"]
 markers = ["qa: JIRA QA board ticket", "discrepancy: engine behaviour that differs from or is not covered by the player-facing text (docs/RULES-VERIFICATION.md)"]
 
 [tool.ruff]
@@ -163,6 +164,7 @@ logging = "tezmafia.observability.logging_setup:configure_logging"
 [tool.deptry]
 # design/ and scripts/ are operator and design tools outside the bot package; their third-party tools (playwright,
 # pyrogram, fontTools, vtracer) are not dependencies of the bot. shortcut: move them to an extra when a tool becomes product code.
+known_first_party = ["db_fixtures", "db_marker"]
 exclude = [".venv", ".git", ".mypy_cache", ".ruff_cache", ".pytest_cache", "build", "dist", "design", "scripts"]
 
 [tool.deptry.per_rule_ignores]
@@ -171,4 +173,4 @@ exclude = [".venv", ".git", ".mypy_cache", ".ruff_cache", ".pytest_cache", "buil
 DEP002 = ["pytest-socket", "aiosqlite", "asyncpg", "asyncmy"]
 # asyncpg and asyncmy are loaded by name from DATABASE_URL (0008.43), never imported.
 # DEP004: test-only tools (pytest, hypothesis) are imported by the test modules, which deptry scans as package code.
-DEP004 = ["pytest", "hypothesis"]
+DEP004 = ["pytest", "hypothesis", "pytest_asyncio"]  # pytest-asyncio: the db fixtures are pytest fixtures (0008.105)

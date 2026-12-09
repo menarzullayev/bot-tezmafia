@@ -14,7 +14,7 @@ from sqlalchemy import JSON, BigInteger, Float, Integer, String, Text, delete, e
 from sqlalchemy import cast as sa_cast
 from sqlalchemy.engine import CursorResult, Result
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from tezmafia.engine import Game, from_dict, to_dict
@@ -449,14 +449,23 @@ def _ddl_for(dialect: str, ddl: str) -> str:
     return ddl.split(" WHERE ", 1)[0]
 
 
+def make_engine(url: str, **kwargs: Any) -> AsyncEngine:
+    """The engine every database user gets: SQLite pragmas and the per-dialect SQL rewrite (0008.43).
+
+    Store and the test fixtures (tests/db_fixtures.py) both use it, so the rewrite lives in one place.
+    """
+    engine = create_async_engine(url, **kwargs)
+    if url.startswith("sqlite"):
+        event.listen(engine.sync_engine, "connect", _sqlite_pragmas)
+    event.listen(engine.sync_engine, "before_cursor_execute", _rewrite_insert_ignore, retval=True)
+    return engine
+
+
 class Store:
     def __init__(self, url: str) -> None:
         if url.startswith("sqlite"):
             Path("data").mkdir(exist_ok=True)
-        self.engine = create_async_engine(url, echo=False)
-        if url.startswith("sqlite"):
-            event.listen(self.engine.sync_engine, "connect", _sqlite_pragmas)
-        event.listen(self.engine.sync_engine, "before_cursor_execute", _rewrite_insert_ignore, retval=True)
+        self.engine = make_engine(url, echo=False)
         self.session = async_sessionmaker(self.engine, expire_on_commit=False)
         # Read-through cache for rankings; 0 disables it (tests), the running bot sets 60 s.
         self.cache_ttl = 0.0
