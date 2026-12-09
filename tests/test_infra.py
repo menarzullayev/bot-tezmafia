@@ -86,12 +86,14 @@ def test_settings_defaults(monkeypatch) -> None:
     assert s.database_url.startswith("sqlite")
 
 
-def test_settings_rejects_non_sqlite(monkeypatch) -> None:
+def test_settings_rejects_unsupported_database(monkeypatch) -> None:
+    # DECISION-01 (SQLite only) is superseded by 0008.43: the three supported engines are accepted (see
+    # tests/test_config_database_url.py); any other scheme is still rejected.
     from pydantic import ValidationError
 
     monkeypatch.setenv("BOT_TOKEN", "1:TEST")
-    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://localhost/tezmafia")
-    with pytest.raises(ValidationError, match="DECISION-01"):
+    monkeypatch.setenv("DATABASE_URL", "mongodb://localhost/tezmafia")
+    with pytest.raises(ValidationError, match=r"0008\.43"):
         Settings()
 
 

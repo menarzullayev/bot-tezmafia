@@ -56,7 +56,7 @@ addopts = ["--allow-hosts=127.0.0.1,::1", "--allow-unix-socket"]  # 0008.84: no 
 timeout = 60
 testpaths = ["tests"]
 pythonpath = [".", "tests"]
-db_fixtures = ["db_session", "db_engine"]
+db_fixtures = ["db_session", "db_engine", "store"]
 markers = ["qa: JIRA QA board ticket", "discrepancy: engine behaviour that differs from or is not covered by the player-facing text (docs/RULES-VERIFICATION.md)"]
 
 [tool.ruff]

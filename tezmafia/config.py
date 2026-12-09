@@ -3,6 +3,8 @@ from __future__ import annotations
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+SUPPORTED_DATABASE_URLS = ("sqlite+aiosqlite:", "postgresql+asyncpg:", "mysql+asyncmy:")
+
 
 class Settings(BaseSettings):
     """DECISION-01: single-node — sqlite + polling + in-process lock."""
@@ -23,9 +25,10 @@ class Settings(BaseSettings):
 
     @field_validator("database_url")
     @classmethod
-    def sqlite_only(cls, value: str) -> str:
-        if not value.startswith("sqlite"):
-            raise ValueError("DECISION-01: database_url must be sqlite (single-node contract)")
+    def supported_database(cls, value: str) -> str:
+        # DECISION-01 (single-node, SQLite only) is superseded by 0008.43: the three engines the CI tests.
+        if not value.startswith(SUPPORTED_DATABASE_URLS):
+            raise ValueError("database_url must be sqlite+aiosqlite, postgresql+asyncpg or mysql+asyncmy (0008.43)")
         return value
 
     min_players: int = 5

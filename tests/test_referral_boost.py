@@ -34,18 +34,15 @@ INVITER = 7
 
 
 @pytest.fixture
-async def app(tmp_path, monkeypatch):
+async def app(store, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "data").mkdir()
-    store = Store(f"sqlite+aiosqlite:///{tmp_path}/data/t.db")
-    await store.init()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
     botmod.app = application
     application.dm = AsyncMock(return_value=True)  # type: ignore[method-assign]
     yield application
     for task in application.timers.values():
         task.cancel()
-    await store.engine.dispose()
 
 
 async def _qualify(app: App, referrer: int, n: int, base: int = 1000) -> None:

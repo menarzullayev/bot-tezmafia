@@ -59,8 +59,8 @@ class GameRow(Base):
     status: Mapped[str] = mapped_column(String(32), index=True)
     payload: Mapped[str] = mapped_column(Text)
     version: Mapped[int] = mapped_column(Integer, default=0)
-    created_at: Mapped[float | None] = mapped_column(Float, default=time.time, nullable=True)
-    updated_at: Mapped[float | None] = mapped_column(Float, default=time.time, nullable=True, index=True)
+    created_at: Mapped[float | None] = mapped_column(Float(precision=53), default=time.time, nullable=True)
+    updated_at: Mapped[float | None] = mapped_column(Float(precision=53), default=time.time, nullable=True, index=True)
 
 
 class UserStat(Base):
@@ -74,8 +74,8 @@ class UserStat(Base):
     gems: Mapped[int] = mapped_column(Integer, default=0)
     inventory: Mapped[str] = mapped_column(Text, default="{}")
     next_role: Mapped[str] = mapped_column(String(32), default="")
-    first_seen: Mapped[float | None] = mapped_column(Float, default=time.time, nullable=True)
-    vip_until: Mapped[float | None] = mapped_column(Float, nullable=True)
+    first_seen: Mapped[float | None] = mapped_column(Float(precision=53), default=time.time, nullable=True)
+    vip_until: Mapped[float | None] = mapped_column(Float(precision=53), nullable=True)
     badge: Mapped[str] = mapped_column(String(16), default="")
     badges: Mapped[str] = mapped_column(Text, default="[]")
     xp: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
@@ -90,7 +90,7 @@ class GamePlayer(Base):
 
     game_id: Mapped[str] = mapped_column(String(32), primary_key=True)
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, index=True)
-    at: Mapped[float] = mapped_column(Float, default=time.time, index=True)
+    at: Mapped[float] = mapped_column(Float(precision=53), default=time.time, index=True)
 
 
 class FairPlay(Base):
@@ -109,7 +109,7 @@ class ChatBan(Base):
     chat_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     by: Mapped[int] = mapped_column(BigInteger, default=0)
-    at: Mapped[float] = mapped_column(Float, default=time.time)
+    at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
 
 
 class GroupFounder(Base):
@@ -119,8 +119,8 @@ class GroupFounder(Base):
 
     chat_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     user_id: Mapped[int] = mapped_column(BigInteger, index=True)
-    added_at: Mapped[float] = mapped_column(Float, default=time.time, index=True)
-    rewarded_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+    added_at: Mapped[float] = mapped_column(Float(precision=53), default=time.time, index=True)
+    rewarded_at: Mapped[float | None] = mapped_column(Float(precision=53), nullable=True)
 
 
 class PassProgress(Base):
@@ -139,7 +139,7 @@ class ChatPremium(Base):
     __tablename__ = "chat_premium"
 
     chat_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    until: Mapped[float] = mapped_column(Float, default=0)
+    until: Mapped[float] = mapped_column(Float(precision=53), default=0)
     payer: Mapped[int] = mapped_column(BigInteger, default=0, index=True)
     title: Mapped[str] = mapped_column(String(128), default="")
 
@@ -164,7 +164,7 @@ class Clan(Base):
     name: Mapped[str] = mapped_column(String(32))
     name_key: Mapped[str] = mapped_column(String(32), unique=True)
     owner_id: Mapped[int] = mapped_column(BigInteger)
-    created_at: Mapped[float] = mapped_column(Float, default=time.time)
+    created_at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
 
 
 class ClanMember(Base):
@@ -172,7 +172,7 @@ class ClanMember(Base):
 
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     clan_id: Mapped[int] = mapped_column(Integer, index=True)
-    joined_at: Mapped[float] = mapped_column(Float, default=time.time)
+    joined_at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
 
 
 class WeeklyStat(Base):
@@ -190,7 +190,7 @@ class TournamentAward(Base):
     __tablename__ = "tournament_awards"
 
     week: Mapped[str] = mapped_column(String(8), primary_key=True)
-    at: Mapped[float] = mapped_column(Float, default=time.time)
+    at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
 
 
 class LastCard(Base):
@@ -218,10 +218,10 @@ class Referral(Base):
 
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     referrer_id: Mapped[int] = mapped_column(BigInteger, index=True)
-    at: Mapped[float] = mapped_column(Float, default=time.time)
+    at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
     rewarded: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # when the referral became "qualified" (paid out); NULL for unpaid rows. Drives the monthly recruiters ranking.
-    rewarded_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rewarded_at: Mapped[float | None] = mapped_column(Float(precision=53), nullable=True)
 
 
 class ReferralTier(Base):
@@ -231,7 +231,7 @@ class ReferralTier(Base):
 
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     tier: Mapped[int] = mapped_column(Integer, primary_key=True)
-    at: Mapped[float] = mapped_column(Float, default=time.time)
+    at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
 
 
 class RecruiterHidden(Base):
@@ -246,7 +246,7 @@ class RecruiterAward(Base):
     __tablename__ = "recruiter_awards"
 
     month: Mapped[str] = mapped_column(String(7), primary_key=True)
-    at: Mapped[float] = mapped_column(Float, default=time.time)
+    at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
 
 
 class UserSource(Base):
@@ -256,7 +256,7 @@ class UserSource(Base):
 
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     source: Mapped[str] = mapped_column(String(32))
-    at: Mapped[float] = mapped_column(Float, default=time.time)
+    at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
 
 
 class Schedule(Base):
@@ -295,7 +295,7 @@ class Achievement(Base):
 
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     key: Mapped[str] = mapped_column(String(32), primary_key=True)
-    at: Mapped[float] = mapped_column(Float, default=time.time)
+    at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
 
 
 class Payment(Base):
@@ -308,8 +308,8 @@ class Payment(Base):
     product: Mapped[str] = mapped_column(String(16))
     stars: Mapped[int] = mapped_column(Integer)
     coins: Mapped[int] = mapped_column(Integer, default=0)
-    created_at: Mapped[float] = mapped_column(Float, default=time.time, index=True)
-    refunded_at: Mapped[float | None] = mapped_column(Float, nullable=True)
+    created_at: Mapped[float] = mapped_column(Float(precision=53), default=time.time, index=True)
+    refunded_at: Mapped[float | None] = mapped_column(Float(precision=53), nullable=True)
 
 
 class Activity(Base):
@@ -359,12 +359,13 @@ def _portable_sql(dialect: str, statement: str) -> str:
             statement = (
                 statement.replace("INSERT OR IGNORE", "INSERT", 1).rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
             )
+    if dialect == "mysql" and statement.lstrip().startswith("INSERT") and "achievements" in statement:
+        statement = re.sub(r"(?<![`\w])key(?![`\w])", "`key`", statement)  # `key` is a reserved word in MySQL
     if dialect == "mysql":
         # MySQL's upsert has no conflict target; the assignments after DO UPDATE SET carry over unchanged.
         statement = re.sub(r"ON CONFLICT\([^)]*\) DO UPDATE SET", "ON DUPLICATE KEY UPDATE", statement)
-    if "MAX(0, MIN(100, " in statement:
-        # SQLite's max()/min() take several arguments; PostgreSQL and MySQL use GREATEST/LEAST (same nesting).
-        statement = statement.replace("MAX(0, MIN(100, ", "GREATEST(0, LEAST(100, ")
+    # SQLite's max()/min() take several arguments as scalars; PostgreSQL and MySQL need GREATEST/LEAST.
+    statement = statement.replace("MAX(0, ", "GREATEST(0, ").replace("MIN(100, ", "LEAST(100, ")
     return statement
 
 
@@ -443,6 +444,9 @@ def _ddl_for(dialect: str, ddl: str) -> str:
     """Spell a CREATE INDEX for the dialect (0008.43). MySQL has no IF NOT EXISTS for indexes (an existing index
     raises and is skipped by the caller) and no partial indexes: the plain index on the same columns is used
     (shortcut: the partial index is larger than needed on MySQL, a generated column would restore it)."""
+    if dialect == "mysql" and " FLOAT" in ddl:
+        # MySQL FLOAT is single precision (about 7 digits): unix timestamps lose an hour (0008.43)
+        ddl = ddl.replace(" FLOAT", " DOUBLE")
     if dialect != "mysql" or not ddl.startswith("CREATE INDEX"):
         return ddl
     ddl = ddl.replace("CREATE INDEX IF NOT EXISTS", "CREATE INDEX", 1)
@@ -516,8 +520,9 @@ class Store:
             async with self.engine.begin() as conn:
                 try:
                     await conn.execute(text(_ddl_for(self.engine.dialect.name, ddl)))
-                except Exception:
-                    pass
+                except Exception as e:
+                    # Most are expected (column or index already there); logged so a real failure is visible.
+                    log.warning("schema step not applied: %s (%s)", ddl[:80], type(e).__name__)
         if self.engine.dialect.name == "sqlite":
             async with self.engine.begin() as conn:
                 await conn.execute(text("PRAGMA optimize"))
@@ -1113,7 +1118,7 @@ class Store:
                     " WHERE r.rewarded = 1 AND r.rewarded_at >= :a AND r.rewarded_at < :b"
                     " AND r.referrer_id > 0 AND r.user_id > 0"
                     " AND r.referrer_id NOT IN (SELECT user_id FROM recruiter_hidden)"
-                    " GROUP BY r.referrer_id ORDER BY n DESC, last ASC, r.referrer_id LIMIT :l"
+                    " GROUP BY r.referrer_id, st.name ORDER BY n DESC, last ASC, r.referrer_id LIMIT :l"
                 ),
                 {"tt": REF_TITLE_TIER, "a": start, "b": end, "l": limit},
             )
@@ -1150,8 +1155,8 @@ class Store:
         async with self.session() as s:
             q = await s.execute(
                 text(
-                    "SELECT u.source, COUNT(*) AS new_users, COALESCE(SUM(COALESCE(st.games, 0) >= 1), 0),"
-                    " COALESCE(SUM(EXISTS(SELECT 1 FROM weekly_stats w WHERE w.user_id = u.user_id)), 0)"
+                    "SELECT u.source, COUNT(*) AS new_users, COALESCE(SUM(CASE WHEN COALESCE(st.games, 0) >= 1 THEN 1 ELSE 0 END), 0),"
+                    " COALESCE(SUM(CASE WHEN EXISTS(SELECT 1 FROM weekly_stats w WHERE w.user_id = u.user_id) THEN 1 ELSE 0 END), 0)"
                     " FROM user_sources u LEFT JOIN stats st ON st.user_id = u.user_id"
                     " WHERE u.at >= :a AND u.at < :b GROUP BY u.source ORDER BY new_users DESC, u.source LIMIT :l"
                 ),
