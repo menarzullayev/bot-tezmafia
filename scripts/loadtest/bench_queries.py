@@ -32,8 +32,8 @@ async def main() -> None:
     args.db = checked_db(args.db)
 
     from tezmafia.db import Store
-    from tezmafia.engine import join, mark_dm_ok, new_game, start
-    from tezmafia.social import week_key
+    from tezmafia.modules.game.domain.engine import join, mark_dm_ok, new_game, start
+    from tezmafia.modules.social.domain.social import week_key
     from tezmafia.webapp.server import build_state
 
     store = Store(f"sqlite+aiosqlite:///{args.db}")

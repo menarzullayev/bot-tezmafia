@@ -1,8 +1,8 @@
 import pytest
 from PIL import Image
 
-from tezmafia.engine import Winner
-from tezmafia.roles import Role
+from tezmafia.modules.game.domain.engine import Winner
+from tezmafia.modules.game.domain.roles import Role
 from tezmafia.shared import brand
 
 

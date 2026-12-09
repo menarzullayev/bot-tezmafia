@@ -1,7 +1,7 @@
 import re
 
-from tezmafia.engine import Phase
-from tezmafia.roles import ROLE_UZ, Role
+from tezmafia.modules.game.domain.engine import Phase
+from tezmafia.modules.game.domain.roles import ROLE_UZ, Role
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import ALLOWED, LANGS, TG_LANG, _load, cmd, missing_keys, phase_label, role_title, t
 

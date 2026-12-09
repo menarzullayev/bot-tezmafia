@@ -18,9 +18,9 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from tezmafia.engine import Game, from_dict, to_dict
-from tezmafia.retention import RefTier
-from tezmafia.shop import (
+from tezmafia.modules.game.domain.engine import Game, from_dict, to_dict
+from tezmafia.modules.retention.domain.retention import RefTier
+from tezmafia.modules.shop.domain.shop import (
     BADGES,
     ITEMS,
     PLAY_COINS,
@@ -800,7 +800,7 @@ class Store:
 
     async def bump_stat(self, user_id: int, name: str, won: bool, alive: bool = False) -> dict[str, int]:
         """Record one finished game; returns the totals after it (games, wins, xp)."""
-        from tezmafia.progress import xp_for
+        from tezmafia.modules.progress.domain.progress import xp_for
 
         coins = PLAY_COINS + (WIN_COINS if won else 0)
         gems = WIN_GEMS if won else 0
@@ -842,7 +842,7 @@ class Store:
         tier (games with bots, DECISION-17): "full" 5+ people; "half" 3-4 people = half XP and coins, no
         gems, season or weekly points; "xp" 1-2 people = XP only.
         """
-        from tezmafia.progress import xp_for
+        from tezmafia.modules.progress.domain.progress import xp_for
 
         penalty, bonus = fair
         now = time.time()
@@ -885,7 +885,7 @@ class Store:
                         ),
                         {**p, "k": week, "pt": 1 + 3 * w},
                     )
-                from tezmafia.season_pass import active as pass_active
+                from tezmafia.modules.season_pass.domain.season_pass import active as pass_active
 
                 if pass_active(season):
                     await s.execute(
@@ -926,7 +926,7 @@ class Store:
 
     async def claim_daily(self, user_id: int, name: str, today: str, yesterday: str) -> dict[str, int] | None:
         """Give today's bonus once; None if it was already taken."""
-        from tezmafia.retention import daily_reward, next_streak
+        from tezmafia.modules.retention.domain.retention import daily_reward, next_streak
 
         async with self.session() as s:
             await self._ensure(s, user_id, name)
@@ -965,7 +965,7 @@ class Store:
 
     async def quest_advance(self, day: str, user_id: int, steps: dict[str, int]) -> list[str]:
         """Add progress; returns quests that became complete with this call."""
-        from tezmafia.retention import QUESTS
+        from tezmafia.modules.retention.domain.retention import QUESTS
 
         finished: list[str] = []
         async with self.session() as s:
@@ -1038,7 +1038,7 @@ class Store:
         The tier rows and the wallet/badge writes share one transaction, and the primary key of
         referral_tiers lets only one concurrent caller win each tier.
         """
-        from tezmafia.retention import REF_TIERS
+        from tezmafia.modules.retention.domain.retention import REF_TIERS
 
         if referrer_id <= 0:  # bot seats never earn tiers
             return []
@@ -1084,14 +1084,14 @@ class Store:
 
     async def has_ref_title(self, user_id: int) -> bool:
         """True once the top referral tier (the "Qorashahar recruiter" title) was reached."""
-        from tezmafia.retention import REF_TITLE_TIER
+        from tezmafia.modules.retention.domain.retention import REF_TITLE_TIER
 
         async with self.session() as s:
             return await s.get(ReferralTier, (user_id, REF_TITLE_TIER)) is not None
 
     async def next_ref_tier(self, user_id: int) -> tuple[int, RefTier | None]:
         """(qualified invites, the next tier still ahead or None at the top)."""
-        from tezmafia.retention import REF_TIERS
+        from tezmafia.modules.retention.domain.retention import REF_TIERS
 
         count = await self.qualified_count(user_id)
         return count, next((tr for tr in REF_TIERS if tr.invites > count), None)
@@ -1124,7 +1124,7 @@ class Store:
         Ties go to whoever reached the count first (earlier latest qualifying invite). Bots and users who
         hid themselves are left out, so the same call decides the monthly prizes.
         """
-        from tezmafia.retention import REF_TITLE_TIER
+        from tezmafia.modules.retention.domain.retention import REF_TITLE_TIER
 
         start, end = self._month_bounds(month)
         async with self.session() as s:
@@ -1328,8 +1328,8 @@ class Store:
 
     async def claim_pass(self, season: str, user_id: int, name: str) -> dict[str, Any]:
         """Pay every reached, untaken reward once (one transaction); returns what was given."""
-        from tezmafia.season_pass import PASS_BADGE, claimable, total
-        from tezmafia.shop import SKINS
+        from tezmafia.modules.season_pass.domain.season_pass import PASS_BADGE, claimable, total
+        from tezmafia.modules.shop.domain.shop import SKINS
 
         async with self.session() as s:
             row = await s.get(PassProgress, (season, user_id))
@@ -1397,7 +1397,7 @@ class Store:
 
     async def buy_skin(self, user_id: int, name: str, key: str, cost: int) -> str:
         """'bought' | 'owned' (worn now) | 'no_gems' | 'no_item'. The gem charge and the grant are one transaction."""
-        from tezmafia.shop import SKINS
+        from tezmafia.modules.shop.domain.shop import SKINS
 
         if key not in SKINS:
             return "no_item"

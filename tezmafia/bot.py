@@ -55,7 +55,8 @@ from aiogram.types import (
 )
 
 from tezmafia.db import Store
-from tezmafia.engine import (
+from tezmafia.modules.activity.infrastructure.analytics import ActivityMiddleware
+from tezmafia.modules.game.domain.engine import (
     Game,
     Phase,
     add_bot,
@@ -85,10 +86,18 @@ from tezmafia.engine import (
     set_vote,
     start,
 )
-from tezmafia.roles import NIGHT_ROLES, ROLE_FACTION, SPECIALS, Role
-from tezmafia.services.analytics import ActivityMiddleware
-from tezmafia.services.mute import apply_phase_mutes, unmute_all
-from tezmafia.services.runtime import Alerter, ChatLocks, InstanceLock, RetryAfterMiddleware
+from tezmafia.modules.game.domain.roles import NIGHT_ROLES, ROLE_FACTION, SPECIALS, Role
+from tezmafia.modules.game.infrastructure.mute import apply_phase_mutes, unmute_all
+from tezmafia.modules.shop.domain.shop import (
+    BADGES,
+    ROLE_TICKET_COST,
+    SPECIAL_BADGES,
+    STAR_PACKS,
+    VIP_PERIOD,
+    VIP_STARS,
+    resolve_item,
+    resolve_role,
+)
 from tezmafia.shared import texts
 from tezmafia.shared.brand import ASSETS, caption_fits, media, role_card, win_media
 from tezmafia.shared.config import Settings
@@ -125,16 +134,7 @@ from tezmafia.shared.observability.context_aiogram import HandlerLogContext, Upd
 from tezmafia.shared.observability.logging_setup import configure_logging
 from tezmafia.shared.resilience.calls import chat_info, chat_member
 from tezmafia.shared.resilience.limiter import TelegramSendLimiter
-from tezmafia.shop import (
-    BADGES,
-    ROLE_TICKET_COST,
-    SPECIAL_BADGES,
-    STAR_PACKS,
-    VIP_PERIOD,
-    VIP_STARS,
-    resolve_item,
-    resolve_role,
-)
+from tezmafia.shared.runtime import Alerter, ChatLocks, InstanceLock, RetryAfterMiddleware
 
 log = logging.getLogger("tezmafia")
 router = Router(name="tezmafia")
@@ -638,10 +638,10 @@ class App:
             await self.persist(game)
 
     async def record_stats(self, game: Game) -> None:
-        from tezmafia.engine import player_won
-        from tezmafia.progress import Outcome, earned, level_of, xp_for
-        from tezmafia.retention import QUEST_COINS, QUEST_XP, quest_increments, todays_quests
-        from tezmafia.social import FAIR_AFK_PENALTY, FAIR_GAME_BONUS, reward_tier, week_key
+        from tezmafia.modules.game.domain.engine import player_won
+        from tezmafia.modules.progress.domain.progress import Outcome, earned, level_of, xp_for
+        from tezmafia.modules.retention.domain.retention import QUEST_COINS, QUEST_XP, quest_increments, todays_quests
+        from tezmafia.modules.social.domain.social import FAIR_AFK_PENALTY, FAIR_GAME_BONUS, reward_tier, week_key
 
         notes: dict[int, str] = {}
         quest_notes: dict[int, list[str]] = {}
@@ -703,8 +703,8 @@ class App:
 
     async def send_card(self, game: Game, player: Any, won: bool, totals: dict[str, int], extra: str = "") -> bool:
         """Shareable result card in the player's DM; its file id is kept for inline sharing."""
-        from tezmafia.cards import result_card
-        from tezmafia.progress import level_of
+        from tezmafia.modules.game.domain.cards import result_card
+        from tezmafia.modules.progress.domain.progress import level_of
         from tezmafia.shared.i18n import role_title
 
         lang = await self.lang(player.user_id)
@@ -759,15 +759,15 @@ class App:
             except Exception:
                 log.exception("tournament awards failed")
             try:
-                from tezmafia.social import week_key as wk
+                from tezmafia.modules.social.domain.social import week_key as wk
 
                 await self.weekly_digest(wk(time.time() - 3 * 86400))
             except Exception:
                 log.exception("weekly digest failed")
 
     async def award_tournament(self, week: str | None = None) -> list[int]:
-        from tezmafia.social import TOUR_GEMS
-        from tezmafia.social import week_key as wk
+        from tezmafia.modules.social.domain.social import TOUR_GEMS
+        from tezmafia.modules.social.domain.social import week_key as wk
 
         week = week or wk(time.time() - 3 * 86400)  # Monday 10:00 minus 3 days lands in last week
         if not await self.store.claim_tournament(week):
@@ -784,7 +784,12 @@ class App:
 
     async def reward_founder(self, game: Game) -> None:
         """The admin who added the bot is paid once when the group plays its first full game."""
-        from tezmafia.social import FOUNDER_COINS, FOUNDER_GEMS, FOUNDER_MAX_GROUPS, FOUNDER_MIN_PLAYERS
+        from tezmafia.modules.social.domain.social import (
+            FOUNDER_COINS,
+            FOUNDER_GEMS,
+            FOUNDER_MAX_GROUPS,
+            FOUNDER_MIN_PLAYERS,
+        )
 
         if not game.winner or len(humans(game)) < FOUNDER_MIN_PLAYERS:
             return
@@ -797,8 +802,8 @@ class App:
 
     async def weekly_digest(self, week: str, post: bool = True) -> str:
         """Monday digest: channel post (when configured) and the owner's funnel report."""
+        from tezmafia.modules.social.domain.social import TOUR_GEMS
         from tezmafia.shared.keyboards import add_group_url
-        from tezmafia.social import TOUR_GEMS
 
         season = time.strftime("%Y-%m")
         start = time.time() - 7 * 86400
@@ -831,7 +836,7 @@ class App:
 
     async def reward_referral(self, user_id: int, name: str) -> None:
         """A referred player's first finished game pays both sides once."""
-        from tezmafia.retention import REF_INVITER_COINS, REF_NEW_COINS
+        from tezmafia.modules.retention.domain.retention import REF_INVITER_COINS, REF_NEW_COINS
 
         referrer = await self.store.take_referral(user_id)
         if not referrer:
@@ -851,7 +856,7 @@ class App:
 
     async def award_recruiters(self, month: str | None = None) -> list[int]:
         """Pay the top three recruiters of a finished month once (default: last month)."""
-        from tezmafia.retention import RECRUITER_MONTH_GEMS, RECRUITER_MONTH_MIN
+        from tezmafia.modules.retention.domain.retention import RECRUITER_MONTH_GEMS, RECRUITER_MONTH_MIN
 
         if month is None:
             now = time.localtime()
@@ -1684,7 +1689,7 @@ async def cb_config(query: CallbackQuery) -> None:
     elif key == "back":
         pass
     elif key in ("day", "night"):
-        from tezmafia.shop import PREMIUM_DAY_CHOICES, PREMIUM_NIGHT_CHOICES
+        from tezmafia.modules.shop.domain.shop import PREMIUM_DAY_CHOICES, PREMIUM_NIGHT_CHOICES
 
         choices: tuple[int, ...]
         if await app.store.chat_premium(chat_id):
@@ -1811,7 +1816,7 @@ async def cmd_quests(message: Message) -> None:
 async def cmd_invite(message: Message) -> None:
     if not message.from_user:
         return
-    from tezmafia.retention import REF_INVITER_COINS, REF_NEW_COINS
+    from tezmafia.modules.retention.domain.retention import REF_INVITER_COINS, REF_NEW_COINS
 
     lang = await _lang(message.chat.id)
     link = f"https://t.me/{app.settings.bot_username}?start=ref_{message.from_user.id}"
@@ -1906,7 +1911,7 @@ async def on_inline(query: InlineQuery) -> None:
 
 @router.message(Command("clan"))
 async def cmd_clan(message: Message, command: CommandObject) -> None:
-    from tezmafia.social import CLAN_COST, CLAN_MAX, clean_clan_name
+    from tezmafia.modules.social.domain.social import CLAN_COST, CLAN_MAX, clean_clan_name
 
     if not message.from_user:
         return
@@ -1959,7 +1964,7 @@ async def cmd_clan(message: Message, command: CommandObject) -> None:
 
 @router.message(Command("tournament"))
 async def cmd_tournament(message: Message) -> None:
-    from tezmafia.social import TOUR_GEMS, week_key
+    from tezmafia.modules.social.domain.social import TOUR_GEMS, week_key
 
     lang = await _lang(message.chat.id)
     week = week_key()
@@ -2092,7 +2097,14 @@ def _month_back(back: int) -> str:
 
 
 async def _pass_view(user_id: int, lang: str) -> tuple[str, Any]:
-    from tezmafia.season_pass import PASS_START, PASS_TIERS, PASS_XP_PER_TIER, active, claimable, tier_of
+    from tezmafia.modules.season_pass.domain.season_pass import (
+        PASS_START,
+        PASS_TIERS,
+        PASS_XP_PER_TIER,
+        active,
+        claimable,
+        tier_of,
+    )
 
     season = time.strftime("%Y-%m")
     if not active(season):
@@ -2122,7 +2134,7 @@ async def cmd_pass(message: Message) -> None:
 
 @router.callback_query(F.data.startswith("ps:"))
 async def cb_pass(query: CallbackQuery) -> None:
-    from tezmafia.season_pass import active
+    from tezmafia.modules.season_pass.domain.season_pass import active
 
     parts = _cb_parts(query.data, 2)
     if not parts or not query.from_user:
@@ -2133,7 +2145,10 @@ async def cb_pass(query: CallbackQuery) -> None:
         await query.answer()
         return
     if parts[1] == "buy":
-        title, desc, stars, _coins = _product("pass", lang)  # type: ignore[misc]
+        prod = _product("pass", lang)
+        if prod is None:
+            raise RuntimeError("missing Stars product: pass")
+        title, desc, stars, _coins = prod
         try:
             await app.bot.send_invoice(
                 user.id,
@@ -2171,7 +2186,7 @@ async def cb_pass(query: CallbackQuery) -> None:
 
 @router.message(Command("premium"))
 async def cmd_premium(message: Message) -> None:
-    from tezmafia.shop import GROUP_PREMIUM_STARS
+    from tezmafia.modules.shop.domain.shop import GROUP_PREMIUM_STARS
 
     lang = await _lang(message.chat.id)
     if not _is_group(message):
@@ -2192,7 +2207,10 @@ async def cb_premium(query: CallbackQuery) -> None:
         return
     user_id, chat_id = query.from_user.id, int(parts[1])
     lang = await _lang(user_id)
-    title, desc, stars, _coins = _product("gp", lang)  # type: ignore[misc]
+    prod = _product("gp", lang)
+    if prod is None:
+        raise RuntimeError("missing Stars product: gp")
+    title, desc, stars, _coins = prod
     group = query.message.chat.title if query.message and query.message.chat.title else str(chat_id)
     try:
         link = await app.bot.create_invoice_link(
@@ -2281,7 +2299,7 @@ async def cb_addbot(query: CallbackQuery) -> None:
 
 
 def _skins_text(gems: int, lang: str) -> str:
-    from tezmafia.shop import SKIN_COST
+    from tezmafia.modules.shop.domain.shop import SKIN_COST
 
     return f"<b>{t(lang, 'skins.title')}</b>\n{t(lang, 'skins.body', cost=SKIN_COST, gems=gems)}"
 
@@ -2300,7 +2318,7 @@ async def cmd_skins(message: Message) -> None:
 
 @router.callback_query(F.data.startswith("sk:"))
 async def cb_skin(query: CallbackQuery) -> None:
-    from tezmafia.shop import SKIN_COST, SKINS
+    from tezmafia.modules.shop.domain.shop import SKIN_COST, SKINS
 
     parts = _cb_parts(query.data, 2)
     if not parts or not query.from_user or not query.message:
@@ -2331,7 +2349,7 @@ async def cb_skin(query: CallbackQuery) -> None:
 @router.message(Command("weekly"))
 async def cmd_weekly(message: Message, command: CommandObject) -> None:
     """Owner only: /weekly shows the digest and the funnel; /weekly post also posts it to the channel."""
-    from tezmafia.social import week_key
+    from tezmafia.modules.social.domain.social import week_key
 
     if not message.from_user or message.from_user.id != app.settings.owner_id:
         return
@@ -2487,11 +2505,11 @@ async def cmd_start(message: Message, command: CommandObject) -> None:
         await cmd_mafia(message)
         return
     lang = await _lang(message.chat.id)
-    from tezmafia.retention import normalize_source
+    from tezmafia.modules.retention.domain.retention import normalize_source
 
     await app.store.record_source(message.from_user.id, normalize_source(payload))
     if payload.startswith("ref_") and payload[4:].isdigit():
-        from tezmafia.retention import REF_NEW_COINS
+        from tezmafia.modules.retention.domain.retention import REF_NEW_COINS
 
         if await app.store.add_referral(message.from_user.id, int(payload[4:])):
             await message.answer(t(lang, "invite.welcome", coins=REF_NEW_COINS))
@@ -2863,12 +2881,12 @@ def _product(key: str, lang: str) -> tuple[str, str, int, int] | None:
     if key == "vip":
         return "TezMafia VIP", t(lang, "stars.inv_desc_vip"), VIP_STARS, 0
     if key == "pass":
-        from tezmafia.season_pass import PASS_STARS
+        from tezmafia.modules.season_pass.domain.season_pass import PASS_STARS
 
         season = time.strftime("%Y-%m")
         return f"Qorashahar pass {season}", t(lang, "pass.inv_desc", season=season), PASS_STARS, 0
     if key == "gp":
-        from tezmafia.shop import GROUP_PREMIUM_STARS
+        from tezmafia.modules.shop.domain.shop import GROUP_PREMIUM_STARS
 
         title = "TezMafia Premium"
         return title, t(lang, "premium.inv_desc", title=title), GROUP_PREMIUM_STARS, 0

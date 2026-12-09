@@ -14,7 +14,7 @@ from tests.test_bot_e2e import FakeBot, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.db import Store
-from tezmafia.engine import Phase, Winner, player_won, start, win_check
+from tezmafia.modules.game.domain.engine import Phase, Winner, player_won, start, win_check
 from tezmafia.shared.i18n import t
 
 
@@ -354,7 +354,7 @@ async def test_unchanged_lobby_is_not_reposted(app: App) -> None:
 
 
 def _quiet_game(alive: int):
-    from tezmafia.engine import begin_night
+    from tezmafia.modules.game.domain.engine import begin_night
 
     g = _ready_game(8)
     start(g)
@@ -366,7 +366,7 @@ def _quiet_game(alive: int):
 
 
 def test_three_quiet_rounds_with_few_alive_is_a_draw() -> None:
-    from tezmafia.engine import end_if_stalemate
+    from tezmafia.modules.game.domain.engine import end_if_stalemate
 
     g = _quiet_game(2)
     g.deaths_seen = len(g.chronicle)
@@ -377,7 +377,7 @@ def test_three_quiet_rounds_with_few_alive_is_a_draw() -> None:
 
 
 def test_big_table_is_never_stopped_by_the_stalemate_rule() -> None:
-    from tezmafia.engine import end_if_stalemate
+    from tezmafia.modules.game.domain.engine import end_if_stalemate
 
     g = _quiet_game(6)
     g.deaths_seen = len(g.chronicle)
@@ -386,7 +386,7 @@ def test_big_table_is_never_stopped_by_the_stalemate_rule() -> None:
 
 
 def test_a_death_resets_the_quiet_count() -> None:
-    from tezmafia.engine import end_if_stalemate
+    from tezmafia.modules.game.domain.engine import end_if_stalemate
 
     g = _quiet_game(3)
     g.deaths_seen = len(g.chronicle)
@@ -399,7 +399,7 @@ def test_a_death_resets_the_quiet_count() -> None:
 
 
 def test_old_payloads_do_not_count_past_deaths_as_new() -> None:
-    from tezmafia.engine import from_dict, to_dict
+    from tezmafia.modules.game.domain.engine import from_dict, to_dict
 
     g = _quiet_game(3)
     raw = to_dict(g)

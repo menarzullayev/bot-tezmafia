@@ -13,9 +13,9 @@ from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.db import Store
-from tezmafia.engine import Phase, start
+from tezmafia.modules.game.domain.engine import Phase, start
+from tezmafia.modules.social.domain.social import FOUNDER_COINS, FOUNDER_GEMS, FOUNDER_MAX_GROUPS
 from tezmafia.shared.i18n import t
-from tezmafia.social import FOUNDER_COINS, FOUNDER_GEMS, FOUNDER_MAX_GROUPS
 
 OWNER = 1
 
@@ -106,7 +106,7 @@ async def test_funnel_counts_each_step(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_weekly_digest_posts_to_channel_and_reports_to_owner(app: App) -> None:
-    from tezmafia.social import week_key
+    from tezmafia.modules.social.domain.social import week_key
 
     app.settings.news_channel = "-1001"
     app.settings.owner_id = OWNER

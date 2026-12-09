@@ -6,7 +6,7 @@ import random
 
 import pytest
 
-from tezmafia.engine import (
+from tezmafia.modules.game.domain.engine import (
     Phase,
     Winner,
     after_day_announce_night,
@@ -28,7 +28,7 @@ from tezmafia.engine import (
     to_dict,
     win_check,
 )
-from tezmafia.roles import Role, bag_for
+from tezmafia.modules.game.domain.roles import Role, bag_for
 from tezmafia.shared import texts
 from tezmafia.shared.emoji import FX, SLOTS, ce, icon
 from tezmafia.shared.i18n import t
@@ -47,7 +47,7 @@ def _force(g, roles: list[str]) -> None:
     start(g, rng=random.Random(0))
     for p, role in zip(g.players, roles, strict=True):
         p.role = role
-        from tezmafia.roles import ROLE_FACTION
+        from tezmafia.modules.game.domain.roles import ROLE_FACTION
 
         p.faction = ROLE_FACTION[Role(role)].value
 

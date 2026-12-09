@@ -13,7 +13,7 @@ from aiogram.types import Chat
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
-from tezmafia.engine import cancel, start
+from tezmafia.modules.game.domain.engine import cancel, start
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
 

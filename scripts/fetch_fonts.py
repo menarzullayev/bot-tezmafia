@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "fonts"
@@ -37,6 +38,13 @@ FAMILIES: dict[str, list[int]] = {
 BLOCK = re.compile(r"/\*\s*([\w-]+)\s*\*/\s*@font-face\s*\{(.*?)\}", re.S)
 
 
+def _group(pattern: str, text: str) -> str:
+    m = re.search(pattern, text)
+    if m is None:
+        raise ValueError(f"no match for {pattern!r}")
+    return m.group(1)
+
+
 def get(url: str) -> bytes:
     with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=60) as r:
         return r.read()
@@ -46,18 +54,18 @@ def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
-def faces(family: str, weights: list[int]) -> list[dict[str, str | list[int]]]:
+def faces(family: str, weights: list[int]) -> list[dict[str, Any]]:
     spec = f"family={family.replace(' ', '+')}:wght@{';'.join(map(str, weights))}"
     css = get(f"https://fonts.googleapis.com/css2?{spec}&display=swap").decode()
-    grouped: dict[tuple[str, str], dict[str, str | list[int]]] = {}
+    grouped: dict[tuple[str, str], dict[str, Any]] = {}
     for subset, body in BLOCK.findall(css):
         if subset not in SUBSETS:
             continue
-        url = re.search(r"url\((https://[^)]+\.woff2)\)", body).group(1)  # type: ignore[union-attr]
-        weight = int(re.search(r"font-weight:\s*(\d+)", body).group(1))  # type: ignore[union-attr]
-        rng = re.search(r"unicode-range:\s*([^;]+);", body).group(1).strip()  # type: ignore[union-attr]
+        url = _group(r"url\((https://[^)]+\.woff2)\)", body)
+        weight = int(_group(r"font-weight:\s*(\d+)", body))
+        rng = _group(r"unicode-range:\s*([^;]+);", body).strip()
         entry = grouped.setdefault((subset, url), {"subset": subset, "url": url, "range": rng, "weights": []})
-        entry["weights"].append(weight)  # type: ignore[union-attr]
+        entry["weights"].append(weight)
     return list(grouped.values())
 
 
@@ -67,7 +75,7 @@ def main() -> None:
     total = 0
     for family, weights in FAMILIES.items():
         for f in faces(family, weights):
-            ws = sorted(f["weights"])  # type: ignore[arg-type]
+            ws = sorted(f["weights"])
             tag = f"{ws[0]}" if len(ws) == 1 else f"{ws[0]}-{ws[-1]}"
             name = f"{slug(family)}-{f['subset']}-{tag}.woff2"
             data = get(str(f["url"]))

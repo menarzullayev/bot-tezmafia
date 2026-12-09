@@ -109,7 +109,7 @@ async def test_pass_command_sends_pass_view(app: App, monkeypatch) -> None:
 
 @pytest.mark.asyncio
 async def test_pass_buy_forbidden_dm_shows_open_dm_alert(app: App, monkeypatch) -> None:
-    monkeypatch.setattr("tezmafia.season_pass.active", lambda season: True)
+    monkeypatch.setattr("tezmafia.modules.season_pass.domain.season_pass.active", lambda season: True)
     app.bot.send_invoice = AsyncMock(side_effect=TelegramForbiddenError(method=MagicMock(), message="blocked"))  # type: ignore[method-assign]
     q = _query("ps:buy")
     await botmod.cb_pass(q)  # type: ignore[arg-type]
@@ -118,7 +118,7 @@ async def test_pass_buy_forbidden_dm_shows_open_dm_alert(app: App, monkeypatch) 
 
 @pytest.mark.asyncio
 async def test_pass_buy_sends_stars_invoice(app: App, monkeypatch) -> None:
-    monkeypatch.setattr("tezmafia.season_pass.active", lambda season: True)
+    monkeypatch.setattr("tezmafia.modules.season_pass.domain.season_pass.active", lambda season: True)
     app.bot.send_invoice = AsyncMock()  # type: ignore[method-assign]
     q = _query("ps:buy", user_id=101)
     await botmod.cb_pass(q)  # type: ignore[arg-type]
@@ -131,7 +131,7 @@ async def test_pass_buy_sends_stars_invoice(app: App, monkeypatch) -> None:
 
 @pytest.mark.asyncio
 async def test_pass_claim_with_nothing_to_claim_shows_alert(app: App, monkeypatch) -> None:
-    monkeypatch.setattr("tezmafia.season_pass.active", lambda season: True)
+    monkeypatch.setattr("tezmafia.modules.season_pass.domain.season_pass.active", lambda season: True)
     q = _query("ps:claim", user_id=777)
     await botmod.cb_pass(q)  # type: ignore[arg-type]
     assert q.answer.await_args.kwargs["show_alert"] is True
@@ -140,7 +140,7 @@ async def test_pass_claim_with_nothing_to_claim_shows_alert(app: App, monkeypatc
 
 @pytest.mark.asyncio
 async def test_pass_inactive_season_only_answers(app: App, monkeypatch) -> None:
-    monkeypatch.setattr("tezmafia.season_pass.active", lambda season: False)
+    monkeypatch.setattr("tezmafia.modules.season_pass.domain.season_pass.active", lambda season: False)
     q = _query("ps:buy")
     await botmod.cb_pass(q)  # type: ignore[arg-type]
     q.answer.assert_awaited_once_with()
@@ -148,7 +148,7 @@ async def test_pass_inactive_season_only_answers(app: App, monkeypatch) -> None:
 
 @pytest.mark.asyncio
 async def test_pass_unknown_action_only_answers(app: App, monkeypatch) -> None:
-    monkeypatch.setattr("tezmafia.season_pass.active", lambda season: True)
+    monkeypatch.setattr("tezmafia.modules.season_pass.domain.season_pass.active", lambda season: True)
     q = _query("ps:other")
     await botmod.cb_pass(q)  # type: ignore[arg-type]
     q.answer.assert_awaited_once_with()
@@ -185,7 +185,7 @@ async def test_skin_edit_failure_falls_back_to_new_message(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_skin_buy_without_gems_says_no_gems(app: App) -> None:
-    from tezmafia.shop import SKINS
+    from tezmafia.modules.shop.domain.shop import SKINS
 
     skin = next(iter(SKINS))
     q = _query(f"sk:{skin}", user_id=101)

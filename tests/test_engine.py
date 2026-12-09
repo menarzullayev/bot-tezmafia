@@ -1,4 +1,4 @@
-from tezmafia.engine import (
+from tezmafia.modules.game.domain.engine import (
     begin_night,
     begin_voting,
     can_start,
@@ -12,7 +12,7 @@ from tezmafia.engine import (
     start,
     win_check,
 )
-from tezmafia.roles import bag_for
+from tezmafia.modules.game.domain.roles import bag_for
 
 
 def _ready(n: int = 6) -> object:
@@ -112,7 +112,7 @@ def test_vote_change_and_elim() -> None:
 
 
 def test_cancel_and_win_parity() -> None:
-    from tezmafia.engine import Phase, Winner, cancel
+    from tezmafia.modules.game.domain.engine import Phase, Winner, cancel
 
     g = _ready(5)
     start(g, rng=__import__("random").Random(5))

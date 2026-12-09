@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import random
 
-from tezmafia.engine import (
+from tezmafia.modules.game.domain.engine import (
     Phase,
     Winner,
     begin_lynch,
@@ -24,7 +24,7 @@ from tezmafia.engine import (
     to_dict,
     win_check,
 )
-from tezmafia.roles import ROLE_FACTION, Role, bag_for
+from tezmafia.modules.game.domain.roles import ROLE_FACTION, Role, bag_for
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
 from tezmafia.shared.keyboards import lang_kb, lynch_kb, night_kb
@@ -485,14 +485,14 @@ def test_shop_items_and_detective_n1() -> None:
     assert t("uz", "item.shield.title") in texts.shop_text(10, 0, {})
     assert t("uz", "item.killer_shield.title") in texts.shop_text(10, 0, {})
     assert t("uz", "action.no_first_shoot") in texts.action_reason("no_first_shoot")
-    from tezmafia.shop import resolve_item, resolve_role
+    from tezmafia.modules.shop.domain.shop import resolve_item, resolve_role
 
     assert resolve_item("maska") == "mask"
     assert resolve_item("qotil") == "killer_shield"
     assert resolve_item("yoq") is None
     assert resolve_role("komissar") == "detective"
     assert resolve_role("detective") == "detective"
-    from tezmafia.roles import ROLE_UZ, Role
+    from tezmafia.modules.game.domain.roles import ROLE_UZ, Role
 
     assert resolve_role(ROLE_UZ[Role.DOCTOR]) == "doctor"
     assert resolve_role("???") is None

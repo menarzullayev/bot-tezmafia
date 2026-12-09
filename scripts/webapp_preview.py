@@ -13,6 +13,7 @@ import tempfile
 import time
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any, cast
 
 from aiohttp import web
 
@@ -37,13 +38,13 @@ async def main(port: int = 8797) -> None:
     await store.credit_wallet(8, "Nodir", coins=200)
     await store.create_clan(7, "Saidakbar", "Qora Qarg‘a", 0)
     await store.join_clan(8, "qora qarg‘a", 30)
-    from tezmafia.social import week_key
+    from tezmafia.modules.social.domain.social import week_key
 
     for uid, name, pts in [(7, "Saidakbar", 22), (8, "Nodir", 17), (9, "Dilnoza", 9)]:
         for _ in range(pts // 4):
             await store.bump_week(week_key(), uid, name, True, 4)
     await store.award(7, {"first_game", "games_10", "first_win", "survivor", "win_mafia"})
-    from tezmafia.engine import Phase, join, mark_dm_ok, new_game, start
+    from tezmafia.modules.game.domain.engine import Phase, join, mark_dm_ok, new_game, start
 
     game = new_game(-1, 7)
     for uid, name in [(7, "Saidakbar"), (8, "Nodir"), (9, "Dilnoza"), (10, "Aziz"), (11, "Malika")]:
@@ -79,7 +80,7 @@ async def main(port: int = 8797) -> None:
                 await store.set_lang(7, lang)
             if th in THEMES:
                 await store.set_theme(7, th)
-            return web.json_response(await build_state(fake_app, user))  # type: ignore[arg-type]
+            return web.json_response(await build_state(cast(Any, fake_app), user))
 
     async def theme(r: web.Request) -> web.Response:
         from tezmafia.webapp.server import THEMES
@@ -88,7 +89,7 @@ async def main(port: int = 8797) -> None:
         if key not in THEMES:
             raise web.HTTPBadRequest()
         await store.set_theme(7, key)
-        return web.json_response({"result": "ok", "state": await build_state(fake_app, user)})  # type: ignore[arg-type]
+        return web.json_response({"result": "ok", "state": await build_state(cast(Any, fake_app), user)})
 
     async def lang(r: web.Request) -> web.Response:
         from tezmafia.shared.i18n import ALLOWED
@@ -97,7 +98,7 @@ async def main(port: int = 8797) -> None:
         if code not in ALLOWED:
             raise web.HTTPBadRequest()
         await store.set_lang(7, code)
-        return web.json_response({"result": "ok", "state": await build_state(fake_app, user)})  # type: ignore[arg-type]
+        return web.json_response({"result": "ok", "state": await build_state(cast(Any, fake_app), user)})
 
     app = web.Application()
     app.add_routes(

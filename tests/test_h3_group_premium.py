@@ -14,9 +14,9 @@ from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.db import Store
-from tezmafia.engine import Phase, start
+from tezmafia.modules.game.domain.engine import Phase, start
+from tezmafia.modules.shop.domain.shop import GROUP_PREMIUM_STARS, PREMIUM_DAY_CHOICES
 from tezmafia.shared.i18n import t
-from tezmafia.shop import GROUP_PREMIUM_STARS, PREMIUM_DAY_CHOICES
 
 GROUP = -100
 
@@ -126,7 +126,7 @@ async def test_group_name_on_card_and_monthly_stats(app: App) -> None:
     await app.persist(g)
     await app.record_stats(g)
     footers = []
-    import tezmafia.cards as cards
+    import tezmafia.modules.game.domain.cards as cards
 
     real = cards.result_card
     cards.result_card = lambda *a, **k: (footers.append(a[5]), real(*a, **k))[1]  # type: ignore[assignment]

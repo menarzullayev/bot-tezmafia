@@ -16,7 +16,7 @@ import itertools
 
 import pytest
 
-from tezmafia.engine import (
+from tezmafia.modules.game.domain.engine import (
     Game,
     Phase,
     Player,
@@ -36,7 +36,16 @@ from tezmafia.engine import (
     set_vote,
     win_check,
 )
-from tezmafia.roles import NIGHT_ROLES, ROLE_FACTION, SPECIALS, Faction, Role, bag_for, chaos_bag, without
+from tezmafia.modules.game.domain.roles import (
+    NIGHT_ROLES,
+    ROLE_FACTION,
+    SPECIALS,
+    Faction,
+    Role,
+    bag_for,
+    chaos_bag,
+    without,
+)
 
 D = pytest.mark.discrepancy
 
@@ -1876,7 +1885,7 @@ def test_kick_is_refused_for_the_dead_the_unknown_and_after_the_end() -> None:
 
 
 def test_kick_in_the_lobby_is_leave_and_reseats() -> None:
-    from tezmafia.engine import join, mark_dm_ok
+    from tezmafia.modules.game.domain.engine import join, mark_dm_ok
 
     g = new_game(1, 1)
     for uid in (1, 2, 3):
@@ -1915,7 +1924,16 @@ def test_regression_a_spent_pistol_clears_the_idle_count() -> None:
 def test_bots_never_aim_at_their_own_faction_while_anyone_else_lives() -> None:
     import random
 
-    from tezmafia.engine import add_bot, bot_lynch_votes, bot_night_moves, bot_votes, is_bot, join, mark_dm_ok, start
+    from tezmafia.modules.game.domain.engine import (
+        add_bot,
+        bot_lynch_votes,
+        bot_night_moves,
+        bot_votes,
+        is_bot,
+        join,
+        mark_dm_ok,
+        start,
+    )
 
     for seed in range(60):
         rng = random.Random(seed)
@@ -1950,7 +1968,7 @@ def test_bots_never_aim_at_their_own_faction_while_anyone_else_lives() -> None:
 
 
 def test_bot_ids_are_negative_unique_and_not_counted_as_humans() -> None:
-    from tezmafia.engine import add_bot, humans, is_bot, join
+    from tezmafia.modules.game.domain.engine import add_bot, humans, is_bot, join
 
     g = new_game(1, 1)
     join(g, 1, "Host", None)
@@ -1963,7 +1981,7 @@ def test_bot_ids_are_negative_unique_and_not_counted_as_humans() -> None:
 
 
 def test_add_bot_stops_at_the_table_limit_and_outside_the_lobby() -> None:
-    from tezmafia.engine import add_bot
+    from tezmafia.modules.game.domain.engine import add_bot
 
     g = new_game(1, 1, max_players=3)
     assert [add_bot(g)[1] for _ in range(4)] == ["joined", "joined", "joined", "full"]
@@ -1983,7 +2001,7 @@ def test_tables_with_bots_play_to_the_end() -> None:
 def test_the_extended_simulator_catches_a_planted_engine_bug(monkeypatch) -> None:
     """Negative test: if kick stopped clearing votes the simulator must say so."""
     from scripts.loadtest import sim
-    from tezmafia import engine
+    from tezmafia.modules.game.domain import engine
 
     real = engine.kick
 
@@ -2013,7 +2031,7 @@ def test_the_extended_simulator_catches_a_planted_engine_bug(monkeypatch) -> Non
 def test_D11_a_kicked_player_on_the_winning_side_is_still_counted_as_a_winner() -> None:
     """kick() removes the player like a death; record_stats() pays `player_won`, which only looks at the
     faction/role, so a kicked mafioso (or Informer, Suicide...) shares the win. Kick sets no last_death_*."""
-    from tezmafia.engine import player_won
+    from tezmafia.modules.game.domain.engine import player_won
 
     g = build(["mafia", "mafia", "citizen", "citizen", "citizen"], pad=0)
     kick(g, g.players[0].user_id)

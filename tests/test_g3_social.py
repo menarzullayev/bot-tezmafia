@@ -16,11 +16,11 @@ from PIL import Image
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
-from tezmafia.cards import result_card
 from tezmafia.db import Store
-from tezmafia.engine import start
+from tezmafia.modules.game.domain.cards import result_card
+from tezmafia.modules.game.domain.engine import start
+from tezmafia.modules.social.domain.social import CLAN_COST, TOUR_GEMS, clean_clan_name, points, week_key
 from tezmafia.shared.i18n import t
-from tezmafia.social import CLAN_COST, TOUR_GEMS, clean_clan_name, points, week_key
 
 
 @pytest.fixture
@@ -223,7 +223,7 @@ async def test_card_failure_does_not_break_game_end(app: App, monkeypatch) -> No
     def boom(*a, **k):
         raise OSError("font missing")
 
-    monkeypatch.setattr("tezmafia.cards.result_card", boom)
+    monkeypatch.setattr("tezmafia.modules.game.domain.cards.result_card", boom)
     await app.record_stats(g)  # must not raise
     assert await app.store.last_card(g.players[0].user_id) is None
     assert (await app.store.get_account(g.players[0].user_id))["games"] == 1
