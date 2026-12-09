@@ -4,19 +4,15 @@ import asyncio
 import functools
 import json
 import logging
-import re
 import secrets
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any, cast
 
-from sqlalchemy import JSON, BigInteger, Float, Integer, String, Text, delete, event, func, select, text
-from sqlalchemy import cast as sa_cast
-from sqlalchemy.engine import CursorResult, Result
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from tezmafia.modules.game.domain.engine import Game, from_dict, to_dict
 from tezmafia.modules.retention.domain.retention import RefTier
@@ -32,443 +28,101 @@ from tezmafia.modules.shop.domain.shop import (
     WIN_GEMS,
     empty_flags,
 )
-
-log = logging.getLogger(__name__)
-
-
-def _rowcount(result: Result[Any]) -> int:
-    """DML row count: the runtime object is a CursorResult, which SQLAlchemy's Result type does not expose."""
-    return cast(CursorResult[Any], result).rowcount
-
-
-async def _stat(s: AsyncSession, user_id: int) -> UserStat:
-    row = await s.get(UserStat, user_id)
-    if row is None:
-        raise RuntimeError(f"stats row missing for user {user_id}")
-    return row
-
-
-class Base(DeclarativeBase):
-    pass
-
-
-class GameRow(Base):
-    __tablename__ = "games"
-
-    id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    chat_id: Mapped[int] = mapped_column(BigInteger, index=True)
-    status: Mapped[str] = mapped_column(String(32), index=True)
-    payload: Mapped[str] = mapped_column(Text)
-    version: Mapped[int] = mapped_column(Integer, default=0)
-    created_at: Mapped[float | None] = mapped_column(Float(precision=53), default=time.time, nullable=True)
-    updated_at: Mapped[float | None] = mapped_column(Float(precision=53), default=time.time, nullable=True, index=True)
-
-
-class UserStat(Base):
-    __tablename__ = "stats"
-
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    name: Mapped[str] = mapped_column(String(128), default="")
-    games: Mapped[int] = mapped_column(Integer, default=0)
-    wins: Mapped[int] = mapped_column(Integer, default=0)
-    coins: Mapped[int] = mapped_column(Integer, default=0)
-    gems: Mapped[int] = mapped_column(Integer, default=0)
-    inventory: Mapped[str] = mapped_column(Text, default="{}")
-    next_role: Mapped[str] = mapped_column(String(32), default="")
-    first_seen: Mapped[float | None] = mapped_column(Float(precision=53), default=time.time, nullable=True)
-    vip_until: Mapped[float | None] = mapped_column(Float(precision=53), nullable=True)
-    badge: Mapped[str] = mapped_column(String(16), default="")
-    badges: Mapped[str] = mapped_column(Text, default="[]")
-    xp: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    daily_last: Mapped[str] = mapped_column(String(10), default="", server_default="")
-    daily_streak: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-
-
-class GamePlayer(Base):
-    """Who played which finished game, so a player's own games are found without scanning payloads."""
-
-    __tablename__ = "game_players"
-
-    game_id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, index=True)
-    at: Mapped[float] = mapped_column(Float(precision=53), default=time.time, index=True)
-
-
-class FairPlay(Base):
-    __tablename__ = "fair_play"
-
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    score: Mapped[int] = mapped_column(Integer, default=100, server_default="100")
-    afk: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-
-
-class ChatBan(Base):
-    """Bot-level ban: the user cannot join TezMafia games in that chat (no Telegram restriction)."""
-
-    __tablename__ = "chat_bans"
-
-    chat_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    by: Mapped[int] = mapped_column(BigInteger, default=0)
-    at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
-
-
-class GroupFounder(Base):
-    """Who first added the bot to a group, and whether the founder reward was paid."""
-
-    __tablename__ = "group_founders"
-
-    chat_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, index=True)
-    added_at: Mapped[float] = mapped_column(Float(precision=53), default=time.time, index=True)
-    rewarded_at: Mapped[float | None] = mapped_column(Float(precision=53), nullable=True)
-
-
-class PassProgress(Base):
-    """Season pass: XP earned in a month, whether the paid track is bought, and rewards taken."""
-
-    __tablename__ = "pass_progress"
-
-    season: Mapped[str] = mapped_column(String(7), primary_key=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    xp: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    premium: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    claimed: Mapped[str] = mapped_column(Text, default="[]", server_default=text("('[]')"))
-
-
-class ChatPremium(Base):
-    __tablename__ = "chat_premium"
-
-    chat_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    until: Mapped[float] = mapped_column(Float(precision=53), default=0)
-    payer: Mapped[int] = mapped_column(BigInteger, default=0, index=True)
-    title: Mapped[str] = mapped_column(String(128), default="")
-
-
-class Cosmetic(Base):
-    """Owned role-card skins and the one in use."""
-
-    __tablename__ = "cosmetics"
-
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    skin: Mapped[str] = mapped_column(String(16), default="", server_default="")
-    skins: Mapped[str] = mapped_column(Text, default="[]", server_default=text("('[]')"))
-    theme: Mapped[str] = mapped_column(
-        String(16), default="", server_default=""
-    )  # Mini App design theme ("" = dossier)
-
-
-class Clan(Base):
-    __tablename__ = "clans"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    name: Mapped[str] = mapped_column(String(32))
-    name_key: Mapped[str] = mapped_column(String(32), unique=True)
-    owner_id: Mapped[int] = mapped_column(BigInteger)
-    created_at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
-
-
-class ClanMember(Base):
-    __tablename__ = "clan_members"
-
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    clan_id: Mapped[int] = mapped_column(Integer, index=True)
-    joined_at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
-
-
-class WeeklyStat(Base):
-    __tablename__ = "weekly_stats"
-
-    week: Mapped[str] = mapped_column(String(8), primary_key=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    name: Mapped[str] = mapped_column(String(128), default="")
-    games: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    wins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    points: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-
-
-class TournamentAward(Base):
-    __tablename__ = "tournament_awards"
-
-    week: Mapped[str] = mapped_column(String(8), primary_key=True)
-    at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
-
-
-class LastCard(Base):
-    """The player's latest result card (Telegram file id) for inline sharing."""
-
-    __tablename__ = "last_cards"
-
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    file_id: Mapped[str] = mapped_column(String(256))
-    caption: Mapped[str] = mapped_column(Text, default="")
-
-
-class QuestProgress(Base):
-    __tablename__ = "quest_progress"
-
-    day: Mapped[str] = mapped_column(String(10), primary_key=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    key: Mapped[str] = mapped_column(String(32), primary_key=True)
-    progress: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    done: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-
-
-class Referral(Base):
-    __tablename__ = "referrals"
-
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    referrer_id: Mapped[int] = mapped_column(BigInteger, index=True)
-    at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
-    rewarded: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    # when the referral became "qualified" (paid out); NULL for unpaid rows. Drives the monthly recruiters ranking.
-    rewarded_at: Mapped[float | None] = mapped_column(Float(precision=53), nullable=True)
-
-
-class ReferralTier(Base):
-    """A tier bonus already paid to an inviter; the primary key makes each tier pay once."""
-
-    __tablename__ = "referral_tiers"
-
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    tier: Mapped[int] = mapped_column(Integer, primary_key=True)
-    at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
-
-
-class RecruiterHidden(Base):
-    """Users who opted out of the recruiters leaderboard (and so out of its prizes)."""
-
-    __tablename__ = "recruiter_hidden"
-
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-
-
-class RecruiterAward(Base):
-    __tablename__ = "recruiter_awards"
-
-    month: Mapped[str] = mapped_column(String(7), primary_key=True)
-    at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
-
-
-class UserSource(Base):
-    """Where a user first came from: the normalized deep-link payload of their first /start."""
-
-    __tablename__ = "user_sources"
-
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    source: Mapped[str] = mapped_column(String(32))
-    at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
-
-
-class Schedule(Base):
-    __tablename__ = "schedules"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    chat_id: Mapped[int] = mapped_column(BigInteger, index=True)
-    at: Mapped[float] = mapped_column(Float)
-    created_by: Mapped[int] = mapped_column(BigInteger)
-    creator_name: Mapped[str] = mapped_column(String(128), default="")
-    state: Mapped[str] = mapped_column(String(12), default="pending", server_default="pending")
-
-
-class ScheduleSub(Base):
-    __tablename__ = "schedule_subs"
-
-    schedule_id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-
-
-class SeasonStat(Base):
-    """Monthly ranking rows; chat_id 0 is the global ladder, other ids are per-group ladders."""
-
-    __tablename__ = "season_stats"
-
-    season: Mapped[str] = mapped_column(String(7), primary_key=True)
-    chat_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    name: Mapped[str] = mapped_column(String(128), default="")
-    games: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    wins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-
-
-class Achievement(Base):
-    __tablename__ = "achievements"
-
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    key: Mapped[str] = mapped_column(String(32), primary_key=True)
-    at: Mapped[float] = mapped_column(Float(precision=53), default=time.time)
-
-
-class Payment(Base):
-    """Telegram Stars ledger. charge_id is Telegram's id, so a replayed update is never credited twice."""
-
-    __tablename__ = "payments"
-
-    charge_id: Mapped[str] = mapped_column(String(128), primary_key=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, index=True)
-    product: Mapped[str] = mapped_column(String(16))
-    stars: Mapped[int] = mapped_column(Integer)
-    coins: Mapped[int] = mapped_column(Integer, default=0)
-    created_at: Mapped[float] = mapped_column(Float(precision=53), default=time.time, index=True)
-    refunded_at: Mapped[float | None] = mapped_column(Float(precision=53), nullable=True)
-
-
-class Activity(Base):
-    """One row per user, day and channel ("dm" / "group"): the bot's own DAU/MAU source."""
-
-    __tablename__ = "activity"
-
-    day: Mapped[str] = mapped_column(String(10), primary_key=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    channel: Mapped[str] = mapped_column(String(8), primary_key=True)
-
-
-class ChatSettings(Base):
-    """Per-group /config choices as JSON; missing keys fall back to the bot-wide defaults."""
-
-    __tablename__ = "chat_settings"
-
-    chat_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    data: Mapped[str] = mapped_column(Text, default="{}")
-
-
-class ChatPref(Base):
-    __tablename__ = "prefs"
-
-    chat_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    lang: Mapped[str] = mapped_column(String(8), default="uz")
-
-
-def _sqlite_pragmas(dbapi_conn: Any, _record: Any) -> None:
-    # busy_timeout makes a writer wait for another chat's write instead of failing with "database is locked".
-    # No WAL: the file is shared between Windows and Linux boots on NTFS, and a plain file copy must stay a backup.
-    cur = dbapi_conn.cursor()
-    # 30 s: a burst of game-end writes from many groups must queue, not fail (load test: 5 s lost stats at 100 groups).
-    for pragma in ("busy_timeout=30000", "foreign_keys=ON"):
-        cur.execute(f"PRAGMA {pragma}")
-    cur.close()
-
-
-def _portable_sql(dialect: str, statement: str) -> str:
-    """Spell SQLite-only syntax for the dialect (0008.43); SQLite statements pass unchanged."""
-    if dialect == "sqlite":
-        return statement
-    if "INSERT OR IGNORE" in statement:
-        if dialect == "mysql":
-            statement = statement.replace("INSERT OR IGNORE", "INSERT IGNORE", 1)
-        else:
-            statement = (
-                statement.replace("INSERT OR IGNORE", "INSERT", 1).rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
-            )
-    if dialect == "mysql" and statement.lstrip().startswith("INSERT") and "achievements" in statement:
-        statement = re.sub(r"(?<![`\w])key(?![`\w])", "`key`", statement)  # `key` is a reserved word in MySQL
-    if dialect == "mysql":
-        # MySQL's upsert has no conflict target; the assignments after DO UPDATE SET carry over unchanged.
-        statement = re.sub(r"ON CONFLICT\([^)]*\) DO UPDATE SET", "ON DUPLICATE KEY UPDATE", statement)
-    # SQLite's max()/min() take several arguments as scalars; PostgreSQL and MySQL need GREATEST/LEAST.
-    statement = statement.replace("MAX(0, ", "GREATEST(0, ").replace("MIN(100, ", "LEAST(100, ")
-    return statement
-
-
-def _rewrite_insert_ignore(conn: Any, cursor: Any, statement: str, parameters: Any, context: Any, many: bool) -> Any:
-    return _portable_sql(conn.dialect.name, statement), parameters
-
-
-def _json_text(dialect: str, column: Any, key: str) -> Any:
-    """payload[key] as text for an ORM expression (0008.43); SQLite keeps json_extract."""
-    if dialect == "mysql":
-        return func.nullif(func.json_unquote(func.json_extract(column, f"$.{key}")), "null")
-    if dialect == "postgresql":
-        return sa_cast(column, JSON)[key].as_string()
-    return func.json_extract(column, f"$.{key}")
-
-
-_WINDOW_SQL = {
-    # SQLite: the original statement text, unchanged.
-    "sqlite": (
-        "WITH w AS MATERIALIZED (SELECT chat_id, json_extract(payload, '$.night_no') AS night,"
-        " json_extract(payload, '$.winner') AS winner FROM games"
-        " WHERE created_at >= :a AND created_at < :b)"
-        " SELECT COUNT(*), COALESCE(SUM(night >= 1 OR winner IS NOT NULL), 0), COUNT(winner),"
-        " (SELECT COUNT(*) FROM (SELECT chat_id FROM w WHERE winner IS NOT NULL"
-        " GROUP BY chat_id HAVING COUNT(*) >= 2)) FROM w"
-    ),
-    "mysql": (
-        "WITH w AS (SELECT chat_id, CAST(JSON_UNQUOTE(JSON_EXTRACT(payload, '$.night_no')) AS SIGNED) AS night,"
-        " NULLIF(JSON_UNQUOTE(JSON_EXTRACT(payload, '$.winner')), 'null') AS winner FROM games"
-        " WHERE created_at >= :a AND created_at < :b)"
-        " SELECT COUNT(*), COALESCE(SUM(CASE WHEN night >= 1 OR winner IS NOT NULL THEN 1 ELSE 0 END), 0), COUNT(winner),"
-        " (SELECT COUNT(*) FROM (SELECT chat_id FROM w WHERE winner IS NOT NULL"
-        " GROUP BY chat_id HAVING COUNT(*) >= 2) AS t) FROM w"
-    ),
-    "postgresql": (
-        "WITH w AS MATERIALIZED (SELECT chat_id, CAST((CAST(payload AS JSON) ->> 'night_no') AS INTEGER) AS night,"
-        " (CAST(payload AS JSON) ->> 'winner') AS winner FROM games"
-        " WHERE created_at >= :a AND created_at < :b)"
-        " SELECT COUNT(*), COALESCE(SUM(CASE WHEN night >= 1 OR winner IS NOT NULL THEN 1 ELSE 0 END), 0), COUNT(winner),"
-        " (SELECT COUNT(*) FROM (SELECT chat_id FROM w WHERE winner IS NOT NULL"
-        " GROUP BY chat_id HAVING COUNT(*) >= 2)) FROM w"
-    ),
-}
-
-
-def _window_sql(dialect: str) -> str:
-    """The one-pass figures over a time window, spelled per dialect (0008.43)."""
-    return _WINDOW_SQL.get(dialect, _WINDOW_SQL["sqlite"])
-
-
-def _game_players_backfill_sql(dialect: str) -> str:
-    """Link games saved before updated_at existed to their players (0008.43); the SELECT is spelled per dialect."""
-    head = "INSERT OR IGNORE INTO game_players (game_id, user_id, at) "
-    if dialect == "sqlite":
-        select = "SELECT g.id, json_extract(j.value, '$.user_id'), 0 FROM games g, json_each(g.payload, '$.players') j"
-    elif dialect == "mysql":
-        select = (
-            "SELECT g.id, j.user_id, 0 FROM games g,"
-            " JSON_TABLE(g.payload, '$.players[*]' COLUMNS (user_id BIGINT PATH '$.user_id')) AS j"
-        )
-    else:
-        select = (
-            "SELECT g.id, CAST(j.value ->> 'user_id' AS BIGINT), 0 FROM games g,"
-            " json_array_elements((CAST(g.payload AS JSON) -> 'players')) AS j(value)"
-        )
-    return head + select + " WHERE g.updated_at IS NULL AND g.status = 'finished'"
-
-
-_ACTIVE_USERS_SQL = {
-    "sqlite": "SELECT COUNT(DISTINCT user_id) FROM activity INDEXED BY sqlite_autoindex_activity_1 WHERE day >= :d",
-    "other": "SELECT COUNT(DISTINCT user_id) FROM activity WHERE day >= :d",
-}
-
-
-def _ddl_for(dialect: str, ddl: str) -> str:
-    """Spell a CREATE INDEX for the dialect (0008.43). MySQL has no IF NOT EXISTS for indexes (an existing index
-    raises and is skipped by the caller) and no partial indexes: the plain index on the same columns is used
-    (shortcut: the partial index is larger than needed on MySQL, a generated column would restore it)."""
-    if dialect == "mysql" and " FLOAT" in ddl:
-        # MySQL FLOAT is single precision (about 7 digits): unix timestamps lose an hour (0008.43)
-        ddl = ddl.replace(" FLOAT", " DOUBLE")
-    if dialect != "mysql" or not ddl.startswith("CREATE INDEX"):
-        return ddl
-    ddl = ddl.replace("CREATE INDEX IF NOT EXISTS", "CREATE INDEX", 1)
-    return ddl.split(" WHERE ", 1)[0]
-
-
-def make_engine(url: str, **kwargs: Any) -> AsyncEngine:
-    """The engine every database user gets: SQLite pragmas and the per-dialect SQL rewrite (0008.43).
-
-    Store and the test fixtures (tests/db_fixtures.py) both use it, so the rewrite lives in one place.
-    """
-    engine = create_async_engine(url, **kwargs)
-    if url.startswith("sqlite"):
-        event.listen(engine.sync_engine, "connect", _sqlite_pragmas)
-    event.listen(engine.sync_engine, "before_cursor_execute", _rewrite_insert_ignore, retval=True)
-    return engine
-
-
-def _transient_lock(error: BaseException) -> bool:
-    message = str(error)
-    return any(part in message for part in ("locked", "Deadlock found", "deadlock detected", "could not serialize"))
+from tezmafia.shared.infrastructure.db_dialect import (
+    _ACTIVE_USERS_SQL,
+    _WINDOW_SQL,
+    _ddl_for,
+    _game_players_backfill_sql,
+    _json_text,
+    _portable_sql,
+    _rewrite_insert_ignore,
+    _rowcount,
+    _sqlite_pragmas,
+    _stat,
+    _transient_lock,
+    _window_sql,
+    make_engine,
+)
+from tezmafia.shared.infrastructure.db_models import (
+    Achievement,
+    Activity,
+    Base,
+    ChatBan,
+    ChatPref,
+    ChatPremium,
+    ChatSettings,
+    Clan,
+    ClanMember,
+    Cosmetic,
+    FairPlay,
+    GamePlayer,
+    GameRow,
+    GroupFounder,
+    LastCard,
+    PassProgress,
+    Payment,
+    QuestProgress,
+    RecruiterAward,
+    RecruiterHidden,
+    Referral,
+    ReferralTier,
+    Schedule,
+    ScheduleSub,
+    SeasonStat,
+    TournamentAward,
+    UserSource,
+    UserStat,
+    WeeklyStat,
+)
+
+log = logging.getLogger("tezmafia.db")
+
+
+__all__ = [
+    "_ACTIVE_USERS_SQL",
+    "_WINDOW_SQL",
+    "Achievement",
+    "Activity",
+    "Base",
+    "ChatBan",
+    "ChatPref",
+    "ChatPremium",
+    "ChatSettings",
+    "Clan",
+    "ClanMember",
+    "Cosmetic",
+    "FairPlay",
+    "GamePlayer",
+    "GameRow",
+    "GroupFounder",
+    "LastCard",
+    "PassProgress",
+    "Payment",
+    "QuestProgress",
+    "RecruiterAward",
+    "RecruiterHidden",
+    "Referral",
+    "ReferralTier",
+    "Schedule",
+    "ScheduleSub",
+    "SeasonStat",
+    "Store",
+    "TournamentAward",
+    "UserSource",
+    "UserStat",
+    "WeeklyStat",
+    "_ddl_for",
+    "_game_players_backfill_sql",
+    "_json_text",
+    "_portable_sql",
+    "_rewrite_insert_ignore",
+    "_rowcount",
+    "_sqlite_pragmas",
+    "_stat",
+    "_transient_lock",
+    "_window_sql",
+    "make_engine",
+]
 
 
 class Store:
@@ -915,8 +569,6 @@ class Store:
             await s.commit()
         return totals
 
-    # --- retention: daily bonus, quests, referrals, schedules -------------------------------
-
     async def add_xp(self, user_id: int, xp: int) -> None:
         async with self.session() as s:
             await s.execute(
@@ -1233,8 +885,6 @@ class Store:
             q = await s.execute(select(ScheduleSub.user_id).where(ScheduleSub.schedule_id == schedule_id))
             return list(q.scalars())
 
-    # --- community: chronicle, fair play, bans, group stats ------------------------------------
-
     async def link_game(self, game_id: str, user_ids: list[int]) -> None:
         async with self.session() as s:
             for uid in user_ids:
@@ -1308,8 +958,6 @@ class Store:
             "top": await self.season_top(season, chat_id=chat_id, limit=5),
         }
 
-    # --- season pass ---------------------------------------------------------------------------
-
     async def pass_state(self, season: str, user_id: int) -> tuple[int, bool, set[str]]:
         async with self.session() as s:
             row = await s.get(PassProgress, (season, user_id))
@@ -1369,8 +1017,6 @@ class Store:
             await s.commit()
             return {"ids": ids, "coins": got["coins"], "gems": got["gems"], "skin": skin, "badge": bool(got["badge"])}
 
-    # --- group premium -------------------------------------------------------------------------
-
     async def set_chat_premium(self, chat_id: int, payer: int, until: float, title: str) -> None:
         async with self.session() as s:
             row = await s.get(ChatPremium, chat_id)
@@ -1386,8 +1032,6 @@ class Store:
         async with self.session() as s:
             row = await s.get(ChatPremium, chat_id)
             return (row.until, row.title or "") if row and row.until and row.until > time.time() else None
-
-    # --- cosmetics: role-card skins -----------------------------------------------------------
 
     async def skins_of(self, user_id: int) -> tuple[str, list[str]]:
         """(skin in use, owned skins)."""
@@ -1454,8 +1098,6 @@ class Store:
                 row.skin = ""
                 await s.commit()
 
-    # --- growth: founders and the funnel ------------------------------------------------------
-
     async def record_founder(self, chat_id: int, user_id: int) -> bool:
         """Remember the first person who added the bot to a group (re-adds keep the first)."""
         async with self.session() as s:
@@ -1510,8 +1152,6 @@ class Store:
             return (
                 await s.execute(select(func.count()).select_from(WeeklyStat).where(WeeklyStat.week == week))
             ).scalar_one()
-
-    # --- social: cards, clans, weekly tournament -----------------------------------------------
 
     async def save_card(self, user_id: int, file_id: str, caption: str) -> None:
         async with self.session() as s:
@@ -1757,8 +1397,6 @@ class Store:
             )
             await s.commit()
 
-    # --- Telegram Stars -------------------------------------------------------------------------
-
     async def record_payment(
         self, charge_id: str, user_id: int, name: str, product: str, stars: int, coins: int
     ) -> bool:
@@ -1824,8 +1462,6 @@ class Store:
                 )
             ).one()
             return int(row[0]), int(row[1])
-
-    # --- Gem cosmetics --------------------------------------------------------------------------
 
     async def buy_badge(self, user_id: int, name: str, key: str) -> str:
         """'bought', 'owned' (already had it), 'no_gems' or 'no_item'. Buying or owning also wears it."""
