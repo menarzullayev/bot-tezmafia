@@ -24,6 +24,7 @@ from tezmafia.modules.retention.domain.retention import (
     quest_increments,
     todays_quests,
 )
+from tezmafia.modules.schedule.presentation import handlers as schedule_handlers
 from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
@@ -148,10 +149,10 @@ async def test_start_with_ref_payload_registers_referral(app: App) -> None:
 
 def test_parse_hhmm() -> None:
     noon = time.mktime((2026, 10, 14, 12, 0, 0, 0, 0, -1))
-    assert time.localtime(botmod._parse_hhmm("21:30", noon)).tm_hour == 21
-    assert botmod._parse_hhmm("09:00", noon) > noon + 12 * 3600  # already passed today -> tomorrow
+    assert time.localtime(schedule_handlers._parse_hhmm("21:30", noon)).tm_hour == 21
+    assert schedule_handlers._parse_hhmm("09:00", noon) > noon + 12 * 3600  # already passed today -> tomorrow
     for bad in ("", "25:00", "21", "aa:bb", "21:60"):
-        assert botmod._parse_hhmm(bad, noon) is None
+        assert schedule_handlers._parse_hhmm(bad, noon) is None
 
 
 @pytest.mark.asyncio
@@ -182,12 +183,12 @@ async def test_schedule_is_admin_only_and_cancellable(app: App) -> None:
     sent: list[str] = []
     msg = FakeMsg(user, chat, "/schedule 21:00", app.bot)
     msg.answer = AsyncMock(side_effect=lambda text, **k: sent.append(text))  # type: ignore[method-assign]
-    await botmod.cmd_schedule(msg, SimpleNamespace(args="21:00"))  # type: ignore[arg-type]
+    await schedule_handlers.cmd_schedule(msg, SimpleNamespace(args="21:00"), botmod.app)  # type: ignore[arg-type]
     assert sent[-1] == t("uz", "config.admin_only")
     app.bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="administrator"))  # type: ignore[method-assign]
-    await botmod.cmd_schedule(msg, SimpleNamespace(args="21:00"))  # type: ignore[arg-type]
+    await schedule_handlers.cmd_schedule(msg, SimpleNamespace(args="21:00"), botmod.app)  # type: ignore[arg-type]
     assert len(await app.store.open_schedules()) == 1
-    await botmod.cmd_schedule(msg, SimpleNamespace(args="off"))  # type: ignore[arg-type]
+    await schedule_handlers.cmd_schedule(msg, SimpleNamespace(args="off"), botmod.app)  # type: ignore[arg-type]
     assert await app.store.open_schedules() == []
     assert not await app.store.subscribe(1, 9)  # cancelled schedules take no subscribers
 

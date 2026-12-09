@@ -14,6 +14,7 @@ from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, start
 from tezmafia.modules.social.domain.social import FOUNDER_COINS, FOUNDER_GEMS, FOUNDER_MAX_GROUPS
+from tezmafia.modules.stats.presentation import handlers as stats_handlers
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 
@@ -137,7 +138,7 @@ async def test_weekly_command_is_owner_only(app: App) -> None:
             User(id=uid, is_bot=False, first_name="U"), Chat(id=uid, type=ChatType.PRIVATE), "/weekly", app.bot
         )
         msg.answer = AsyncMock(side_effect=lambda text, **k: sent.append(text))  # type: ignore[method-assign]
-        await botmod.cmd_weekly(msg, SimpleNamespace(args=None))  # type: ignore[arg-type]
+        await stats_handlers.cmd_weekly(msg, SimpleNamespace(args=None), botmod.app)  # type: ignore[arg-type]
     assert len(sent) == 1
     assert t("uz", "funnel.title") in sent[0]
 

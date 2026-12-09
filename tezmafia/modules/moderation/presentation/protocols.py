@@ -1,0 +1,29 @@
+from __future__ import annotations
+
+import logging
+from typing import Any, Protocol
+
+from tezmafia.modules.game.domain.engine import (
+    Game,
+)
+from tezmafia.shared.presentation.protocols import SharedApp
+from tezmafia.shared.runtime import ChatLocks
+
+log = logging.getLogger(__name__)
+
+
+class ModerationStoreView(Protocol):
+    async def active_in_chat(self, chat_id: int) -> Game | None: ...
+    async def ban(self, chat_id: int, user_id: int, by: int) -> None: ...
+    async def get_account(self, user_id: int) -> dict[str, Any]: ...
+    async def unban(self, chat_id: int, user_id: int) -> bool: ...
+
+
+class ModerationApp(SharedApp, Protocol):
+    async def finish(self, game: Game) -> None: ...
+    @property
+    def locks(self) -> ChatLocks: ...
+    async def persist(self, game: Game) -> None: ...
+    async def refresh_lobby(self, game: Game, now: bool = False) -> None: ...
+    @property
+    def store(self) -> ModerationStoreView: ...

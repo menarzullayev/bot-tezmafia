@@ -13,6 +13,7 @@ from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, start
 from tezmafia.modules.game.domain.roles import Role
 from tezmafia.modules.shop.domain.shop import SKIN_COST, SKINS
+from tezmafia.modules.shop.presentation import handlers as shop_handlers
 from tezmafia.runtime.store import Store
 from tezmafia.shared.brand import ASSETS, role_card
 from tezmafia.shared.i18n import t
@@ -130,10 +131,10 @@ async def test_skin_callback(app: App) -> None:
             answer=AsyncMock(side_effect=lambda text=None, **k: answers.append(text)),
         )
 
-    await botmod.cb_skin(query("sk:gold"))  # type: ignore[arg-type]
+    await shop_handlers.cb_skin(query("sk:gold"), botmod.app)  # type: ignore[arg-type]
     assert answers[-1] == t("uz", "skins.bought")
-    await botmod.cb_skin(query("sk:noir"))  # type: ignore[arg-type]
+    await shop_handlers.cb_skin(query("sk:noir"), botmod.app)  # type: ignore[arg-type]
     assert answers[-1] == t("uz", "gems.no_gems")
-    await botmod.cb_skin(query("sk:off"))  # type: ignore[arg-type]
+    await shop_handlers.cb_skin(query("sk:off"), botmod.app)  # type: ignore[arg-type]
     assert answers[-1] == t("uz", "skins.removed")
     assert (await app.store.skins_of(100))[0] == ""

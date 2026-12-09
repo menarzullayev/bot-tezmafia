@@ -17,6 +17,7 @@ from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, start
+from tezmafia.modules.progress.presentation import handlers as progress_handlers
 from tezmafia.modules.retention.domain.retention import (
     REF_INVITER_COINS,
     REF_NEW_COINS,
@@ -25,6 +26,8 @@ from tezmafia.modules.retention.domain.retention import (
 )
 from tezmafia.modules.shop.domain.shop import SPECIAL_BADGES
 from tezmafia.modules.social.domain.social import week_key
+from tezmafia.modules.social.presentation import handlers as social_handlers
+from tezmafia.modules.stats.presentation import handlers as stats_handlers
 from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
@@ -177,7 +180,7 @@ async def test_invite_shows_progress(app: App) -> None:
         User(id=INVITER, is_bot=False, first_name="I"), Chat(id=INVITER, type=ChatType.PRIVATE), "/invite", app.bot
     )
     msg.answer = AsyncMock(side_effect=lambda text_, **k: sent.append(text_))  # type: ignore[method-assign]
-    await botmod.cmd_invite(msg)  # type: ignore[arg-type]
+    await social_handlers.cmd_invite(msg, botmod.app)  # type: ignore[arg-type]
     assert t("uz", "invite.progress", q=1, next=3, rewards=texts.tier_rewards(REF_TIERS[1], "uz")) in sent[0]
 
 
@@ -250,7 +253,7 @@ async def test_top_view_lists_recruiters_with_the_title(app: App) -> None:
     async with app.store.session() as s:
         await s.execute(text("INSERT INTO referral_tiers (user_id, tier, at) VALUES (10, 25, 0)"))
         await s.commit()
-    view = await botmod._top_view("recruit", 1, "uz")
+    view = await progress_handlers._top_view(botmod.app, "recruit", 1, "uz")
     assert t("uz", "top.recruit", month=_month_key()) in view
     assert "Ann 🤝 Qorashahar recruiter" in view
     assert "Bob —" in view
@@ -306,15 +309,15 @@ async def test_settings_toggle_hides_and_shows_the_player(app: App) -> None:
         message=SimpleNamespace(chat=SimpleNamespace(id=INVITER, type=ChatType.PRIVATE), edit_reply_markup=edit),
         answer=AsyncMock(side_effect=lambda text_="", **k: answered.append(text_)),
     )
-    await botmod.cb_recruiter_toggle(query)  # type: ignore[arg-type]
+    await social_handlers.cb_recruiter_toggle(query, botmod.app)  # type: ignore[arg-type]
     assert await app.store.recruiter_hidden(INVITER)
     assert answered[-1] == t("uz", "recruit.hidden_on")
     assert edit.await_args.kwargs["reply_markup"].inline_keyboard[-1][0].text == t("uz", "btn.recruit_hidden")
-    await botmod.cb_recruiter_toggle(query)  # type: ignore[arg-type]
+    await social_handlers.cb_recruiter_toggle(query, botmod.app)  # type: ignore[arg-type]
     assert not await app.store.recruiter_hidden(INVITER)
     assert answered[-1] == t("uz", "recruit.hidden_off")
     query.message.chat.type = ChatType.GROUP  # the toggle is private-chat only
-    await botmod.cb_recruiter_toggle(query)  # type: ignore[arg-type]
+    await social_handlers.cb_recruiter_toggle(query, botmod.app)  # type: ignore[arg-type]
     assert not await app.store.recruiter_hidden(INVITER)
 
 
@@ -425,7 +428,7 @@ async def test_weekly_digest_has_a_source_section_for_the_owner(app: App) -> Non
         User(id=OWNER, is_bot=False, first_name="O"), Chat(id=OWNER, type=ChatType.PRIVATE), "/weekly", app.bot
     )
     msg.answer = AsyncMock(side_effect=lambda text_, **k: sent.append(text_))  # type: ignore[method-assign]
-    await botmod.cmd_weekly(msg, SimpleNamespace(args=None))  # type: ignore[arg-type]
+    await stats_handlers.cmd_weekly(msg, SimpleNamespace(args=None), botmod.app)  # type: ignore[arg-type]
     assert len(sent) == 1
     assert "ad_uz1" in sent[0]
 
@@ -437,7 +440,7 @@ async def test_weekly_sources_are_not_shown_to_other_users(app: App) -> None:
     sent: list[str] = []
     msg = FakeMsg(User(id=2, is_bot=False, first_name="U"), Chat(id=2, type=ChatType.PRIVATE), "/weekly", app.bot)
     msg.answer = AsyncMock(side_effect=lambda text_, **k: sent.append(text_))  # type: ignore[method-assign]
-    await botmod.cmd_weekly(msg, SimpleNamespace(args="post"))  # type: ignore[arg-type]
+    await stats_handlers.cmd_weekly(msg, SimpleNamespace(args="post"), botmod.app)  # type: ignore[arg-type]
     assert sent == []
     assert app.dm.await_count == 0
     # the public channel digest never carries the source section either
