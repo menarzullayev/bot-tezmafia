@@ -36,6 +36,14 @@ def test_stops_when_another_copy_runs(logs) -> None:
     assert (logs / "runner.log").read_text(encoding="utf-8").count("start") == 1
 
 
+def test_stdout_is_kept_with_stderr(logs) -> None:
+    code = "import sys; print('warn-on-stdout'); sys.stderr.write('boom-on-stderr'); sys.exit(1)"
+    supervisor.main([sys.executable, "-c", code], delay=0, max_runs=1)
+    kept = (logs / "stderr.log").read_bytes()
+    assert b"warn-on-stdout" in kept
+    assert b"boom-on-stderr" in kept
+
+
 def test_stderr_is_kept(logs) -> None:
     supervisor.main([sys.executable, "-c", "import sys; sys.stderr.write('boom'); sys.exit(1)"], delay=0, max_runs=1)
     assert b"boom" in (logs / "stderr.log").read_bytes()

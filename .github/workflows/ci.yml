@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   ci:
-    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.8
+    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.9
     with:
       # PR1 (0008.7, 0008.16): the legacy code is measured but not diff-gated yet; PR3 restores 80.
       diff-cover-min: 0
@@ -18,6 +18,7 @@ jobs:
       # Existing flat repo: no docs tier-A check and no Fluent until PR3/PR4.
       required-files: false
       fluent-check: false
+      logging-smoke-required: true
       env-json: '{"BOT_TOKEN": "0000000000:AAFakeTokenForCiOnlyNotReal", "DATABASE_URL": "sqlite+aiosqlite:///:memory:"}'
 
   qa-gate:

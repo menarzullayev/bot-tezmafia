@@ -42,7 +42,8 @@ def run_once(command: list[str]) -> int:
             cwd=ROOT,
             env=env,
             stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
+            # stdout carries the bot's WARNING+ lines (configure_logging) and CLI output; keep it with stderr.
+            stdout=err,
             stderr=err,
             creationflags=flags,
         )
