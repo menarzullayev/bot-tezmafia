@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from aiogram.enums import ChatType
-from aiogram.exceptions import TelegramAPIError, TelegramBadRequest, TelegramForbiddenError
+from aiogram.exceptions import TelegramAPIError, TelegramBadRequest, TelegramForbiddenError, TelegramNetworkError
 from aiogram.types import Chat
 
 from tests.test_bot_e2e import FakeBot, _settings
@@ -285,3 +285,22 @@ async def test_subscribe_callback_success_and_unsubscribe_alerts(app: App, monke
     await botmod.cb_subscribe(q2)  # type: ignore[arg-type]
     assert q2.answer.await_args.args[0] == t(lang, "sched.off")
     assert q2.answer.await_args.kwargs["show_alert"] is True
+
+
+@pytest.mark.asyncio
+async def test_dm_send_is_attempted_once_on_network_error(app: App, monkeypatch) -> None:
+    # a repeated send is a visible duplicate, so the send is not retried (0008.81)
+    send = AsyncMock(side_effect=TelegramNetworkError(method=MagicMock(), message="reset"))
+    monkeypatch.setattr(app.bot, "send_message", send)
+    assert await app.dm(101, "hi") is False
+    assert send.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_dm_flood_wait_is_waited_out_then_sent_once_more(app: App, monkeypatch) -> None:
+    from aiogram.exceptions import TelegramRetryAfter
+
+    send = AsyncMock(side_effect=[TelegramRetryAfter(method=MagicMock(), message="slow", retry_after=0), None])
+    monkeypatch.setattr(app.bot, "send_message", send)
+    assert await app.dm(101, "hi") is True
+    assert send.await_count == 2

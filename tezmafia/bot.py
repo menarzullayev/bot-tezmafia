@@ -112,6 +112,8 @@ from tezmafia.keyboards import (
 )
 from tezmafia.observability.context_aiogram import HandlerLogContext, UpdateLogContext
 from tezmafia.observability.logging_setup import configure_logging
+from tezmafia.resilience.calls import chat_info, chat_member
+from tezmafia.resilience.limiter import TelegramSendLimiter
 from tezmafia.roles import NIGHT_ROLES, ROLE_FACTION, SPECIALS, Role
 from tezmafia.services.analytics import ActivityMiddleware
 from tezmafia.services.mute import apply_phase_mutes, unmute_all
@@ -172,6 +174,7 @@ class App:
         self.settings = settings
         self.store = store
         self.bot = bot
+        self.send_limiter = TelegramSendLimiter()
         self.locks = ChatLocks()
         self.timers: dict[str, asyncio.Task[Any]] = {}
         self._chat_of: dict[str, int] = {}
@@ -319,28 +322,29 @@ class App:
     async def dm(self, user_id: int, text: str, **kwargs: Any) -> bool:
         if is_bot(user_id):
             return True
-        try:
-            await self.bot.send_message(
-                user_id,
-                text,
-                parse_mode=ParseMode.HTML,
-                link_preview_options=NO_PREVIEW,
-                **kwargs,
-            )
-            return True
-        except TelegramForbiddenError, TelegramBadRequest:
-            return False
-        except TelegramAPIError:
-            # Network hiccup or a flood wait longer than the middleware absorbs: try once more.
-            log.warning("dm failed user=%s, retrying once", user_id, exc_info=True)
-            await asyncio.sleep(1)
+        for attempt in (1, 2):
             try:
-                await self.bot.send_message(
-                    user_id, text, parse_mode=ParseMode.HTML, link_preview_options=NO_PREVIEW, **kwargs
-                )
+                async with self.send_limiter.slot(user_id):
+                    await self.bot.send_message(
+                        user_id,
+                        text,
+                        parse_mode=ParseMode.HTML,
+                        link_preview_options=NO_PREVIEW,
+                        **kwargs,
+                    )
                 return True
-            except TelegramAPIError:
+            except TelegramForbiddenError, TelegramBadRequest:
                 return False
+            except TelegramRetryAfter as exc:
+                # Telegram refused the message before accepting it, so a resend after the full wait is safe (0008.81).
+                if attempt == 2:
+                    return False
+                await asyncio.sleep(exc.retry_after + 0.5)
+            except TelegramAPIError:
+                # A network error may come after Telegram accepted the message: never resend it (0008.81).
+                log.warning("dm failed user=%s", user_id, exc_info=True)
+                return False
+        return False
 
     async def dm_photo(self, user_id: int, name: str | None, text: str, **kwargs: Any) -> bool:
         """DM with a picture; any failure other than a closed DM falls back to the plain text DM."""
@@ -888,7 +892,8 @@ class App:
                 for uid in await self.store.schedule_subscribers(sch.id):
                     await self.dm(uid, t(await self.lang(uid), "sched.soon", when=when))
                 try:
-                    await self.bot.send_message(sch.chat_id, "⏰ " + t(lang, "sched.soon", when=when))
+                    async with self.send_limiter.slot(sch.chat_id):
+                        await self.bot.send_message(sch.chat_id, "⏰ " + t(lang, "sched.soon", when=when))
                 except TelegramAPIError:
                     log.info("schedule notice failed chat=%s", sch.chat_id, exc_info=True)
             if now >= sch.at:
@@ -1222,7 +1227,7 @@ async def _is_admin(chat_id: int, user_id: int) -> bool:
     if user_id == app.settings.owner_id:
         return True
     try:
-        member = await app.bot.get_chat_member(chat_id, user_id)
+        member = await chat_member(app.bot, chat_id, user_id)
     except TelegramAPIError:
         return False
     return member.status in {ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.CREATOR}
@@ -1237,7 +1242,7 @@ async def _wear_badge(game: Game, user_id: int) -> None:
 async def _in_chat(chat_id: int, user_id: int) -> bool:
     """Whether the user is currently a member of the group; unknown counts as yes."""
     try:
-        member = await app.bot.get_chat_member(chat_id, user_id)
+        member = await chat_member(app.bot, chat_id, user_id)
     except TelegramAPIError:
         return True
     return member.status not in {ChatMemberStatus.LEFT, ChatMemberStatus.KICKED}
@@ -2201,7 +2206,7 @@ async def _activate_premium(pay: Any, user: Any, lang: str, message: Message) ->
     until = float(pay.subscription_expiration_date or (time.time() + VIP_PERIOD))
     title = ""
     try:
-        title = (await app.bot.get_chat(chat_id)).title or ""
+        title = (await chat_info(app.bot, chat_id)).title or ""
     except TelegramAPIError:
         log.info("premium: group title unavailable chat=%s", chat_id)
     await app.store.set_chat_premium(chat_id, user.id, until, title)
