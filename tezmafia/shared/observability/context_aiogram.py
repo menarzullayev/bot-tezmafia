@@ -33,10 +33,11 @@ class UpdateLogContext(BaseMiddleware):
             user_id=getattr(user, "id", None),
             chat_id=getattr(chat, "id", None),
         )
-        try:
-            return await handler(event, data)
-        finally:
-            structlog.contextvars.clear_contextvars()
+        result = await handler(event, data)
+        # On an error the context stays: the framework logs the exception after this frame, and the
+        # next update or request starts clean.
+        structlog.contextvars.clear_contextvars()
+        return result
 
 
 class HandlerLogContext(BaseMiddleware):
