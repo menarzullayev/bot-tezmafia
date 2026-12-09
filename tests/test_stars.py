@@ -16,7 +16,9 @@ from tests.test_bot_e2e import FakeBot, FakeMsg, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import join, new_game
+from tezmafia.modules.legal.presentation import handlers as legal_handlers
 from tezmafia.modules.shop.domain.shop import BADGES, PLAY_COINS, STAR_PACKS, VIP_PERIOD, VIP_STARS, WIN_COINS
+from tezmafia.modules.shop.presentation import handlers as shop_handlers
 from tezmafia.shared.i18n import t
 from tezmafia.shared.keyboards import shop_kb
 
@@ -51,7 +53,7 @@ def test_shop_offers_packs_vip_and_gems() -> None:
 async def test_pack_sends_xtr_invoice_to_dm(app: App) -> None:
     app.bot.send_invoice = AsyncMock()  # type: ignore[attr-defined]
     q = _cb("st:c450")
-    await botmod.cb_stars(q)  # type: ignore[arg-type]
+    await shop_handlers.cb_stars(q, botmod.app)  # type: ignore[arg-type]
     kw = app.bot.send_invoice.await_args.kwargs
     assert app.bot.send_invoice.await_args.args[0] == 7
     assert kw["currency"] == "XTR"
@@ -63,7 +65,7 @@ async def test_pack_sends_xtr_invoice_to_dm(app: App) -> None:
 async def test_pack_from_group_points_to_dm(app: App) -> None:
     app.bot.send_invoice = AsyncMock()  # type: ignore[attr-defined]
     q = _cb("st:c100", chat_type=ChatType.SUPERGROUP)
-    await botmod.cb_stars(q)  # type: ignore[arg-type]
+    await shop_handlers.cb_stars(q, botmod.app)  # type: ignore[arg-type]
     assert q.answer.await_args.args[0] == t("uz", "stars.sent_dm")
 
 
@@ -71,7 +73,7 @@ async def test_pack_from_group_points_to_dm(app: App) -> None:
 async def test_closed_dm_asks_to_start_the_bot(app: App) -> None:
     app.bot.send_invoice = AsyncMock(side_effect=TelegramForbiddenError(method=MagicMock(), message="blocked"))  # type: ignore[attr-defined]
     q = _cb("st:c100")
-    await botmod.cb_stars(q)  # type: ignore[arg-type]
+    await shop_handlers.cb_stars(q, botmod.app)  # type: ignore[arg-type]
     assert q.answer.await_args.args[0] == t("uz", "stars.open_dm")
 
 
@@ -79,7 +81,7 @@ async def test_closed_dm_asks_to_start_the_bot(app: App) -> None:
 async def test_vip_uses_a_30_day_subscription_link(app: App) -> None:
     app.bot.create_invoice_link = AsyncMock(return_value="https://t.me/$abc")  # type: ignore[attr-defined]
     app.bot.send_message = AsyncMock()  # type: ignore[method-assign]
-    await botmod.cb_stars(_cb("st:vip"))  # type: ignore[arg-type]
+    await shop_handlers.cb_stars(_cb("st:vip"), botmod.app)  # type: ignore[arg-type]
     kw = app.bot.create_invoice_link.await_args.kwargs
     assert kw["subscription_period"] == VIP_PERIOD
     assert kw["prices"][0].amount == VIP_STARS
@@ -110,7 +112,7 @@ def _checkout(payload: str, amount: int, user_id: int = 7, currency: str = "XTR"
 )
 async def test_pre_checkout_validates(app: App, payload: str, amount: int, user: int, ok: bool) -> None:
     q = _checkout(payload, amount, user)
-    await botmod.on_pre_checkout(q)  # type: ignore[arg-type]
+    await legal_handlers.on_pre_checkout(q, botmod.app)  # type: ignore[arg-type]
     assert q.answer.await_args.kwargs["ok"] is ok
     assert (q.answer.await_args.kwargs["error_message"] is None) is ok
 
@@ -131,8 +133,8 @@ def _paid_msg(payload: str, amount: int, charge: str, expires: int | None = None
 @pytest.mark.asyncio
 async def test_payment_credits_coins_exactly_once(app: App) -> None:
     msg = _paid_msg("c1200:7", 250, "ch-1")
-    await botmod.on_paid(msg)  # type: ignore[arg-type]
-    await botmod.on_paid(msg)  # replayed update
+    await legal_handlers.on_paid(msg, botmod.app)  # type: ignore[arg-type]
+    await legal_handlers.on_paid(msg, botmod.app)  # replayed update
     assert (await app.store.get_account(7))["coins"] == 1200
     assert msg.answer.await_count == 1
     assert await app.store.stars_since(0) == (1, 250)
@@ -142,7 +144,7 @@ async def test_payment_credits_coins_exactly_once(app: App) -> None:
 @pytest.mark.asyncio
 async def test_vip_payment_sets_expiry_and_bonus(app: App) -> None:
     expires = int(time.time()) + VIP_PERIOD
-    await botmod.on_paid(_paid_msg("vip:7", VIP_STARS, "ch-v", expires))  # type: ignore[arg-type]
+    await legal_handlers.on_paid(_paid_msg("vip:7", VIP_STARS, "ch-v", expires), botmod.app)  # type: ignore[arg-type]
     assert (await app.store.get_account(7))["vip_until"] == expires
     await app.store.bump_stat(7, "U", won=True)
     base = PLAY_COINS + WIN_COINS
@@ -152,19 +154,19 @@ async def test_vip_payment_sets_expiry_and_bonus(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_refund_is_owner_only_and_takes_goods_back(app: App) -> None:
-    await botmod.on_paid(_paid_msg("c450:7", 100, "ch-r"))  # type: ignore[arg-type]
+    await legal_handlers.on_paid(_paid_msg("c450:7", 100, "ch-r"), botmod.app)  # type: ignore[arg-type]
     app.bot.refund_star_payment = AsyncMock()  # type: ignore[attr-defined]
     stranger = FakeMsg(
         User(id=99, is_bot=False, first_name="X"), Chat(id=99, type=ChatType.PRIVATE), "/refund ch-r", None
     )
     stranger.answer = AsyncMock()  # type: ignore[method-assign]
-    await botmod.cmd_refund(stranger, SimpleNamespace(args="ch-r"))  # type: ignore[arg-type]
+    await legal_handlers.cmd_refund(stranger, SimpleNamespace(args="ch-r"), botmod.app)  # type: ignore[arg-type]
     app.bot.refund_star_payment.assert_not_awaited()
     assert (await app.store.get_account(7))["coins"] == 450
 
     owner = FakeMsg(User(id=1, is_bot=False, first_name="O"), Chat(id=1, type=ChatType.PRIVATE), "/refund ch-r", None)
     owner.answer = AsyncMock()  # type: ignore[method-assign]
-    await botmod.cmd_refund(owner, SimpleNamespace(args="ch-r"))  # type: ignore[arg-type]
+    await legal_handlers.cmd_refund(owner, SimpleNamespace(args="ch-r"), botmod.app)  # type: ignore[arg-type]
     app.bot.refund_star_payment.assert_awaited_once_with(7, "ch-r")
     assert (await app.store.get_account(7))["coins"] == 0
     assert await app.store.stars_since(0) == (0, 0)
@@ -189,7 +191,7 @@ async def test_badges_cost_gems_once_and_can_be_removed(app: App) -> None:
 @pytest.mark.asyncio
 async def test_badge_callback_answers_and_redraws(app: App) -> None:
     q = _cb("gb:star")
-    await botmod.cb_badge(q)  # type: ignore[arg-type]
+    await shop_handlers.cb_badge(q, botmod.app)  # type: ignore[arg-type]
     assert q.answer.await_args.args[0] == t("uz", "gems.no_gems")
     q.message.edit_text.assert_awaited_once()
 

@@ -16,7 +16,9 @@ from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain import engine
 from tezmafia.modules.game.domain.engine import Phase, from_dict, kick, player_won, start, to_dict
+from tezmafia.modules.moderation.presentation import handlers as moderation_handlers
 from tezmafia.modules.social.domain.social import FAIR_AFK_PENALTY, FAIR_GAME_BONUS
+from tezmafia.modules.stats.presentation import handlers as stats_handlers
 from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
@@ -170,8 +172,8 @@ async def test_game_end_links_players_and_scores_fair_play(app: App) -> None:
 @pytest.mark.asyncio
 async def test_moderation_is_admin_only(app: App) -> None:
     sent: list[str] = []
-    for handler in (botmod.cmd_kick, botmod.cmd_ban, botmod.cmd_unban):
-        await handler(_group_msg(app, 55, "/x", sent, reply_to=101), _cmd())  # type: ignore[arg-type]
+    for handler in (moderation_handlers.cmd_kick, moderation_handlers.cmd_ban, moderation_handlers.cmd_unban):
+        await handler(_group_msg(app, 55, "/x", sent, reply_to=101), _cmd(), app)  # type: ignore[arg-type]
         assert sent[-1] == t("uz", "mod.admin_only")
     assert not await app.store.is_banned(-100, 101)
 
@@ -179,9 +181,9 @@ async def test_moderation_is_admin_only(app: App) -> None:
 @pytest.mark.asyncio
 async def test_kick_needs_a_target_and_a_seated_player(app: App) -> None:
     sent: list[str] = []
-    await botmod.cmd_kick(_group_msg(app, ADMIN, "/kick", sent), _cmd())  # type: ignore[arg-type]
+    await moderation_handlers.cmd_kick(_group_msg(app, ADMIN, "/kick", sent), _cmd(), botmod.app)  # type: ignore[arg-type]
     assert sent[-1] == t("uz", "mod.usage")
-    await botmod.cmd_kick(_group_msg(app, ADMIN, "/kick", sent, reply_to=777), _cmd())  # type: ignore[arg-type]
+    await moderation_handlers.cmd_kick(_group_msg(app, ADMIN, "/kick", sent, reply_to=777), _cmd(), botmod.app)  # type: ignore[arg-type]
     assert sent[-1] == t("uz", "mod.not_found")  # no game at all
 
 
@@ -190,7 +192,7 @@ async def test_kick_by_seat_from_lobby(app: App) -> None:
     g = _ready_game(5)
     await app.persist(g)
     sent: list[str] = []
-    await botmod.cmd_kick(_group_msg(app, ADMIN, "/kick 3", sent), _cmd("3"))  # type: ignore[arg-type]
+    await moderation_handlers.cmd_kick(_group_msg(app, ADMIN, "/kick 3", sent), _cmd("3"), botmod.app)  # type: ignore[arg-type]
     assert sent[-1] == t("uz", "mod.kicked", name="P2")
     lobby = await app.store.active_in_chat(-100)
     assert lobby
@@ -203,7 +205,7 @@ async def test_ban_blocks_joining_until_unban(app: App) -> None:
     g = _ready_game(5)
     await app.persist(g)
     sent: list[str] = []
-    await botmod.cmd_ban(_group_msg(app, ADMIN, "/ban", sent, reply_to=101), _cmd())  # type: ignore[arg-type]
+    await moderation_handlers.cmd_ban(_group_msg(app, ADMIN, "/ban", sent, reply_to=101), _cmd(), botmod.app)  # type: ignore[arg-type]
     assert sent[-1] == t("uz", "mod.banned", name="P101")
     assert await app.store.is_banned(-100, 101)
     lobby = await app.store.active_in_chat(-100)
@@ -214,9 +216,9 @@ async def test_ban_blocks_joining_until_unban(app: App) -> None:
     assert sent[-1] == t("uz", "mod.you_banned")
     assert not (await app.store.active_in_chat(-100)).by_user(101)
 
-    await botmod.cmd_unban(_group_msg(app, ADMIN, "/unban 101", sent), _cmd("101"))  # type: ignore[arg-type]
+    await moderation_handlers.cmd_unban(_group_msg(app, ADMIN, "/unban 101", sent), _cmd("101"), botmod.app)  # type: ignore[arg-type]
     assert sent[-1] == t("uz", "mod.usage")  # 3 digits is neither a seat (1-99 at a table) nor a Telegram id
-    await botmod.cmd_unban(_group_msg(app, ADMIN, "/unban", sent, reply_to=101), _cmd())  # type: ignore[arg-type]
+    await moderation_handlers.cmd_unban(_group_msg(app, ADMIN, "/unban", sent, reply_to=101), _cmd(), botmod.app)  # type: ignore[arg-type]
     assert sent[-1] == t("uz", "mod.unbanned", name="P101")
     assert not await app.store.is_banned(-100, 101)
     await botmod.cmd_join(_group_msg(app, 101, "/join", sent))  # type: ignore[arg-type]
@@ -241,7 +243,7 @@ async def test_ban_mid_game_can_end_it(app: App) -> None:
     app.finish = AsyncMock()  # type: ignore[method-assign]
     sent: list[str] = []
     for p in [p for p in g.players if p.faction == "mafia"]:
-        await botmod.cmd_ban(_group_msg(app, ADMIN, "/ban", sent, reply_to=p.user_id), _cmd())  # type: ignore[arg-type]
+        await moderation_handlers.cmd_ban(_group_msg(app, ADMIN, "/ban", sent, reply_to=p.user_id), _cmd(), botmod.app)  # type: ignore[arg-type]
     app.finish.assert_awaited_once()
     assert app.finish.await_args.args[0].winner == "town"
 
@@ -262,7 +264,7 @@ async def test_bans_survive_delete_my_data(app: App) -> None:
 @pytest.mark.asyncio
 async def test_group_stats_counts_results_and_players(app: App) -> None:
     sent: list[str] = []
-    await botmod.cmd_groupstats(_group_msg(app, 5, "/groupstats", sent))  # type: ignore[arg-type]
+    await stats_handlers.cmd_groupstats(_group_msg(app, 5, "/groupstats", sent), botmod.app)  # type: ignore[arg-type]
     assert t("uz", "gs.games", n=0) in sent[-1]
     for winner in ("town", "town", "mafia"):
         g = _ready_game(5)
@@ -274,7 +276,7 @@ async def test_group_stats_counts_results_and_players(app: App) -> None:
     assert stats["games"] == 3
     assert stats["results"][0] == ("town", 2)
     assert stats["players"] == 5
-    await botmod.cmd_groupstats(_group_msg(app, 5, "/groupstats", sent))  # type: ignore[arg-type]
+    await stats_handlers.cmd_groupstats(_group_msg(app, 5, "/groupstats", sent), botmod.app)  # type: ignore[arg-type]
     assert t("uz", "gs.games", n=3) in sent[-1]
     assert "P0" in sent[-1]
 
@@ -321,7 +323,7 @@ def test_every_locale_has_the_g4_keys() -> None:
 async def test_ban_by_id_shows_the_known_name(app: App) -> None:
     await app.store.credit_wallet(5555555, "Ali", coins=1)
     sent: list[str] = []
-    await botmod.cmd_ban(_group_msg(app, ADMIN, "/ban 5555555", sent), _cmd("5555555"))  # type: ignore[arg-type]
+    await moderation_handlers.cmd_ban(_group_msg(app, ADMIN, "/ban 5555555", sent), _cmd("5555555"), botmod.app)  # type: ignore[arg-type]
     assert sent[-1] == t("uz", "mod.banned", name="Ali")
-    await botmod.cmd_unban(_group_msg(app, ADMIN, "/unban 7777777", sent), _cmd("7777777"))  # type: ignore[arg-type]
+    await moderation_handlers.cmd_unban(_group_msg(app, ADMIN, "/unban 7777777", sent), _cmd("7777777"), botmod.app)  # type: ignore[arg-type]
     assert sent[-1] == t("uz", "mod.unbanned", name="7777777")  # unknown id: the id itself

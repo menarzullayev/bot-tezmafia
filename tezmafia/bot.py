@@ -37,24 +37,18 @@ from aiogram.types import (
     EphemeralMessageParameters,
     ErrorEvent,
     FSInputFile,
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
-    InlineQuery,
-    InlineQueryResultArticle,
-    InlineQueryResultCachedPhoto,
     InputProfilePhotoStatic,
     InputRichMessage,
-    InputTextMessageContent,
-    LabeledPrice,
-    LinkPreviewOptions,
     MenuButtonWebApp,
     Message,
-    PreCheckoutQuery,
     ReactionTypeEmoji,
     WebAppInfo,
 )
 
 from tezmafia.modules.activity.infrastructure.analytics import ActivityMiddleware
+from tezmafia.modules.chat.presentation import handlers as chat_handlers
+from tezmafia.modules.clans.presentation import handlers as clans_handlers
+from tezmafia.modules.game.domain import cards
 from tezmafia.modules.game.domain.engine import (
     Game,
     Phase,
@@ -72,11 +66,11 @@ from tezmafia.modules.game.domain.engine import (
     humans,
     is_bot,
     join,
-    kick,
     leave,
     mark_dm_ok,
     new_game,
     peek_votes,
+    player_won,
     resolve_lynch,
     resolve_night,
     resolve_votes,
@@ -85,95 +79,88 @@ from tezmafia.modules.game.domain.engine import (
     set_vote,
     start,
 )
+from tezmafia.modules.game.domain.modes import MODES
 from tezmafia.modules.game.domain.roles import NIGHT_ROLES, ROLE_FACTION, SPECIALS, Role
 from tezmafia.modules.game.infrastructure.mute import apply_phase_mutes, unmute_all
+from tezmafia.modules.legal.presentation import handlers as legal_handlers
+from tezmafia.modules.moderation.presentation import handlers as moderation_handlers
+from tezmafia.modules.progress.domain.progress import Outcome, earned, level_of, xp_for
+from tezmafia.modules.progress.presentation import handlers as progress_handlers
+from tezmafia.modules.retention.domain.retention import (
+    QUEST_COINS,
+    QUEST_XP,
+    RECRUITER_MONTH_GEMS,
+    RECRUITER_MONTH_MIN,
+    REF_INVITER_COINS,
+    REF_NEW_COINS,
+    normalize_source,
+    quest_increments,
+    todays_quests,
+)
+from tezmafia.modules.retention.presentation import handlers as retention_handlers
+from tezmafia.modules.schedule.presentation import handlers as schedule_handlers
+from tezmafia.modules.season_pass.presentation import handlers as season_pass_handlers
 from tezmafia.modules.shop.domain.shop import (
-    BADGES,
     ROLE_TICKET_COST,
     SPECIAL_BADGES,
-    STAR_PACKS,
-    VIP_PERIOD,
-    VIP_STARS,
-    resolve_item,
-    resolve_role,
 )
+from tezmafia.modules.shop.presentation import handlers as shop_handlers
+from tezmafia.modules.social.domain.social import (
+    FAIR_AFK_PENALTY,
+    FAIR_GAME_BONUS,
+    FOUNDER_COINS,
+    FOUNDER_GEMS,
+    FOUNDER_MAX_GROUPS,
+    FOUNDER_MIN_PLAYERS,
+    TOUR_GEMS,
+    reward_tier,
+    week_key,
+)
+from tezmafia.modules.social.presentation import handlers as social_handlers
+from tezmafia.modules.stats.presentation import handlers as stats_handlers
 from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.brand import ASSETS, caption_fits, media, role_card, win_media
 from tezmafia.shared.config import Settings
 from tezmafia.shared.emoji import FX
-from tezmafia.shared.i18n import LANGS, TG_LANG, cmd, phase_label, t
+from tezmafia.shared.i18n import LANGS, TG_LANG, cmd, phase_label, role_title, t
 from tezmafia.shared.keyboards import (
-    chats_kb,
-    config_kb,
-    config_roles_kb,
-    delete_kb,
-    gems_kb,
+    add_group_url,
     host_kb,
-    invite_inline_kb,
-    invite_kb,
-    lang_kb,
     link_kb,
     lobby_kb,
     lynch_kb,
-    menu_kb,
     my_role_kb,
     night_kb,
-    pass_kb,
-    premium_kb,
     rematch_kb,
-    remind_kb,
-    roles_kb,
     share_kb,
-    shop_kb,
-    skins_kb,
-    top_kb,
     vote_kb,
 )
 from tezmafia.shared.observability.context_aiogram import HandlerLogContext, UpdateLogContext
 from tezmafia.shared.observability.logging_setup import configure_logging
-from tezmafia.shared.resilience.calls import chat_info, chat_member
+from tezmafia.shared.presentation.common import (
+    NO_PREVIEW,
+    _answer_with_photo,
+    _cb_parts,
+    _is_group,
+    _lang,
+    _photo,
+    _seat,
+    _send_app,
+)
+from tezmafia.shared.resilience.calls import chat_member
 from tezmafia.shared.resilience.limiter import TelegramSendLimiter
 from tezmafia.shared.runtime import Alerter, ChatLocks, InstanceLock, RetryAfterMiddleware
 
 log = logging.getLogger("tezmafia")
 router = Router(name="tezmafia")
+catchall = Router(name="catchall")
 
-NO_PREVIEW = LinkPreviewOptions(is_disabled=True)
 RECOVER_GRACE = 30.0
 # Mode -> timer overrides on top of the group's day/night choice.
-MODES: dict[str, dict[str, int]] = {
-    "classic": {},
-    "chaos": {},
-    "secret": {},
-    "fast": {"night": 25, "day": 45, "vote": 25, "lynch": 15},
-}
-DAY_CHOICES = (60, 90, 120)
 WORDS_SECONDS = 90  # how long an eliminated player may send last words
-NIGHT_CHOICES = (30, 45, 60)
 ALREADY_RUNNING = 75
 NOT_PRODUCTION = 78  # not 75: the supervisor keeps retrying, so a missing flag on the live box is loud, not fatal
-
-
-def _photo(name: str) -> FSInputFile | None:
-    path = ASSETS / name
-    if path.is_file():
-        return FSInputFile(path)
-    return None
-
-
-async def _answer_with_photo(message: Message, name: str | None, text: str, **kwargs: Any) -> Message:
-    """Reply with a picture on top; falls back to a plain reply when the photo cannot be sent."""
-    preview = kwargs.pop("link_preview_options", NO_PREVIEW)
-    photo = _photo(name) if name else None
-    if photo:
-        try:
-            if caption_fits(text):
-                return await message.answer_photo(photo, caption=text, **kwargs)
-            await message.answer_photo(photo)
-        except TelegramAPIError:
-            log.warning("menu photo failed chat=%s name=%s", message.chat.id, name, exc_info=True)
-    return await message.answer(text, link_preview_options=preview, **kwargs)
 
 
 class App:
@@ -638,10 +625,6 @@ class App:
             await self.persist(game)
 
     async def record_stats(self, game: Game) -> None:
-        from tezmafia.modules.game.domain.engine import player_won
-        from tezmafia.modules.progress.domain.progress import Outcome, earned, level_of, xp_for
-        from tezmafia.modules.retention.domain.retention import QUEST_COINS, QUEST_XP, quest_increments, todays_quests
-        from tezmafia.modules.social.domain.social import FAIR_AFK_PENALTY, FAIR_GAME_BONUS, reward_tier, week_key
 
         notes: dict[int, str] = {}
         quest_notes: dict[int, list[str]] = {}
@@ -703,9 +686,6 @@ class App:
 
     async def send_card(self, game: Game, player: Any, won: bool, totals: dict[str, int], extra: str = "") -> bool:
         """Shareable result card in the player's DM; its file id is kept for inline sharing."""
-        from tezmafia.modules.game.domain.cards import result_card
-        from tezmafia.modules.progress.domain.progress import level_of
-        from tezmafia.shared.i18n import role_title
 
         lang = await self.lang(player.user_id)
         result = t(lang, "card.draw" if game.winner == "draw" else "card.win" if won else "card.loss")
@@ -722,7 +702,7 @@ class App:
             skin = (await self.store.skins_of(player.user_id))[0]
             async with self.card_slots:
                 data = await asyncio.to_thread(
-                    result_card,
+                    cards.result_card,
                     player.first_name,
                     player.role or "citizen",
                     role_title(lang, player.role or "citizen"),
@@ -766,7 +746,6 @@ class App:
                 log.exception("weekly digest failed")
 
     async def award_tournament(self, week: str | None = None) -> list[int]:
-        from tezmafia.modules.social.domain.social import TOUR_GEMS
         from tezmafia.modules.social.domain.social import week_key as wk
 
         week = week or wk(time.time() - 3 * 86400)  # Monday 10:00 minus 3 days lands in last week
@@ -784,12 +763,6 @@ class App:
 
     async def reward_founder(self, game: Game) -> None:
         """The admin who added the bot is paid once when the group plays its first full game."""
-        from tezmafia.modules.social.domain.social import (
-            FOUNDER_COINS,
-            FOUNDER_GEMS,
-            FOUNDER_MAX_GROUPS,
-            FOUNDER_MIN_PLAYERS,
-        )
 
         if not game.winner or len(humans(game)) < FOUNDER_MIN_PLAYERS:
             return
@@ -802,8 +775,6 @@ class App:
 
     async def weekly_digest(self, week: str, post: bool = True) -> str:
         """Monday digest: channel post (when configured) and the owner's funnel report."""
-        from tezmafia.modules.social.domain.social import TOUR_GEMS
-        from tezmafia.shared.keyboards import add_group_url
 
         season = time.strftime("%Y-%m")
         start = time.time() - 7 * 86400
@@ -836,7 +807,6 @@ class App:
 
     async def reward_referral(self, user_id: int, name: str) -> None:
         """A referred player's first finished game pays both sides once."""
-        from tezmafia.modules.retention.domain.retention import REF_INVITER_COINS, REF_NEW_COINS
 
         referrer = await self.store.take_referral(user_id)
         if not referrer:
@@ -856,7 +826,6 @@ class App:
 
     async def award_recruiters(self, month: str | None = None) -> list[int]:
         """Pay the top three recruiters of a finished month once (default: last month)."""
-        from tezmafia.modules.retention.domain.retention import RECRUITER_MONTH_GEMS, RECRUITER_MONTH_MIN
 
         if month is None:
             now = time.localtime()
@@ -1223,36 +1192,6 @@ def _build_label() -> str:
         return "unknown"
 
 
-async def _lang(app: App, chat_id: int) -> str:
-    return await app.lang(chat_id)
-
-
-def _is_group(message: Message) -> bool:
-    return message.chat.type in {ChatType.GROUP, ChatType.SUPERGROUP}
-
-
-def _cb_parts(data: str | None, count: int) -> list[str] | None:
-    """Split callback data into exactly `count` parts; None for anything malformed."""
-    if not data:
-        return None
-    parts = data.split(":")
-    return parts if len(parts) == count and all(parts) else None
-
-
-def _seat(raw: str) -> int | None:
-    return int(raw) if raw.isdigit() and 0 < int(raw) <= 99 else None
-
-
-async def _is_admin(app: App, chat_id: int, user_id: int) -> bool:
-    if user_id == app.settings.owner_id:
-        return True
-    try:
-        member = await chat_member(app.bot, chat_id, user_id)
-    except TelegramAPIError:
-        return False
-    return member.status in {ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.CREATOR}
-
-
 async def _wear_badge(app: App, game: Game, user_id: int) -> None:
     player = game.by_user(user_id)
     if player:
@@ -1369,23 +1308,6 @@ async def cmd_status(message: Message) -> None:
     )
 
 
-@router.message(Command("roles"))
-async def cmd_roles(message: Message) -> None:
-    lang = await _lang(app, message.chat.id)
-    await message.answer(texts.roles_catalog(lang), reply_markup=roles_kb(lang))
-
-
-@router.callback_query(F.data.startswith("hr:"))
-async def cb_role_card(query: CallbackQuery) -> None:
-    if not query.data:
-        return
-    key = query.data.split(":", 1)[1]
-    await query.answer()
-    if query.message:
-        lang = await _lang(app, query.message.chat.id)
-        await _answer_with_photo(cast(Message, query.message), role_card(key), texts.role_card(key, lang))
-
-
 @router.message(Command("leave"))
 async def cmd_leave(message: Message) -> None:
     if not message.from_user or not _is_group(message):
@@ -1444,319 +1366,6 @@ async def cmd_next(message: Message) -> None:
         )
 
 
-async def _top_view(app: App, view: str, chat_id: int, lang: str) -> str:
-    season = time.strftime("%Y-%m")
-    if view == "all":
-        return texts.top_text(await app.store.cached(("top_all",), app.store.top_stats), lang, t(lang, "btn.top_all"))
-    if view == "recruit":
-        recruiters = await app.store.cached(("recruit", season), lambda: app.store.recruiter_top(season, 10))
-        return texts.recruiters_text(recruiters, season, lang)
-    if view == "group":
-        rows = await app.store.cached(("season", season, chat_id), lambda: app.store.season_top(season, chat_id))
-        return texts.top_text(rows, lang, t(lang, "top.group"))
-    rows = await app.store.cached(("season", season, 0), lambda: app.store.season_top(season))
-    return texts.top_text(rows, lang, t(lang, "top.season", season=season))
-
-
-@router.message(Command("top"))
-async def cmd_top(message: Message) -> None:
-    lang = await _lang(app, message.chat.id)
-    view = "season" if await app.store.season_top(time.strftime("%Y-%m"), limit=1) else "all"
-    text = await _top_view(app, view, message.chat.id, lang)
-    await _answer_with_photo(message, media("menu_top"), text, reply_markup=top_kb(view, _is_group(message), lang))
-
-
-@router.callback_query(F.data.startswith("top:"))
-async def cb_top(query: CallbackQuery) -> None:
-    parts = _cb_parts(query.data, 2)
-    if not parts or parts[1] not in {"season", "group", "all", "recruit"} or not query.message:
-        await query.answer()
-        return
-    chat = query.message.chat
-    in_group = chat.type in {ChatType.GROUP, ChatType.SUPERGROUP}
-    view = parts[1] if in_group or parts[1] != "group" else "season"
-    lang = await _lang(app, chat.id)
-    text = await _top_view(app, view, chat.id, lang)
-    await query.answer()
-    try:
-        if cast(Message, query.message).photo:
-            await cast(Message, query.message).edit_caption(caption=text, reply_markup=top_kb(view, in_group, lang))
-        else:
-            await cast(Message, query.message).edit_text(text, reply_markup=top_kb(view, in_group, lang))
-    except TelegramAPIError:
-        pass
-
-
-@router.message(Command("history"))
-async def cmd_history(message: Message) -> None:
-    lang = await _lang(app, message.chat.id)
-    if not _is_group(message):
-        await message.answer(t(lang, "mafia.group_only"))
-        return
-    await message.answer(texts.history_text(await app.store.recent_games(message.chat.id), lang))
-
-
-@router.message(Command("profile"))
-async def cmd_profile(message: Message) -> None:
-    if not message.from_user:
-        return
-    acc = await app.store.get_account(message.from_user.id)
-    await _answer_with_photo(
-        message,
-        media("menu_profile"),
-        texts.profile_text(
-            acc["name"] or message.from_user.first_name,
-            acc["games"],
-            acc["wins"],
-            acc["coins"],
-            acc["gems"],
-            acc["inventory"],
-            acc.get("next_role", ""),
-            vip_until=acc.get("vip_until"),
-            badge=acc.get("badge", ""),
-            xp=acc.get("xp", 0),
-            achievements=await app.store.achievement_count(message.from_user.id),
-            fair=await app.store.fair_play(message.from_user.id),
-            recruiter=await app.store.has_ref_title(message.from_user.id),
-            lang=await _lang(app, message.chat.id),
-        ),
-    )
-
-
-@router.message(Command("shop"))
-async def cmd_shop(message: Message) -> None:
-    if not message.from_user:
-        return
-    lang = await _lang(app, message.chat.id)
-    acc = await app.store.get_account(message.from_user.id)
-    await _answer_with_photo(
-        message,
-        media("menu_shop"),
-        texts.shop_text(acc["coins"], acc["gems"], acc["inventory"], lang),
-        reply_markup=shop_kb(lang),
-    )
-
-
-@router.message(Command("buy"))
-async def cmd_buy(message: Message, command: CommandObject) -> None:
-    if not message.from_user:
-        return
-    lang = await _lang(app, message.chat.id)
-    raw = (command.args or "").strip()
-    if not raw:
-        await message.answer(t(lang, "buy.usage"))
-        return
-    low = raw.lower()
-    if low.startswith("role ") or low.startswith("rol "):
-        role = resolve_role(raw.split(None, 1)[1])
-        if not role:
-            await message.answer(texts.action_reason("no_item", lang))
-            return
-        ok, reason = await app.store.buy_next_role(message.from_user.id, message.from_user.first_name, role)
-        await message.answer(texts.action_reason("bought" if ok else reason, lang))
-        if ok:
-            acc = await app.store.get_account(message.from_user.id)
-            await message.answer(
-                texts.profile_text(
-                    acc["name"] or message.from_user.first_name,
-                    acc["games"],
-                    acc["wins"],
-                    acc["coins"],
-                    acc["gems"],
-                    acc["inventory"],
-                    acc.get("next_role", ""),
-                    vip_until=acc.get("vip_until"),
-                    badge=acc.get("badge", ""),
-                    xp=acc.get("xp", 0),
-                    achievements=await app.store.achievement_count(message.from_user.id),
-                    lang=lang,
-                )
-            )
-        return
-    key = resolve_item(raw)
-    if not key:
-        await message.answer(texts.action_reason("no_item", lang))
-        return
-    ok, reason = await app.store.buy_item(message.from_user.id, message.from_user.first_name, key)
-    await message.answer(texts.action_reason("bought" if ok else reason, lang))
-    if ok:
-        acc = await app.store.get_account(message.from_user.id)
-        await message.answer(
-            texts.shop_text(acc["coins"], acc["gems"], acc["inventory"], lang),
-            reply_markup=shop_kb(lang),
-        )
-
-
-@router.message(Command("chats", "enter"))
-async def cmd_chats(message: Message) -> None:
-    if not message.from_user:
-        return
-    lang = await _lang(app, message.chat.id)
-    games = await app.store.games_for_user(message.from_user.id)
-    await message.answer(
-        texts.chats_text(len(games), lang),
-        reply_markup=chats_kb(games, app.settings.bot_username, lang),
-    )
-
-
-@router.message(Command("settings", "lang"))
-async def cmd_settings(message: Message) -> None:
-    lang = await app.store.get_lang(message.chat.id)
-    if _is_group(message) and message.from_user and not await _is_admin(app, message.chat.id, message.from_user.id):
-        await message.answer(t(lang, "lang.admin_only"))
-        return
-    await message.answer(texts.settings_text(lang), reply_markup=await _settings_kb(app, message, lang))
-
-
-async def _settings_kb(app: App, message: Message, lang: str) -> InlineKeyboardMarkup:
-    """Language buttons, plus the recruiters-list visibility toggle in a private chat."""
-    private = message.chat.type == ChatType.PRIVATE and message.from_user is not None
-    hidden = await app.store.recruiter_hidden(message.chat.id) if private else None
-    return lang_kb(lang, hidden)
-
-
-@router.callback_query(F.data == "rec:toggle")
-async def cb_recruiter_toggle(query: CallbackQuery) -> None:
-    if not query.from_user or not query.message or query.message.chat.type != ChatType.PRIVATE:
-        await query.answer()
-        return
-    lang = await _lang(app, query.from_user.id)
-    hidden = not await app.store.recruiter_hidden(query.from_user.id)
-    await app.store.set_recruiter_hidden(query.from_user.id, hidden)
-    await query.answer(t(lang, "recruit.hidden_on" if hidden else "recruit.hidden_off"), show_alert=True)
-    try:
-        await cast(Message, query.message).edit_reply_markup(reply_markup=lang_kb(lang, hidden))
-    except TelegramAPIError:
-        pass
-
-
-@router.message(Command("help"))
-async def cmd_help(message: Message) -> None:
-    lang = await _lang(app, message.chat.id)
-    rich_ok = False
-    try:
-        await cast(Bot, message.bot).send_rich_message(
-            message.chat.id,
-            InputRichMessage(html=texts.help_html(lang)),
-        )
-        rich_ok = True
-    except TelegramAPIError:
-        pass
-    await _answer_with_photo(
-        message,
-        media("menu_help"),
-        t(lang, "btn.shortcuts") if rich_ok else texts.help_text(lang),
-        reply_markup=menu_kb(lang),
-    )
-
-
-@router.message(Command("config"))
-async def cmd_config(message: Message) -> None:
-    lang = await _lang(app, message.chat.id)
-    if not _is_group(message):
-        await message.answer(t(lang, "mafia.group_only"))
-        return
-    cfg = await app.chat_cfg(message.chat.id)
-    await message.answer(texts.config_text(cfg, lang), reply_markup=config_kb(cfg, lang))
-
-
-@router.callback_query(F.data.startswith("cfg:"))
-async def cb_config(query: CallbackQuery) -> None:
-    parts = (query.data or "").split(":")
-    if len(parts) not in (2, 3) or not query.from_user or not query.message:
-        await query.answer()
-        return
-    chat_id = query.message.chat.id
-    lang = await _lang(app, chat_id)
-    if not await _is_admin(app, chat_id, query.from_user.id):
-        await query.answer(t(lang, "config.admin_only"), show_alert=True)
-        return
-    cfg = await app.chat_cfg(chat_id)
-    key = parts[1]
-    if key == "mode" and len(parts) == 3 and parts[2] in MODES:
-        await app.store.set_chat_setting(chat_id, "mode", parts[2])
-    elif key in ("reveal", "mute", "anon"):
-        await app.store.set_chat_setting(chat_id, key, not cfg[key])
-    elif key == "roles":
-        await query.answer()
-        try:
-            await cast(Message, query.message).edit_text(
-                t(lang, "config.roles_title"), reply_markup=config_roles_kb(cfg["off"], lang)
-            )
-        except TelegramAPIError:
-            pass
-        return
-    elif key == "back":
-        pass
-    elif key in ("day", "night"):
-        from tezmafia.modules.shop.domain.shop import PREMIUM_DAY_CHOICES, PREMIUM_NIGHT_CHOICES
-
-        choices: tuple[int, ...]
-        if await app.store.chat_premium(chat_id):
-            choices = PREMIUM_DAY_CHOICES if key == "day" else PREMIUM_NIGHT_CHOICES
-        else:
-            choices = DAY_CHOICES if key == "day" else NIGHT_CHOICES
-        nxt = choices[(choices.index(cfg[key]) + 1) % len(choices)] if cfg[key] in choices else choices[0]
-        await app.store.set_chat_setting(chat_id, key, nxt)
-    else:
-        await query.answer()
-        return
-    cfg = await app.chat_cfg(chat_id)
-    await query.answer(t(lang, "config.saved"))
-    try:
-        await cast(Message, query.message).edit_text(texts.config_text(cfg, lang), reply_markup=config_kb(cfg, lang))
-    except TelegramAPIError:
-        pass
-
-
-def _app_kb(app: App, lang: str) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text=t(lang, "app.open"), web_app=WebAppInfo(url=app.settings.webapp_url))]
-        ]
-    )
-
-
-async def _send_app(app: App, message: Message, lang: str) -> None:
-    """web_app buttons work only in private chats; groups get a deep link that opens the bot."""
-    if not app.settings.webapp_url:
-        await message.answer(t(lang, "app.error"))
-        return
-    if _is_group(message):
-        link = f"https://t.me/{app.settings.bot_username}?start=app"
-        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=t(lang, "app.open"), url=link)]])
-        await message.answer(t(lang, "app.hint"), reply_markup=kb)
-        return
-    await message.answer(t(lang, "app.hint"), reply_markup=_app_kb(app, lang))
-
-
-@router.message(Command("app"))
-async def cmd_app(message: Message) -> None:
-    await _send_app(app, message, await _lang(app, message.chat.id))
-
-
-@router.callback_query(F.data.startswith("cfr:"))
-async def cb_config_role(query: CallbackQuery) -> None:
-    """Switch one special role on or off for the group's next tables."""
-    parts = _cb_parts(query.data, 2)
-    if not parts or parts[1] not in SPECIALS or not query.from_user or not query.message:
-        await query.answer()
-        return
-    chat_id = query.message.chat.id
-    lang = await _lang(app, chat_id)
-    if not await _is_admin(app, chat_id, query.from_user.id):
-        await query.answer(t(lang, "config.admin_only"), show_alert=True)
-        return
-    off = (await app.chat_cfg(chat_id))["off"]
-    off = [r for r in off if r != parts[1]] if parts[1] in off else [*off, parts[1]]
-    await app.store.set_chat_setting(chat_id, "off", off)
-    await query.answer(t(lang, "config.saved"))
-    try:
-        await cast(Message, query.message).edit_reply_markup(reply_markup=config_roles_kb(off, lang))
-    except TelegramAPIError:
-        pass
-
-
 @router.callback_query(F.data.startswith("rm:"))
 async def cb_rematch(query: CallbackQuery) -> None:
     """One tap after a game: a new lobby in the same group, and the previous players get a DM invite."""
@@ -1784,473 +1393,6 @@ async def cb_rematch(query: CallbackQuery) -> None:
             await app.dm(
                 p.user_id, t(await app.lang(p.user_id), "rematch.invite", host=escape(user.first_name), link=link)
             )
-
-
-@router.message(Command("daily"))
-async def cmd_daily(message: Message) -> None:
-    if not message.from_user:
-        return
-    lang = await _lang(app, message.chat.id)
-    today = time.strftime("%Y-%m-%d")
-    yesterday = time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))
-    got = await app.store.claim_daily(message.from_user.id, message.from_user.first_name, today, yesterday)
-    if got is None:
-        midnight = time.mktime((*time.localtime()[:3], 0, 0, 0, 0, 0, -1)) + 86400
-        when = f'<tg-time unix="{int(midnight)}" format="r">00:00</tg-time>'
-        await message.answer(t(lang, "daily.already", when=when))
-        return
-    gem = t(lang, "daily.gem") if got["gems"] else ""
-    await message.answer("🎁 " + t(lang, "daily.got", coins=got["coins"], gem=gem, streak=got["streak"]))
-
-
-@router.message(Command("quests"))
-async def cmd_quests(message: Message) -> None:
-    if not message.from_user:
-        return
-    lang = await _lang(app, message.chat.id)
-    day = time.strftime("%Y-%m-%d")
-    await message.answer(texts.quests_text(day, await app.store.quest_state(day, message.from_user.id), lang))
-
-
-@router.message(Command("invite"))
-async def cmd_invite(message: Message) -> None:
-    if not message.from_user:
-        return
-    from tezmafia.modules.retention.domain.retention import REF_INVITER_COINS, REF_NEW_COINS
-
-    lang = await _lang(app, message.chat.id)
-    link = f"https://t.me/{app.settings.bot_username}?start=ref_{message.from_user.id}"
-    n = await app.store.referral_count(message.from_user.id)
-    qualified, nxt = await app.store.next_ref_tier(message.from_user.id)
-    await message.answer(
-        t(lang, "invite.text", you=REF_INVITER_COINS, them=REF_NEW_COINS, n=n, link=link)
-        + "\n\n"
-        + texts.invite_progress(qualified, nxt, lang),
-        reply_markup=invite_kb(link, lang),
-        link_preview_options=NO_PREVIEW,
-    )
-
-
-@router.message(Command("schedule"))
-async def cmd_schedule(message: Message, command: CommandObject) -> None:
-    lang = await _lang(app, message.chat.id)
-    if not message.from_user or not _is_group(message):
-        await message.answer(t(lang, "mafia.group_only"))
-        return
-    if not await _is_admin(app, message.chat.id, message.from_user.id):
-        await message.answer(t(lang, "config.admin_only"))
-        return
-    arg = (command.args or "").strip().lower()
-    if arg in ("off", "stop", "cancel"):
-        await app.store.cancel_schedule(message.chat.id)
-        await message.answer(t(lang, "sched.off"))
-        return
-    at = _parse_hhmm(arg)
-    if at is None:
-        await message.answer(t(lang, "sched.usage"))
-        return
-    sid = await app.store.create_schedule(message.chat.id, at, message.from_user.id, message.from_user.first_name)
-    when = f'<tg-time unix="{int(at)}" format="wDT">{time.strftime("%d.%m %H:%M", time.localtime(at))}</tg-time>'
-    await message.answer("📅 " + t(lang, "sched.set", when=when), reply_markup=remind_kb(sid, lang))
-
-
-def _parse_hhmm(raw: str, now: float | None = None) -> float | None:
-    """Next local occurrence of HH:MM (today if still ahead, else tomorrow)."""
-    parts = raw.replace(".", ":").split(":")
-    if len(parts) != 2 or not all(p.isdigit() for p in parts):
-        return None
-    hh, mm = int(parts[0]), int(parts[1])
-    if not (0 <= hh < 24 and 0 <= mm < 60):
-        return None
-    now = now or time.time()
-    lt = time.localtime(now)
-    at = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, hh, mm, 0, 0, 0, -1))
-    return at if at > now + 60 else at + 86400
-
-
-@router.callback_query(F.data.startswith("sub:"))
-async def cb_subscribe(query: CallbackQuery) -> None:
-    parts = _cb_parts(query.data, 2)
-    if not parts or not parts[1].isdigit() or not query.from_user:
-        await query.answer()
-        return
-    lang = await _lang(app, query.from_user.id)
-    ok = await app.store.subscribe(int(parts[1]), query.from_user.id)
-    await query.answer(t(lang, "sched.subscribed") if ok else t(lang, "sched.off"), show_alert=not ok)
-
-
-@router.inline_query()
-async def on_inline(query: InlineQuery) -> None:
-    """Inline mode: the player's latest result card (query "card") and an invite card for any chat."""
-    lang = await _lang(app, query.from_user.id)
-    results: list[Any] = []
-    card = await app.store.last_card(query.from_user.id)
-    if card:
-        results.append(
-            InlineQueryResultCachedPhoto(
-                id="card",
-                photo_file_id=card.file_id,
-                title=t(lang, "inline.card_title"),
-                caption=escape(card.caption),
-                reply_markup=invite_inline_kb(app.settings.bot_username, lang),
-            )
-        )
-    results.append(
-        InlineQueryResultArticle(
-            id="invite",
-            title=t(lang, "inline.invite_title"),
-            description=t(lang, "inline.invite_desc"),
-            input_message_content=InputTextMessageContent(message_text=t(lang, "inline.invite_text")),
-            reply_markup=invite_inline_kb(app.settings.bot_username, lang),
-        )
-    )
-    if query.query.strip().lower() != "card":
-        results.reverse()  # plain mention: the invite first
-    await query.answer(results, cache_time=0, is_personal=True)
-
-
-@router.message(Command("clan"))
-async def cmd_clan(message: Message, command: CommandObject) -> None:
-    from tezmafia.modules.social.domain.social import CLAN_COST, CLAN_MAX, clean_clan_name
-
-    if not message.from_user:
-        return
-    user = message.from_user
-    lang = await _lang(app, message.chat.id)
-    action, _, rest = (command.args or "").strip().partition(" ")
-    action = action.lower()
-    season = time.strftime("%Y-%m")
-
-    async def fail(why: str) -> None:
-        await message.answer(t(lang, "clan.error", why=t(lang, f"clan.why.{why}")))
-
-    if action == "create":
-        name = clean_clan_name(rest)
-        if not name:
-            await fail("name")
-            return
-        result = await app.store.create_clan(user.id, user.first_name, name, CLAN_COST)
-        if result != "ok":
-            await fail(result)
-            return
-        await message.answer("🛡 " + t(lang, "clan.created", name=escape(name)))
-    elif action == "join":
-        name = clean_clan_name(rest)
-        result, clan = await app.store.join_clan(user.id, name or rest, CLAN_MAX) if name else ("none", None)
-        if result != "ok" or not clan:
-            await fail(result)
-            return
-        await message.answer("🛡 " + t(lang, "clan.joined", name=escape(clan.name)))
-    elif action == "leave":
-        if not await app.store.leave_clan(user.id):
-            await fail("no_clan")
-            return
-        await message.answer(t(lang, "clan.left"))
-    elif action == "top":
-        rows = await app.store.cached(("clan_top", season), lambda: app.store.clan_top(season))
-        lines = [f"🛡 <b>{t(lang, 'clan.top', season=season)}</b>"]
-        lines += [f"{i}. {escape(n)} — {w} · 👥{m}" for i, (n, m, w) in enumerate(rows, start=1)]
-        await message.answer("\n".join(lines) if rows else t(lang, "top.empty"))
-    else:
-        clan = await app.store.clan_of(user.id)
-        text = t(lang, "clan.help", cost=CLAN_COST)
-        if clan:
-            members, wins = await app.store.clan_stats(clan.id, season)
-            text = (
-                "🛡 " + t(lang, "clan.info", name=escape(clan.name), n=members, max=CLAN_MAX, wins=wins) + "\n\n" + text
-            )
-        await message.answer(text)
-
-
-@router.message(Command("tournament"))
-async def cmd_tournament(message: Message) -> None:
-    from tezmafia.modules.social.domain.social import TOUR_GEMS, week_key
-
-    lang = await _lang(app, message.chat.id)
-    week = week_key()
-    rows = await app.store.cached(("week", week), lambda: app.store.week_top(week))
-    lines = [
-        f"🏆 <b>{t(lang, 'tour.title', week=week)}</b>",
-        t(lang, "tour.rules", g1=TOUR_GEMS[0], g2=TOUR_GEMS[1], g3=TOUR_GEMS[2]),
-        "",
-    ]
-    lines += [t(lang, "tour.row", i=i, name=escape(n), points=p) for i, (_, n, p) in enumerate(rows, start=1)]
-    if not rows:
-        lines.append(t(lang, "top.empty"))
-    await message.answer("\n".join(lines))
-
-
-async def _mod_target(app: App, message: Message, command: CommandObject, game: Game | None) -> tuple[int, str] | None:
-    """Target of a moderation command: the replied-to user, a seat number, or a numeric user id."""
-    reply = message.reply_to_message
-    if reply and reply.from_user and not reply.from_user.is_bot:
-        return reply.from_user.id, reply.from_user.first_name
-    arg = (command.args or "").strip()
-    seat = _seat(arg)
-    if game and seat:
-        p = game.by_seat(seat)
-        return (p.user_id, p.first_name) if p else None
-    if arg.isdigit() and len(arg) > 3:
-        known = (await app.store.get_account(int(arg)))["name"]  # show a name, not the raw id, when we know it
-        return int(arg), known or arg
-    return None
-
-
-async def _remove_from_game(app: App, game: Game, user_id: int) -> bool:
-    """Kick from the lobby or the running game; finishes the game if that decides it. Caller holds the lock."""
-    done, winner = kick(game, user_id)
-    if not done:
-        return False
-    if game.phase == Phase.LOBBY:
-        await app.persist(game)
-        await app.refresh_lobby(game)
-    elif winner:
-        await app.finish(game)
-    else:
-        await app.persist(game)
-    return True
-
-
-async def _mod_prelude(
-    app: App, message: Message, command: CommandObject
-) -> tuple[str, Game | None, tuple[int, str]] | None:
-    if not message.from_user or not _is_group(message):
-        return None
-    lang = await _lang(app, message.chat.id)
-    if not await _is_admin(app, message.chat.id, message.from_user.id):
-        await message.answer(t(lang, "mod.admin_only"))
-        return None
-    game = await app.store.active_in_chat(message.chat.id)
-    target = await _mod_target(app, message, command, game)
-    if not target:
-        await message.answer(t(lang, "mod.usage"))
-        return None
-    return lang, game, target
-
-
-@router.message(Command("kick"))
-async def cmd_kick(message: Message, command: CommandObject) -> None:
-    async with app.locks(message.chat.id):
-        ready = await _mod_prelude(app, message, command)
-        if not ready:
-            return
-        lang, game, (uid, name) = ready
-        if not game or not await _remove_from_game(app, game, uid):
-            await message.answer(t(lang, "mod.not_found"))
-            return
-        await message.answer(t(lang, "mod.kicked", name=escape(name)))
-
-
-@router.message(Command("ban"))
-async def cmd_ban(message: Message, command: CommandObject) -> None:
-    async with app.locks(message.chat.id):
-        ready = await _mod_prelude(app, message, command)
-        if not ready:
-            return
-        lang, game, (uid, name) = ready
-        await app.store.ban(message.chat.id, uid, message.from_user.id if message.from_user else 0)
-        if game and game.phase != Phase.FINISHED:
-            await _remove_from_game(app, game, uid)
-        await message.answer(t(lang, "mod.banned", name=escape(name)))
-
-
-@router.message(Command("unban"))
-async def cmd_unban(message: Message, command: CommandObject) -> None:
-    ready = await _mod_prelude(app, message, command)
-    if not ready:
-        return
-    lang, _game, (uid, name) = ready
-    await app.store.unban(message.chat.id, uid)
-    await message.answer(t(lang, "mod.unbanned", name=escape(name)))
-
-
-@router.message(Command("groupstats"))
-async def cmd_groupstats(message: Message) -> None:
-    lang = await _lang(app, message.chat.id)
-    if not _is_group(message):
-        await message.answer(t(lang, "mafia.group_only"))
-        return
-    season = time.strftime("%Y-%m")
-    stats = await app.store.cached(
-        ("group", message.chat.id, season), lambda: app.store.group_stats(message.chat.id, season)
-    )
-    text = texts.group_stats_text(stats, season, lang)
-    if await app.store.chat_premium(message.chat.id):
-        lines = ["", t(lang, "gs.months")]
-        for back in range(3):
-            month = _month_back(back)
-            top = await app.store.season_top(month, chat_id=message.chat.id, limit=1)
-            m = await app.store.cached(
-                ("group", message.chat.id, month), functools.partial(app.store.group_stats, message.chat.id, month)
-            )
-            if top:
-                name, _games, wins = top[0]
-                lines.append(t(lang, "gs.month_row", month=month, players=m["players"], name=escape(name), wins=wins))
-        text += "\n".join(lines) if len(lines) > 2 else ""
-    await message.answer(text)
-
-
-def _month_back(back: int) -> str:
-    """YYYY-MM `back` months before this one."""
-    y, m = time.localtime().tm_year, time.localtime().tm_mon - back
-    while m <= 0:
-        y, m = y - 1, m + 12
-    return f"{y:04d}-{m:02d}"
-
-
-async def _pass_view(app: App, user_id: int, lang: str) -> tuple[str, Any]:
-    from tezmafia.modules.season_pass.domain.season_pass import (
-        PASS_START,
-        PASS_TIERS,
-        PASS_XP_PER_TIER,
-        active,
-        claimable,
-        tier_of,
-    )
-
-    season = time.strftime("%Y-%m")
-    if not active(season):
-        return t(lang, "pass.soon", season=PASS_START), None
-    xp, premium, taken = await app.store.pass_state(season, user_id)
-    tier = tier_of(xp)
-    left = 0 if tier >= PASS_TIERS else (tier + 1) * PASS_XP_PER_TIER - xp
-    lines = [
-        f"<b>{t(lang, 'pass.title', season=season)}</b>",
-        t(lang, "pass.progress", tier=tier, tiers=PASS_TIERS, xp=xp, left=left),
-        "",
-        t(lang, "pass.tracks"),
-    ]
-    if premium:
-        lines.append(t(lang, "pass.premium_on"))
-    return "\n".join(lines), pass_kb(len(claimable(xp, premium, taken)), premium, lang)
-
-
-@router.message(Command("pass"))
-async def cmd_pass(message: Message) -> None:
-    if not message.from_user:
-        return
-    lang = await _lang(app, message.chat.id)
-    text, kb = await _pass_view(app, message.from_user.id, lang)
-    await message.answer(text, reply_markup=kb)
-
-
-@router.callback_query(F.data.startswith("ps:"))
-async def cb_pass(query: CallbackQuery) -> None:
-    from tezmafia.modules.season_pass.domain.season_pass import active
-
-    parts = _cb_parts(query.data, 2)
-    if not parts or not query.from_user:
-        await query.answer()
-        return
-    user, lang, season = query.from_user, await _lang(app, query.from_user.id), time.strftime("%Y-%m")
-    if not active(season):
-        await query.answer()
-        return
-    if parts[1] == "buy":
-        prod = _product("pass", lang)
-        if prod is None:
-            raise RuntimeError("missing Stars product: pass")
-        title, desc, stars, _coins = prod
-        try:
-            await app.bot.send_invoice(
-                user.id,
-                title=title,
-                description=desc,
-                payload=f"pass:{user.id}:{season}",
-                currency="XTR",
-                prices=[LabeledPrice(label=title, amount=stars)],
-            )
-        except TelegramForbiddenError:
-            await query.answer(t(lang, "stars.open_dm"), show_alert=True)
-            return
-        await query.answer()
-        return
-    if parts[1] == "claim":
-        got = await app.store.claim_pass(season, user.id, user.first_name)
-        if not got["ids"]:
-            await query.answer(t(lang, "pass.nothing"), show_alert=True)
-            return
-        extra = ""
-        if got["skin"]:
-            extra += t(lang, "pass.extra_skin", name=t(lang, f"skin.{got['skin']}"))
-        if got["badge"]:
-            extra += t(lang, "pass.extra_badge")
-        await query.answer(t(lang, "pass.claimed", coins=got["coins"], gems=got["gems"], extra=extra), show_alert=True)
-        if query.message:
-            text, kb = await _pass_view(app, user.id, lang)
-            try:
-                await cast(Message, query.message).edit_text(text, reply_markup=kb)
-            except TelegramAPIError:
-                pass
-        return
-    await query.answer()
-
-
-@router.message(Command("premium"))
-async def cmd_premium(message: Message) -> None:
-    from tezmafia.modules.shop.domain.shop import GROUP_PREMIUM_STARS
-
-    lang = await _lang(app, message.chat.id)
-    if not _is_group(message):
-        await message.answer(t(lang, "mafia.group_only"))
-        return
-    active = await app.store.chat_premium(message.chat.id)
-    status = t(lang, "premium.active", date=texts.date_tag(active[0])) if active else ""
-    text = f"<b>{t(lang, 'premium.title')}</b>\n{status}\n{t(lang, 'premium.pitch', stars=GROUP_PREMIUM_STARS)}"
-    await message.answer(text.replace("\n\n", "\n"), reply_markup=premium_kb(message.chat.id, lang))
-
-
-@router.callback_query(F.data.startswith("gp:"))
-async def cb_premium(query: CallbackQuery) -> None:
-    """Any member: the subscription link goes to their private chat (payload gp:<payer>:<group>)."""
-    parts = _cb_parts(query.data, 2)
-    if not parts or not query.from_user or not parts[1].lstrip("-").isdigit():
-        await query.answer()
-        return
-    user_id, chat_id = query.from_user.id, int(parts[1])
-    lang = await _lang(app, user_id)
-    prod = _product("gp", lang)
-    if prod is None:
-        raise RuntimeError("missing Stars product: gp")
-    title, desc, stars, _coins = prod
-    group = query.message.chat.title if query.message and query.message.chat.title else str(chat_id)
-    try:
-        link = await app.bot.create_invoice_link(
-            title=title,
-            description=desc,
-            payload=f"gp:{user_id}:{chat_id}",
-            currency="XTR",
-            prices=[LabeledPrice(label=title, amount=stars)],
-            subscription_period=VIP_PERIOD,
-        )
-        await app.bot.send_message(
-            user_id, t(lang, "premium.link_dm", title=escape(group)), reply_markup=link_kb(title, link)
-        )
-    except TelegramForbiddenError:
-        await query.answer(t(lang, "stars.open_dm"), show_alert=True)
-        return
-    await query.answer(t(lang, "premium.link_sent"), show_alert=True)
-
-
-async def _activate_premium(app: App, pay: Any, user: Any, lang: str, message: Message) -> None:
-    parts = pay.invoice_payload.split(":")
-    chat_id = int(parts[2]) if len(parts) > 2 and parts[2].lstrip("-").isdigit() else 0
-    if not chat_id:
-        log.error("premium payment without a group: %s", pay.invoice_payload)
-        return
-    until = float(pay.subscription_expiration_date or (time.time() + VIP_PERIOD))
-    title = ""
-    try:
-        title = (await chat_info(app.bot, chat_id)).title or ""
-    except TelegramAPIError:
-        log.info("premium: group title unavailable chat=%s", chat_id)
-    await app.store.set_chat_premium(chat_id, user.id, until, title)
-    note = t(await _lang(app, chat_id), "premium.paid", name=escape(user.first_name), date=texts.date_tag(until))
-    await message.answer(note)
-    try:
-        await app.bot.send_message(chat_id, note)
-    except TelegramAPIError:
-        log.info("premium: group announcement failed chat=%s", chat_id)
 
 
 async def _seat_bots(app: App, game: Game, user_id: int, count: int, lang: str) -> str | None:
@@ -2298,123 +1440,6 @@ async def cb_addbot(query: CallbackQuery) -> None:
             return
         refusal = await _seat_bots(app, game, query.from_user.id, 1, lang)
     await query.answer(refusal or "🤖", show_alert=bool(refusal))
-
-
-def _skins_text(gems: int, lang: str) -> str:
-    from tezmafia.modules.shop.domain.shop import SKIN_COST
-
-    return f"<b>{t(lang, 'skins.title')}</b>\n{t(lang, 'skins.body', cost=SKIN_COST, gems=gems)}"
-
-
-@router.message(Command("skins"))
-async def cmd_skins(message: Message) -> None:
-    if not message.from_user:
-        return
-    lang = await _lang(app, message.chat.id)
-    worn, owned = await app.store.skins_of(message.from_user.id)
-    gems = (await app.store.get_account(message.from_user.id))["gems"]
-    await _answer_with_photo(
-        message, "raven/skins/preview.jpg", _skins_text(gems, lang), reply_markup=skins_kb(owned, worn, lang)
-    )
-
-
-@router.callback_query(F.data.startswith("sk:"))
-async def cb_skin(query: CallbackQuery) -> None:
-    from tezmafia.modules.shop.domain.shop import SKIN_COST, SKINS
-
-    parts = _cb_parts(query.data, 2)
-    if not parts or not query.from_user or not query.message:
-        await query.answer()
-        return
-    user = query.from_user
-    lang = await _lang(app, user.id)
-    if parts[1] == "off":
-        await app.store.take_off_skin(user.id)
-        note = t(lang, "skins.removed")
-    elif parts[1] in SKINS:
-        result = await app.store.buy_skin(user.id, user.first_name, parts[1], SKIN_COST)
-        note = t(lang, {"bought": "skins.bought", "owned": "skins.worn", "no_gems": "gems.no_gems"}[result])
-    else:
-        await query.answer()
-        return
-    await query.answer(note, show_alert=True)
-    worn, owned = await app.store.skins_of(user.id)
-    gems = (await app.store.get_account(user.id))["gems"]
-    try:
-        await cast(Message, query.message).edit_caption(
-            caption=_skins_text(gems, lang), reply_markup=skins_kb(owned, worn, lang)
-        )
-    except TelegramAPIError:
-        await query.message.answer(_skins_text(gems, lang), reply_markup=skins_kb(owned, worn, lang))
-
-
-@router.message(Command("weekly"))
-async def cmd_weekly(message: Message, command: CommandObject) -> None:
-    """Owner only: /weekly shows the digest and the funnel; /weekly post also posts it to the channel."""
-    from tezmafia.modules.social.domain.social import week_key
-
-    if not message.from_user or message.from_user.id != app.settings.owner_id:
-        return
-    text = await app.weekly_digest(week_key(), post=(command.args or "").strip() == "post")
-    await message.answer(text)
-
-
-@router.message(Command("privacy"))
-async def cmd_privacy(message: Message) -> None:
-    lang = await _lang(app, message.chat.id)
-    await message.answer(texts.privacy_text(lang, app.settings.retention_days), link_preview_options=NO_PREVIEW)
-
-
-@router.message(Command("terms"))
-async def cmd_terms(message: Message) -> None:
-    lang = await _lang(app, message.chat.id)
-    await message.answer(texts.terms_text(lang), link_preview_options=NO_PREVIEW)
-
-
-@router.message(Command("paysupport"))
-async def cmd_paysupport(message: Message, command: CommandObject) -> None:
-    """Telegram requires bots that sell for Stars to answer /paysupport; requests go to the owner."""
-    lang = await _lang(app, message.chat.id)
-    request = (command.args or "").strip()
-    if not request or not message.from_user:
-        await message.answer(t(lang, "paysupport.help"))
-        return
-    user = message.from_user
-    who = f"@{user.username}" if user.username else user.first_name
-    await app.alerts.send(
-        f"paysupport:{user.id}:{message.message_id}",
-        f"💬 /paysupport\nKimdan: {who} (id {user.id}, chat {message.chat.id})\n\n{request[:3000]}",
-    )
-    await message.answer(t(lang, "paysupport.sent"))
-
-
-@router.message(Command("deletemydata"))
-async def cmd_deletemydata(message: Message) -> None:
-    lang = await _lang(app, message.chat.id)
-    if message.chat.type != ChatType.PRIVATE:
-        await message.answer(t(lang, "dm.only"))
-        return
-    await message.answer(t(lang, "delete.ask"), reply_markup=delete_kb(lang))
-
-
-@router.callback_query(F.data.startswith("del:"))
-async def cb_delete(query: CallbackQuery) -> None:
-    parts = _cb_parts(query.data, 2)
-    if not parts or not query.from_user or not query.message:
-        await query.answer()
-        return
-    lang = await _lang(app, query.from_user.id)
-    if parts[1] != "yes":
-        await query.answer()
-        await cast(Message, query.message).edit_text(t(lang, "delete.cancelled"))
-        return
-    if await app.store.by_user_lobby_or_live(query.from_user.id):
-        await query.answer(t(lang, "delete.busy"), show_alert=True)
-        return
-    result = await app.store.delete_user(query.from_user.id)
-    log.info("user data deleted user=%s %s", query.from_user.id, result)
-    await query.answer()
-    await cast(Message, query.message).edit_text(t(lang, "delete.done"))
 
 
 @router.message(Command("startgame"))
@@ -2507,7 +1532,6 @@ async def cmd_start(message: Message, command: CommandObject) -> None:
         await cmd_mafia(message)
         return
     lang = await _lang(app, message.chat.id)
-    from tezmafia.modules.retention.domain.retention import normalize_source
 
     await app.store.record_source(message.from_user.id, normalize_source(payload))
     if payload.startswith("ref_") and payload[4:].isdigit():
@@ -2762,104 +1786,6 @@ async def cb_lynch(query: CallbackQuery) -> None:
         await query.answer(t(lang, "cb.yes" if bit == "1" else "cb.no"))
 
 
-@router.callback_query(F.data.startswith("lang:"))
-async def cb_lang(query: CallbackQuery) -> None:
-    parts = _cb_parts(query.data, 2)
-    if not parts or not query.message or not query.from_user:
-        await query.answer()
-        return
-    lang = parts[1]
-    chat = query.message.chat
-    if chat.type in {ChatType.GROUP, ChatType.SUPERGROUP} and not await _is_admin(app, chat.id, query.from_user.id):
-        await query.answer(t(await _lang(app, chat.id), "lang.admin_only"), show_alert=True)
-        return
-    saved = await app.store.set_lang(chat.id, lang)
-    await query.answer(texts.lang_switched(saved))
-    await query.message.answer(texts.lang_switched(saved))
-
-
-@router.callback_query(F.data.startswith("m:"))
-async def cb_menu(query: CallbackQuery) -> None:
-    if not query.from_user or not query.data:
-        return
-    action = query.data.split(":", 1)[1]
-    await query.answer()
-    if not query.message:
-        return
-    lang = await _lang(app, query.message.chat.id)
-    if action == "profile":
-        acc = await app.store.get_account(query.from_user.id)
-        await _answer_with_photo(
-            cast(Message, query.message),
-            media("menu_profile"),
-            texts.profile_text(
-                acc["name"] or query.from_user.first_name,
-                acc["games"],
-                acc["wins"],
-                acc["coins"],
-                acc["gems"],
-                acc["inventory"],
-                acc.get("next_role", ""),
-                vip_until=acc.get("vip_until"),
-                badge=acc.get("badge", ""),
-                xp=acc.get("xp", 0),
-                achievements=await app.store.achievement_count(query.from_user.id),
-                recruiter=await app.store.has_ref_title(query.from_user.id),
-                lang=lang,
-            ),
-        )
-        return
-    if action == "shop":
-        acc = await app.store.get_account(query.from_user.id)
-        await _answer_with_photo(
-            cast(Message, query.message),
-            media("menu_shop"),
-            texts.shop_text(acc["coins"], acc["gems"], acc["inventory"], lang),
-            reply_markup=shop_kb(lang),
-        )
-        return
-    if action == "roles":
-        await query.message.answer(texts.roles_catalog(lang), reply_markup=roles_kb(lang))
-        return
-    if action == "gems":
-        acc = await app.store.get_account(query.from_user.id)
-        owned = await app.store.owned_badges(query.from_user.id)
-        await query.message.answer(texts.gems_text(acc["gems"], lang), reply_markup=gems_kb(owned, acc["badge"], lang))
-        return
-    if action == "lang":
-        private = query.message.chat.type == ChatType.PRIVATE
-        hidden = await app.store.recruiter_hidden(query.from_user.id) if private else None
-        await query.message.answer(texts.settings_text(lang), reply_markup=lang_kb(lang, hidden))
-        return
-    if action == "chats":
-        games = await app.store.games_for_user(query.from_user.id)
-        await query.message.answer(
-            texts.chats_text(len(games), lang),
-            reply_markup=chats_kb(games, app.settings.bot_username, lang),
-        )
-
-
-@router.callback_query(F.data.startswith("buy:"))
-async def cb_buy(query: CallbackQuery) -> None:
-    if not query.from_user or not query.data:
-        return
-    lang = await _lang(app, query.from_user.id)
-    item_key = query.data.split(":", 1)[1]
-    ok, reason = await app.store.buy_item(query.from_user.id, query.from_user.first_name, item_key)
-    await query.answer(texts.action_reason(reason if not ok else "bought", lang), show_alert=True)
-    if query.message:
-        acc = await app.store.get_account(query.from_user.id)
-        text = texts.shop_text(acc["coins"], acc["gems"], acc["inventory"], lang)
-        try:
-            # The shop may be a photo with the text as its caption.
-            if cast(Message, query.message).photo:
-                await cast(Message, query.message).edit_caption(caption=text, reply_markup=shop_kb(lang))
-            else:
-                await cast(Message, query.message).edit_text(text, reply_markup=shop_kb(lang))
-        except TelegramAPIError:
-            pass
-
-
 @router.errors()
 async def on_error(event: ErrorEvent) -> bool:
     """Last line of defence: log, tell the user something failed, alert the owner."""
@@ -2878,173 +1804,7 @@ async def on_error(event: ErrorEvent) -> bool:
     return True
 
 
-def _product(key: str, lang: str) -> tuple[str, str, int, int] | None:
-    """(title, description, stars, coins) for a Stars product key, or None."""
-    if key == "vip":
-        return "TezMafia VIP", t(lang, "stars.inv_desc_vip"), VIP_STARS, 0
-    if key == "pass":
-        from tezmafia.modules.season_pass.domain.season_pass import PASS_STARS
-
-        season = time.strftime("%Y-%m")
-        return f"Qorashahar pass {season}", t(lang, "pass.inv_desc", season=season), PASS_STARS, 0
-    if key == "gp":
-        from tezmafia.modules.shop.domain.shop import GROUP_PREMIUM_STARS
-
-        title = "TezMafia Premium"
-        return title, t(lang, "premium.inv_desc", title=title), GROUP_PREMIUM_STARS, 0
-    if key in STAR_PACKS:
-        stars, coins = STAR_PACKS[key]
-        return t(lang, "stars.inv_title_pack", coins=coins), t(lang, "stars.inv_desc_pack", coins=coins), stars, coins
-    return None
-
-
-@router.callback_query(F.data.startswith("st:"))
-async def cb_stars(query: CallbackQuery) -> None:
-    """Send a Stars invoice (or the VIP subscription link) to the buyer's private chat."""
-    parts = _cb_parts(query.data, 2)
-    if not parts or not query.from_user:
-        await query.answer()
-        return
-    user_id = query.from_user.id
-    lang = await _lang(app, user_id)
-    product = _product(parts[1], lang)
-    if not product:
-        await query.answer()
-        return
-    title, desc, stars, _coins = product
-    payload = f"{parts[1]}:{user_id}"
-    try:
-        if parts[1] == "vip":
-            link = await app.bot.create_invoice_link(
-                title=title,
-                description=desc,
-                payload=payload,
-                currency="XTR",
-                prices=[LabeledPrice(label=title, amount=stars)],
-                subscription_period=VIP_PERIOD,
-            )
-            await app.bot.send_message(user_id, t(lang, "stars.vip_link"), reply_markup=link_kb(title, link))
-        else:
-            await app.bot.send_invoice(
-                user_id,
-                title=title,
-                description=desc,
-                payload=payload,
-                currency="XTR",
-                prices=[LabeledPrice(label=title, amount=stars)],
-            )
-    except TelegramForbiddenError:
-        await query.answer(t(lang, "stars.open_dm"), show_alert=True)
-        return
-    private = query.message is not None and query.message.chat.type == ChatType.PRIVATE
-    await query.answer(None if private else t(lang, "stars.sent_dm"), show_alert=not private)
-
-
-@router.pre_checkout_query()
-async def on_pre_checkout(query: PreCheckoutQuery) -> None:
-    """Telegram waits up to 10 s for this answer; reject anything that does not match our catalogue."""
-    lang = await _lang(app, query.from_user.id)
-    key, _, rest = query.invoice_payload.partition(":")
-    owner = rest.split(":")[0]  # "gp:<user>:<chat>" carries the group after the payer
-    product = _product(key, lang)
-    ok = (
-        product is not None
-        and owner == str(query.from_user.id)
-        and query.currency == "XTR"
-        and query.total_amount == product[2]
-    )
-    await query.answer(ok=ok, error_message=None if ok else t(lang, "stars.bad_payload"))
-
-
-@router.message(F.successful_payment)
-async def on_paid(message: Message) -> None:
-    pay = message.successful_payment
-    if not pay or not message.from_user:
-        return
-    user = message.from_user
-    lang = await _lang(app, user.id)
-    key = pay.invoice_payload.partition(":")[0]
-    product = _product(key, lang)
-    coins = product[3] if product else 0
-    fresh = await app.store.record_payment(
-        pay.telegram_payment_charge_id, user.id, user.first_name, key, pay.total_amount, coins
-    )
-    if not fresh:
-        return  # replayed update: already credited
-    who = f"@{user.username}" if user.username else user.first_name
-    await app.alerts.send(
-        f"paid:{pay.telegram_payment_charge_id}", f"💰 +{pay.total_amount}⭐ {key} — {who} (id {user.id})"
-    )
-    if key == "vip":
-        until = float(pay.subscription_expiration_date or (time.time() + VIP_PERIOD))
-        await app.store.set_vip(user.id, user.first_name, until)
-        await message.answer(t(lang, "stars.paid_vip", date=texts.date_tag(until)))
-        return
-    if key == "gp":
-        await _activate_premium(app, pay, user, lang, message)
-        return
-    if key == "pass":
-        parts = pay.invoice_payload.split(":")
-        season = parts[2] if len(parts) > 2 else time.strftime("%Y-%m")
-        await app.store.set_pass_premium(season, user.id)
-        await message.answer(t(lang, "pass.paid", season=season))
-        return
-    acc = await app.store.get_account(user.id)
-    await message.answer(t(lang, "stars.paid_coins", coins=coins, balance=acc["coins"]))
-
-
-@router.message(Command("refund"))
-async def cmd_refund(message: Message, command: CommandObject) -> None:
-    """Owner only: /refund <telegram_payment_charge_id> returns the Stars and takes the goods back."""
-    if not message.from_user or message.from_user.id != app.settings.owner_id:
-        return
-    charge = (command.args or "").strip()
-    pay = await app.store.refund(charge) if charge else None
-    if not pay:
-        await message.answer("Topilmadi yoki allaqachon qaytarilgan.", parse_mode=None)
-        return
-    try:
-        await app.bot.refund_star_payment(pay.user_id, charge)
-        if pay.product in ("vip", "gp"):
-            await app.bot.edit_user_star_subscription(pay.user_id, charge, is_canceled=True)
-    except TelegramAPIError as exc:
-        await message.answer(f"Bazada belgilandi, lekin Telegram rad etdi: {exc}", parse_mode=None)
-        return
-    await message.answer(f"Qaytarildi: {pay.stars}⭐ → {pay.user_id} ({pay.product})", parse_mode=None)
-
-
-@router.callback_query(F.data.startswith("gb:"))
-async def cb_badge(query: CallbackQuery) -> None:
-    parts = _cb_parts(query.data, 2)
-    if not parts or not query.from_user or not query.message:
-        await query.answer()
-        return
-    user = query.from_user
-    lang = await _lang(app, user.id)
-    if parts[1] == "off":
-        await app.store.take_off_badge(user.id)
-        note = t(lang, "gems.removed")
-    elif parts[1] in BADGES or parts[1] in SPECIAL_BADGES:
-        result = await app.store.buy_badge(user.id, user.first_name, parts[1])
-        if result == "no_item":
-            await query.answer()
-            return
-        note = t(lang, {"bought": "gems.bought", "owned": "gems.equipped", "no_gems": "gems.no_gems"}[result])
-    else:
-        await query.answer()
-        return
-    await query.answer(note, show_alert=True)
-    acc = await app.store.get_account(user.id)
-    owned = await app.store.owned_badges(user.id)
-    try:
-        await cast(Message, query.message).edit_text(
-            texts.gems_text(acc["gems"], lang), reply_markup=gems_kb(owned, acc["badge"], lang)
-        )
-    except TelegramAPIError:
-        pass
-
-
-@router.message(F.chat.type == ChatType.PRIVATE, F.text, ~F.text.startswith("/"))
+@catchall.message(F.chat.type == ChatType.PRIVATE, F.text, ~F.text.startswith("/"))
 async def on_last_words(message: Message) -> None:
     """The first plain message an eliminated player sends within the window goes to the group."""
     if not message.from_user or not message.text:
@@ -3080,7 +1840,7 @@ async def _relay_dead(app: App, message: Message) -> None:
             await app.dm(p.user_id, text)
 
 
-@router.message(F.chat.type.in_({ChatType.GROUP, ChatType.SUPERGROUP}))
+@catchall.message(F.chat.type.in_({ChatType.GROUP, ChatType.SUPERGROUP}))
 async def night_delete(message: Message) -> None:
     if not message.from_user or message.from_user.is_bot:
         return
@@ -3338,6 +2098,7 @@ async def run() -> None:
     bot.session.middleware(RetryAfterMiddleware())
     app = App(settings, store, bot)
     dp = Dispatcher()
+    dp["app"] = app
     dp.update.outer_middleware(UpdateLogContext())
     dp.message.middleware(HandlerLogContext())
     dp.update.outer_middleware(ActivityMiddleware(store))
@@ -3385,3 +2146,17 @@ async def run() -> None:
         if web_runner:
             await web_runner.cleanup()
         instance.release()
+
+
+router.include_router(season_pass_handlers.router)
+router.include_router(shop_handlers.router)
+router.include_router(progress_handlers.router)
+router.include_router(stats_handlers.router)
+router.include_router(social_handlers.router)
+router.include_router(retention_handlers.router)
+router.include_router(clans_handlers.router)
+router.include_router(schedule_handlers.router)
+router.include_router(chat_handlers.router)
+router.include_router(moderation_handlers.router)
+router.include_router(legal_handlers.router)
+router.include_router(catchall)

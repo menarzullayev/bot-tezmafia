@@ -12,7 +12,9 @@ from tests.test_bot_e2e import FakeBot, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, start
+from tezmafia.modules.legal.presentation import handlers as legal_handlers
 from tezmafia.modules.season_pass.domain import season_pass as sp
+from tezmafia.modules.season_pass.presentation import handlers as season_pass_handlers
 from tezmafia.shared.i18n import t
 
 SEASON = time.strftime("%Y-%m")
@@ -50,12 +52,13 @@ def test_ladder_rules() -> None:
 @pytest.mark.asyncio
 async def test_no_pass_before_the_start(app: App, monkeypatch) -> None:
     monkeypatch.setattr(sp, "PASS_START", "2999-01")
+    monkeypatch.setattr(season_pass_handlers, "PASS_START", "2999-01")
     g = _ready_game(5)
     start(g)
     g.winner, g.phase = "town", Phase.FINISHED
     await app.record_stats(g)
     assert await app.store.pass_state(SEASON, 100) == (0, False, set())
-    text, kb = await botmod._pass_view(botmod.app, 100, "uz")
+    text, kb = await season_pass_handlers._pass_view(botmod.app, 100, "uz")
     assert text == t("uz", "pass.soon", season="2999-01")
     assert kb is None
 
@@ -124,7 +127,7 @@ async def test_paid_track_purchase_and_refund(app: App, monkeypatch) -> None:
         total_amount=sp.PASS_STARS,
         answer=AsyncMock(),
     )
-    await botmod.on_pre_checkout(q)  # type: ignore[arg-type]
+    await legal_handlers.on_pre_checkout(q, botmod.app)  # type: ignore[arg-type]
     assert q.answer.await_args.kwargs["ok"] is True
     pay = SimpleNamespace(
         invoice_payload=f"pass:7:{SEASON}",
@@ -135,7 +138,7 @@ async def test_paid_track_purchase_and_refund(app: App, monkeypatch) -> None:
     msg = SimpleNamespace(
         successful_payment=pay, from_user=SimpleNamespace(id=7, first_name="A", username=None), answer=AsyncMock()
     )
-    await botmod.on_paid(msg)  # type: ignore[arg-type]
+    await legal_handlers.on_paid(msg, botmod.app)  # type: ignore[arg-type]
     assert (await app.store.pass_state(SEASON, 7))[1] is True
     msg.answer.assert_awaited_with(t("uz", "pass.paid", season=SEASON))
     await app.store.refund("px")
@@ -150,7 +153,7 @@ async def test_pass_view_and_buttons(app: App, monkeypatch) -> None:
         from sqlalchemy import text
 
         await conn.execute(text("UPDATE pass_progress SET xp = 230 WHERE user_id = 7"))
-    text_, kb = await botmod._pass_view(botmod.app, 7, "uz")
+    text_, kb = await season_pass_handlers._pass_view(botmod.app, 7, "uz")
     assert t("uz", "pass.progress", tier=2, tiers=20, xp=230, left=70) in text_
     assert t("uz", "pass.premium_on") in text_
     buttons = [b.callback_data for row in kb.inline_keyboard for b in row]
@@ -162,7 +165,7 @@ async def test_pass_view_and_buttons(app: App, monkeypatch) -> None:
         message=None,
         answer=AsyncMock(side_effect=lambda text=None, **k: answers.append(text)),
     )
-    await botmod.cb_pass(cq)  # type: ignore[arg-type]
+    await season_pass_handlers.cb_pass(cq, botmod.app)  # type: ignore[arg-type]
     assert answers[-1].startswith(t("uz", "pass.claimed", coins=30 + 30, gems=2, extra="")[:10])
-    await botmod.cb_pass(cq)  # type: ignore[arg-type]
+    await season_pass_handlers.cb_pass(cq, botmod.app)  # type: ignore[arg-type]
     assert answers[-1] == t("uz", "pass.nothing")

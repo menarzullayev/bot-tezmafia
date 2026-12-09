@@ -232,7 +232,6 @@ async def test_handlers(app: App) -> None:
         cb_vote_clear,
         cmd_action,
         cmd_cancel,
-        cmd_help,
         cmd_join,
         cmd_mafia,
         cmd_start,
@@ -240,6 +239,7 @@ async def test_handlers(app: App) -> None:
         cmd_status,
         cmd_vote,
     )
+    from tezmafia.modules.chat.presentation.handlers import cmd_help
 
     user = User(id=100, is_bot=False, first_name="Host", username="host")
     chat = Chat(id=-50, type=ChatType.GROUP, title="T")
@@ -247,7 +247,7 @@ async def test_handlers(app: App) -> None:
     await cmd_mafia(msg)
     await cmd_join(msg)
     await cmd_status(msg)
-    await cmd_help(msg)
+    await cmd_help(msg, botmod.app)
     await cmd_cancel(msg)
     await cmd_startgame(msg)
     priv = FakeMsg(user, Chat(id=100, type=ChatType.PRIVATE), "/start g_none", app.bot)

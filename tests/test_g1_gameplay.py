@@ -14,6 +14,7 @@ from aiogram.types import Chat
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
+from tezmafia.modules.chat.presentation import handlers as chat_handlers
 from tezmafia.modules.game.domain.engine import Phase, begin_night, begin_voting, cancel, set_vote, start
 from tezmafia.modules.game.domain.roles import SPECIALS, bag_for, chaos_bag, without
 from tezmafia.runtime.store import Store
@@ -98,7 +99,7 @@ def _cfg_query(data: str, user_id: int = 100) -> SimpleNamespace:
 @pytest.mark.asyncio
 async def test_role_toggles_are_admin_only(app: App) -> None:
     q = _cfg_query("cfr:maniac")
-    await botmod.cb_config_role(q)  # type: ignore[arg-type]
+    await chat_handlers.cb_config_role(q, botmod.app)  # type: ignore[arg-type]
     assert q.answer.await_args.args[0] == t("uz", "config.admin_only")
     assert (await app.chat_cfg(-77))["off"] == []
 
@@ -106,18 +107,18 @@ async def test_role_toggles_are_admin_only(app: App) -> None:
 @pytest.mark.asyncio
 async def test_admin_switches_roles_off_and_on(app: App) -> None:
     app.bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="creator"))  # type: ignore[method-assign]
-    await botmod.cb_config_role(_cfg_query("cfr:maniac"))  # type: ignore[arg-type]
-    await botmod.cb_config_role(_cfg_query("cfr:mage"))  # type: ignore[arg-type]
+    await chat_handlers.cb_config_role(_cfg_query("cfr:maniac"), botmod.app)  # type: ignore[arg-type]
+    await chat_handlers.cb_config_role(_cfg_query("cfr:mage"), botmod.app)  # type: ignore[arg-type]
     assert (await app.chat_cfg(-77))["off"] == ["maniac", "mage"]
-    await botmod.cb_config_role(_cfg_query("cfr:maniac"))  # type: ignore[arg-type]
+    await chat_handlers.cb_config_role(_cfg_query("cfr:maniac"), botmod.app)  # type: ignore[arg-type]
     assert (await app.chat_cfg(-77))["off"] == ["mage"]
     bad = _cfg_query("cfr:mafia")  # core role: not toggleable
-    await botmod.cb_config_role(bad)  # type: ignore[arg-type]
+    await chat_handlers.cb_config_role(bad, botmod.app)  # type: ignore[arg-type]
     assert (await app.chat_cfg(-77))["off"] == ["mage"]
-    await botmod.cb_config(_cfg_query("cfg:anon"))  # type: ignore[arg-type]
+    await chat_handlers.cb_config(_cfg_query("cfg:anon"), botmod.app)  # type: ignore[arg-type]
     assert (await app.chat_cfg(-77))["anon"] is True
     roles_screen = _cfg_query("cfg:roles")
-    await botmod.cb_config(roles_screen)  # type: ignore[arg-type]
+    await chat_handlers.cb_config(roles_screen, botmod.app)  # type: ignore[arg-type]
     assert roles_screen.message.edit_text.await_args.args[0] == t("uz", "config.roles_title")
 
 
