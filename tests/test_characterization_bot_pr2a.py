@@ -287,20 +287,64 @@ async def test_subscribe_callback_success_and_unsubscribe_alerts(app: App, monke
     assert q2.answer.await_args.kwargs["show_alert"] is True
 
 
+def _no_sleep(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Record the dm() waits instead of sleeping (no real time passes)."""
+    waits: list[float] = []
+
+    async def fake_sleep(seconds: float, *a: object, **k: object) -> None:
+        waits.append(seconds)
+
+    monkeypatch.setattr(botmod.asyncio, "sleep", fake_sleep)
+    return waits
+
+
 @pytest.mark.asyncio
-async def test_dm_send_is_attempted_once_on_network_error(app: App, monkeypatch) -> None:
-    # a repeated send is a visible duplicate, so the send is not retried (0008.81)
+async def test_dm_network_error_is_retried_once_after_one_second(app: App, monkeypatch) -> None:
+    waits = _no_sleep(monkeypatch)
+    send = AsyncMock(side_effect=[TelegramNetworkError(method=MagicMock(), message="reset"), None])
+    monkeypatch.setattr(app.bot, "send_message", send)
+    assert await app.dm(101, "hi") is True
+    assert send.await_count == 2
+    assert waits == [1]
+
+
+@pytest.mark.asyncio
+async def test_dm_network_error_twice_gives_up(app: App, monkeypatch) -> None:
+    waits = _no_sleep(monkeypatch)
     send = AsyncMock(side_effect=TelegramNetworkError(method=MagicMock(), message="reset"))
     monkeypatch.setattr(app.bot, "send_message", send)
     assert await app.dm(101, "hi") is False
-    assert send.await_count == 1
+    assert send.await_count == 2
+    assert waits == [1]
 
 
 @pytest.mark.asyncio
 async def test_dm_flood_wait_is_waited_out_then_sent_once_more(app: App, monkeypatch) -> None:
     from aiogram.exceptions import TelegramRetryAfter
 
-    send = AsyncMock(side_effect=[TelegramRetryAfter(method=MagicMock(), message="slow", retry_after=0), None])
+    waits = _no_sleep(monkeypatch)
+    send = AsyncMock(side_effect=[TelegramRetryAfter(method=MagicMock(), message="slow", retry_after=7), None])
     monkeypatch.setattr(app.bot, "send_message", send)
     assert await app.dm(101, "hi") is True
     assert send.await_count == 2
+    assert waits == [7.5]
+
+
+@pytest.mark.asyncio
+async def test_dm_bad_request_is_not_retried(app: App, monkeypatch) -> None:
+    waits = _no_sleep(monkeypatch)
+    send = AsyncMock(side_effect=TelegramBadRequest(method=MagicMock(), message="chat not found"))
+    monkeypatch.setattr(app.bot, "send_message", send)
+    assert await app.dm(101, "hi") is False
+    assert send.await_count == 1
+    assert waits == []
+
+
+@pytest.mark.asyncio
+async def test_dm_uses_only_the_overall_limit_per_chat_is_not_tracked(app: App, monkeypatch) -> None:
+    # Two game DMs to one player back to back: no per-chat 1/s wait (only mass sends and the schedule notice use it).
+    _no_sleep(monkeypatch)
+    monkeypatch.setattr(app.bot, "send_message", AsyncMock())
+    assert await app.dm(101, "role") is True
+    assert await app.dm(101, "instructions") is True
+    assert app.send_limiter.tracked_chats == 0

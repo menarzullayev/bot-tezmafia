@@ -58,6 +58,12 @@ class TelegramSendLimiter:
         async with self._chat_limiter(chat_id), self._global:
             yield
 
+    @asynccontextmanager
+    async def global_slot(self) -> AsyncIterator[None]:
+        """Wait for the overall budget only: single messages (game DMs) that are not a mass send."""
+        async with self._global:
+            yield
+
     @property
     def tracked_chats(self) -> int:
         return len(self._chats)

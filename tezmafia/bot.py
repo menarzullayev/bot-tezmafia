@@ -16,7 +16,14 @@ from typing import Any, cast
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ChatMemberStatus, ChatType, ParseMode
-from aiogram.exceptions import TelegramAPIError, TelegramBadRequest, TelegramForbiddenError, TelegramRetryAfter
+from aiogram.exceptions import (
+    TelegramAPIError,
+    TelegramBadRequest,
+    TelegramForbiddenError,
+    TelegramNetworkError,
+    TelegramRetryAfter,
+    TelegramServerError,
+)
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import (
     BotCommand,
@@ -319,32 +326,40 @@ class App:
             log.exception("photo/send failed chat=%s name=%s", chat_id, name)
             return None
 
+    async def _send_dm(self, user_id: int, text: str, **kwargs: Any) -> None:
+        # Single messages use the overall budget only; per-chat limits are for mass sends (0008.82).
+        async with self.send_limiter.global_slot():
+            await self.bot.send_message(
+                user_id,
+                text,
+                parse_mode=ParseMode.HTML,
+                link_preview_options=NO_PREVIEW,
+                **kwargs,
+            )
+
     async def dm(self, user_id: int, text: str, **kwargs: Any) -> bool:
         if is_bot(user_id):
             return True
-        for attempt in (1, 2):
-            try:
-                async with self.send_limiter.slot(user_id):
-                    await self.bot.send_message(
-                        user_id,
-                        text,
-                        parse_mode=ParseMode.HTML,
-                        link_preview_options=NO_PREVIEW,
-                        **kwargs,
-                    )
-                return True
-            except TelegramForbiddenError, TelegramBadRequest:
-                return False
-            except TelegramRetryAfter as exc:
-                # Telegram refused the message before accepting it, so a resend after the full wait is safe (0008.81).
-                if attempt == 2:
-                    return False
-                await asyncio.sleep(exc.retry_after + 0.5)
-            except TelegramAPIError:
-                # A network error may come after Telegram accepted the message: never resend it (0008.81).
-                log.warning("dm failed user=%s", user_id, exc_info=True)
-                return False
-        return False
+        try:
+            await self._send_dm(user_id, text, **kwargs)
+            return True
+        except TelegramForbiddenError, TelegramBadRequest:
+            return False
+        except TelegramRetryAfter as exc:
+            # Refused before Telegram accepted it: the full flood wait, then one more try (0008.81).
+            await asyncio.sleep(exc.retry_after + 0.5)
+        except TelegramNetworkError, TelegramServerError:
+            # Kept from the original code (0008.97): a repeated DM is harmless in the game, a lost one breaks it.
+            log.warning("dm failed user=%s, retrying once", user_id, exc_info=True)
+            await asyncio.sleep(1)
+        except TelegramAPIError:
+            log.warning("dm failed user=%s", user_id, exc_info=True)
+            return False
+        try:
+            await self._send_dm(user_id, text, **kwargs)
+            return True
+        except TelegramAPIError:
+            return False
 
     async def dm_photo(self, user_id: int, name: str | None, text: str, **kwargs: Any) -> bool:
         """DM with a picture; any failure other than a closed DM falls back to the plain text DM."""
