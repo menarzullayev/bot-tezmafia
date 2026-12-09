@@ -190,7 +190,7 @@ async def test_skin_buy_without_gems_says_no_gems(app: App) -> None:
     skin = next(iter(SKINS))
     q = _query(f"sk:{skin}", user_id=101)
     await botmod.cb_skin(q)  # type: ignore[arg-type]
-    lang = await botmod._lang(101)
+    lang = await botmod._lang(botmod.app, 101)
     assert q.answer.await_args.args[0] == t(lang, "gems.no_gems")
 
 
@@ -273,7 +273,7 @@ async def test_subscribe_callback_rejects_negative_chat_id(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_subscribe_callback_success_and_unsubscribe_alerts(app: App, monkeypatch) -> None:
-    lang = await botmod._lang(101)
+    lang = await botmod._lang(botmod.app, 101)
     monkeypatch.setattr(app.store, "subscribe", AsyncMock(return_value=True))
     q = _query("sub:123", user_id=101)
     await botmod.cb_subscribe(q)  # type: ignore[arg-type]

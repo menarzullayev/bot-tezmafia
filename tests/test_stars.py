@@ -200,7 +200,7 @@ async def test_joining_player_wears_badge(app: App) -> None:
     await app.store.buy_badge(7, "U", "rose")
     g = new_game(-1, 7)
     join(g, 7, "U", None)
-    await botmod._wear_badge(g, 7)
+    await botmod._wear_badge(botmod.app, g, 7)
     assert g.by_user(7).html_label().startswith("🌹 ")
 
 

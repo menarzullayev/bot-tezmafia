@@ -250,7 +250,7 @@ async def test_top_view_lists_recruiters_with_the_title(app: App) -> None:
     async with app.store.session() as s:
         await s.execute(text("INSERT INTO referral_tiers (user_id, tier, at) VALUES (10, 25, 0)"))
         await s.commit()
-    view = await botmod._top_view("recruit", 1, "uz")
+    view = await botmod._top_view(botmod.app, "recruit", 1, "uz")
     assert t("uz", "top.recruit", month=_month_key()) in view
     assert "Ann 🤝 Qorashahar recruiter" in view
     assert "Bob —" in view

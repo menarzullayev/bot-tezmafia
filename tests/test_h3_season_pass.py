@@ -55,7 +55,7 @@ async def test_no_pass_before_the_start(app: App, monkeypatch) -> None:
     g.winner, g.phase = "town", Phase.FINISHED
     await app.record_stats(g)
     assert await app.store.pass_state(SEASON, 100) == (0, False, set())
-    text, kb = await botmod._pass_view(100, "uz")
+    text, kb = await botmod._pass_view(botmod.app, 100, "uz")
     assert text == t("uz", "pass.soon", season="2999-01")
     assert kb is None
 
@@ -150,7 +150,7 @@ async def test_pass_view_and_buttons(app: App, monkeypatch) -> None:
         from sqlalchemy import text
 
         await conn.execute(text("UPDATE pass_progress SET xp = 230 WHERE user_id = 7"))
-    text_, kb = await botmod._pass_view(7, "uz")
+    text_, kb = await botmod._pass_view(botmod.app, 7, "uz")
     assert t("uz", "pass.progress", tier=2, tiers=20, xp=230, left=70) in text_
     assert t("uz", "pass.premium_on") in text_
     buttons = [b.callback_data for row in kb.inline_keyboard for b in row]

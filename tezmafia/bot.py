@@ -1223,7 +1223,7 @@ def _build_label() -> str:
         return "unknown"
 
 
-async def _lang(chat_id: int) -> str:
+async def _lang(app: App, chat_id: int) -> str:
     return await app.lang(chat_id)
 
 
@@ -1243,7 +1243,7 @@ def _seat(raw: str) -> int | None:
     return int(raw) if raw.isdigit() and 0 < int(raw) <= 99 else None
 
 
-async def _is_admin(chat_id: int, user_id: int) -> bool:
+async def _is_admin(app: App, chat_id: int, user_id: int) -> bool:
     if user_id == app.settings.owner_id:
         return True
     try:
@@ -1253,13 +1253,13 @@ async def _is_admin(chat_id: int, user_id: int) -> bool:
     return member.status in {ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.CREATOR}
 
 
-async def _wear_badge(game: Game, user_id: int) -> None:
+async def _wear_badge(app: App, game: Game, user_id: int) -> None:
     player = game.by_user(user_id)
     if player:
         player.badge = await app.store.shown_badge(user_id)
 
 
-async def _in_chat(chat_id: int, user_id: int) -> bool:
+async def _in_chat(app: App, chat_id: int, user_id: int) -> bool:
     """Whether the user is currently a member of the group; unknown counts as yes."""
     try:
         member = await chat_member(app.bot, chat_id, user_id)
@@ -1271,7 +1271,7 @@ async def _in_chat(chat_id: int, user_id: int) -> bool:
 @router.message(Command("mafia", "newgame", "game"))
 async def cmd_mafia(message: Message) -> None:
     if not message.from_user or not _is_group(message):
-        await message.answer(t(await _lang(message.chat.id), "mafia.group_only"))
+        await message.answer(t(await _lang(app, message.chat.id), "mafia.group_only"))
         return
     async with app.locks(message.chat.id):
         existing = await app.store.active_in_chat(message.chat.id)
@@ -1279,12 +1279,12 @@ async def cmd_mafia(message: Message) -> None:
             if existing.phase == Phase.LOBBY:
                 await app.refresh_lobby(existing)
             else:
-                lang = await _lang(message.chat.id)
+                lang = await _lang(app, message.chat.id)
                 await message.answer(t(lang, "mafia.busy", phase=phase_label(lang, existing.phase)))
             return
         user = message.from_user
         if await app.store.is_banned(message.chat.id, user.id):
-            await message.answer(t(await _lang(message.chat.id), "mod.you_banned"))
+            await message.answer(t(await _lang(app, message.chat.id), "mod.you_banned"))
             return
         await app.open_lobby(message.chat.id, user.id, user.first_name, user.username)
 
@@ -1296,22 +1296,22 @@ async def cmd_join(message: Message) -> None:
     async with app.locks(message.chat.id):
         game = await app.store.active_in_chat(message.chat.id)
         if not game or game.phase != Phase.LOBBY:
-            await message.answer(t(await _lang(message.chat.id), "extend.no_lobby"))
+            await message.answer(t(await _lang(app, message.chat.id), "extend.no_lobby"))
             return
         if await app.store.is_banned(message.chat.id, message.from_user.id):
-            await message.answer(t(await _lang(message.chat.id), "mod.you_banned"))
+            await message.answer(t(await _lang(app, message.chat.id), "mod.you_banned"))
             return
         ok, reason = join(game, message.from_user.id, message.from_user.first_name, message.from_user.username)
-        await _wear_badge(game, message.from_user.id)
+        await _wear_badge(app, game, message.from_user.id)
         await app.persist(game)
         if not ok and reason == "full":
-            await message.answer(texts.action_reason("full", await _lang(message.chat.id)))
+            await message.answer(texts.action_reason("full", await _lang(app, message.chat.id)))
             return
         await app.refresh_lobby(game)
         if not (player := game.by_user(message.from_user.id)) or not player.dm_ok:
             await message.answer(
                 t(
-                    await _lang(message.chat.id),
+                    await _lang(app, message.chat.id),
                     "join.open_dm",
                     link=f"https://t.me/{app.settings.bot_username}?start=g_{game.id}",
                 ),
@@ -1325,7 +1325,7 @@ async def cmd_cancel(message: Message) -> None:
         return
     async with app.locks(message.chat.id):
         game = await app.store.active_in_chat(message.chat.id)
-        lang = await _lang(message.chat.id)
+        lang = await _lang(app, message.chat.id)
         if not game:
             await message.answer(t(lang, "status.none"))
             return
@@ -1343,14 +1343,14 @@ async def cmd_cancel(message: Message) -> None:
 @router.message(Command("status"))
 async def cmd_status(message: Message) -> None:
     if not _is_group(message):
-        lang = await _lang(message.chat.id)
+        lang = await _lang(app, message.chat.id)
         game = await app.store.by_user_lobby_or_live(message.from_user.id) if message.from_user else None
         if not game:
             await message.answer(t(lang, "status.none"))
             return
         await message.answer(t(lang, "status.phase", phase=phase_label(lang, game.phase), n=len(game.alive_players())))
         return
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     game = await app.store.active_in_chat(message.chat.id)
     if not game:
         await message.answer(t(lang, "status.none"))
@@ -1371,7 +1371,7 @@ async def cmd_status(message: Message) -> None:
 
 @router.message(Command("roles"))
 async def cmd_roles(message: Message) -> None:
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     await message.answer(texts.roles_catalog(lang), reply_markup=roles_kb(lang))
 
 
@@ -1382,7 +1382,7 @@ async def cb_role_card(query: CallbackQuery) -> None:
     key = query.data.split(":", 1)[1]
     await query.answer()
     if query.message:
-        lang = await _lang(query.message.chat.id)
+        lang = await _lang(app, query.message.chat.id)
         await _answer_with_photo(cast(Message, query.message), role_card(key), texts.role_card(key, lang))
 
 
@@ -1393,12 +1393,12 @@ async def cmd_leave(message: Message) -> None:
     async with app.locks(message.chat.id):
         game = await app.store.active_in_chat(message.chat.id)
         if not game or game.phase != Phase.LOBBY:
-            await message.answer(t(await _lang(message.chat.id), "leave.not_lobby"))
+            await message.answer(t(await _lang(app, message.chat.id), "leave.not_lobby"))
             return
         leave(game, message.from_user.id)
         await app.persist(game)
         await app.refresh_lobby(game)
-        await message.answer(t(await _lang(message.chat.id), "leave.ok"))
+        await message.answer(t(await _lang(app, message.chat.id), "leave.ok"))
 
 
 @router.message(Command("extend", "prolong"))
@@ -1408,9 +1408,9 @@ async def cmd_extend(message: Message) -> None:
     async with app.locks(message.chat.id):
         game = await app.store.active_in_chat(message.chat.id)
         if not game:
-            await message.answer(t(await _lang(message.chat.id), "extend.no_lobby"))
+            await message.answer(t(await _lang(app, message.chat.id), "extend.no_lobby"))
             return
-        lang = await _lang(message.chat.id)
+        lang = await _lang(app, message.chat.id)
         if message.from_user.id not in {game.host_id, app.settings.owner_id}:
             await message.answer(t(lang, "next.host_only"))
             return
@@ -1430,9 +1430,9 @@ async def cmd_next(message: Message) -> None:
         return
     game = await app.store.active_in_chat(message.chat.id)
     if not game:
-        await message.answer(t(await _lang(message.chat.id), "status.none"))
+        await message.answer(t(await _lang(app, message.chat.id), "status.none"))
         return
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     if message.from_user.id not in {game.host_id, app.settings.owner_id}:
         await message.answer(t(lang, "next.host_only"))
         return
@@ -1444,7 +1444,7 @@ async def cmd_next(message: Message) -> None:
         )
 
 
-async def _top_view(view: str, chat_id: int, lang: str) -> str:
+async def _top_view(app: App, view: str, chat_id: int, lang: str) -> str:
     season = time.strftime("%Y-%m")
     if view == "all":
         return texts.top_text(await app.store.cached(("top_all",), app.store.top_stats), lang, t(lang, "btn.top_all"))
@@ -1460,9 +1460,9 @@ async def _top_view(view: str, chat_id: int, lang: str) -> str:
 
 @router.message(Command("top"))
 async def cmd_top(message: Message) -> None:
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     view = "season" if await app.store.season_top(time.strftime("%Y-%m"), limit=1) else "all"
-    text = await _top_view(view, message.chat.id, lang)
+    text = await _top_view(app, view, message.chat.id, lang)
     await _answer_with_photo(message, media("menu_top"), text, reply_markup=top_kb(view, _is_group(message), lang))
 
 
@@ -1475,8 +1475,8 @@ async def cb_top(query: CallbackQuery) -> None:
     chat = query.message.chat
     in_group = chat.type in {ChatType.GROUP, ChatType.SUPERGROUP}
     view = parts[1] if in_group or parts[1] != "group" else "season"
-    lang = await _lang(chat.id)
-    text = await _top_view(view, chat.id, lang)
+    lang = await _lang(app, chat.id)
+    text = await _top_view(app, view, chat.id, lang)
     await query.answer()
     try:
         if cast(Message, query.message).photo:
@@ -1489,7 +1489,7 @@ async def cb_top(query: CallbackQuery) -> None:
 
 @router.message(Command("history"))
 async def cmd_history(message: Message) -> None:
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     if not _is_group(message):
         await message.answer(t(lang, "mafia.group_only"))
         return
@@ -1518,7 +1518,7 @@ async def cmd_profile(message: Message) -> None:
             achievements=await app.store.achievement_count(message.from_user.id),
             fair=await app.store.fair_play(message.from_user.id),
             recruiter=await app.store.has_ref_title(message.from_user.id),
-            lang=await _lang(message.chat.id),
+            lang=await _lang(app, message.chat.id),
         ),
     )
 
@@ -1527,7 +1527,7 @@ async def cmd_profile(message: Message) -> None:
 async def cmd_shop(message: Message) -> None:
     if not message.from_user:
         return
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     acc = await app.store.get_account(message.from_user.id)
     await _answer_with_photo(
         message,
@@ -1541,7 +1541,7 @@ async def cmd_shop(message: Message) -> None:
 async def cmd_buy(message: Message, command: CommandObject) -> None:
     if not message.from_user:
         return
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     raw = (command.args or "").strip()
     if not raw:
         await message.answer(t(lang, "buy.usage"))
@@ -1591,7 +1591,7 @@ async def cmd_buy(message: Message, command: CommandObject) -> None:
 async def cmd_chats(message: Message) -> None:
     if not message.from_user:
         return
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     games = await app.store.games_for_user(message.from_user.id)
     await message.answer(
         texts.chats_text(len(games), lang),
@@ -1602,13 +1602,13 @@ async def cmd_chats(message: Message) -> None:
 @router.message(Command("settings", "lang"))
 async def cmd_settings(message: Message) -> None:
     lang = await app.store.get_lang(message.chat.id)
-    if _is_group(message) and message.from_user and not await _is_admin(message.chat.id, message.from_user.id):
+    if _is_group(message) and message.from_user and not await _is_admin(app, message.chat.id, message.from_user.id):
         await message.answer(t(lang, "lang.admin_only"))
         return
-    await message.answer(texts.settings_text(lang), reply_markup=await _settings_kb(message, lang))
+    await message.answer(texts.settings_text(lang), reply_markup=await _settings_kb(app, message, lang))
 
 
-async def _settings_kb(message: Message, lang: str) -> InlineKeyboardMarkup:
+async def _settings_kb(app: App, message: Message, lang: str) -> InlineKeyboardMarkup:
     """Language buttons, plus the recruiters-list visibility toggle in a private chat."""
     private = message.chat.type == ChatType.PRIVATE and message.from_user is not None
     hidden = await app.store.recruiter_hidden(message.chat.id) if private else None
@@ -1620,7 +1620,7 @@ async def cb_recruiter_toggle(query: CallbackQuery) -> None:
     if not query.from_user or not query.message or query.message.chat.type != ChatType.PRIVATE:
         await query.answer()
         return
-    lang = await _lang(query.from_user.id)
+    lang = await _lang(app, query.from_user.id)
     hidden = not await app.store.recruiter_hidden(query.from_user.id)
     await app.store.set_recruiter_hidden(query.from_user.id, hidden)
     await query.answer(t(lang, "recruit.hidden_on" if hidden else "recruit.hidden_off"), show_alert=True)
@@ -1632,7 +1632,7 @@ async def cb_recruiter_toggle(query: CallbackQuery) -> None:
 
 @router.message(Command("help"))
 async def cmd_help(message: Message) -> None:
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     rich_ok = False
     try:
         await cast(Bot, message.bot).send_rich_message(
@@ -1652,7 +1652,7 @@ async def cmd_help(message: Message) -> None:
 
 @router.message(Command("config"))
 async def cmd_config(message: Message) -> None:
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     if not _is_group(message):
         await message.answer(t(lang, "mafia.group_only"))
         return
@@ -1667,8 +1667,8 @@ async def cb_config(query: CallbackQuery) -> None:
         await query.answer()
         return
     chat_id = query.message.chat.id
-    lang = await _lang(chat_id)
-    if not await _is_admin(chat_id, query.from_user.id):
+    lang = await _lang(app, chat_id)
+    if not await _is_admin(app, chat_id, query.from_user.id):
         await query.answer(t(lang, "config.admin_only"), show_alert=True)
         return
     cfg = await app.chat_cfg(chat_id)
@@ -1709,7 +1709,7 @@ async def cb_config(query: CallbackQuery) -> None:
         pass
 
 
-def _app_kb(lang: str) -> InlineKeyboardMarkup:
+def _app_kb(app: App, lang: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text=t(lang, "app.open"), web_app=WebAppInfo(url=app.settings.webapp_url))]
@@ -1717,7 +1717,7 @@ def _app_kb(lang: str) -> InlineKeyboardMarkup:
     )
 
 
-async def _send_app(message: Message, lang: str) -> None:
+async def _send_app(app: App, message: Message, lang: str) -> None:
     """web_app buttons work only in private chats; groups get a deep link that opens the bot."""
     if not app.settings.webapp_url:
         await message.answer(t(lang, "app.error"))
@@ -1727,12 +1727,12 @@ async def _send_app(message: Message, lang: str) -> None:
         kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=t(lang, "app.open"), url=link)]])
         await message.answer(t(lang, "app.hint"), reply_markup=kb)
         return
-    await message.answer(t(lang, "app.hint"), reply_markup=_app_kb(lang))
+    await message.answer(t(lang, "app.hint"), reply_markup=_app_kb(app, lang))
 
 
 @router.message(Command("app"))
 async def cmd_app(message: Message) -> None:
-    await _send_app(message, await _lang(message.chat.id))
+    await _send_app(app, message, await _lang(app, message.chat.id))
 
 
 @router.callback_query(F.data.startswith("cfr:"))
@@ -1743,8 +1743,8 @@ async def cb_config_role(query: CallbackQuery) -> None:
         await query.answer()
         return
     chat_id = query.message.chat.id
-    lang = await _lang(chat_id)
-    if not await _is_admin(chat_id, query.from_user.id):
+    lang = await _lang(app, chat_id)
+    if not await _is_admin(app, chat_id, query.from_user.id):
         await query.answer(t(lang, "config.admin_only"), show_alert=True)
         return
     off = (await app.chat_cfg(chat_id))["off"]
@@ -1766,7 +1766,7 @@ async def cb_rematch(query: CallbackQuery) -> None:
         return
     old = await app.store.load(parts[1])
     chat_id = query.message.chat.id
-    lang = await _lang(chat_id)
+    lang = await _lang(app, chat_id)
     if not old or old.chat_id != chat_id:
         await query.answer()
         return
@@ -1790,7 +1790,7 @@ async def cb_rematch(query: CallbackQuery) -> None:
 async def cmd_daily(message: Message) -> None:
     if not message.from_user:
         return
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     today = time.strftime("%Y-%m-%d")
     yesterday = time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))
     got = await app.store.claim_daily(message.from_user.id, message.from_user.first_name, today, yesterday)
@@ -1807,7 +1807,7 @@ async def cmd_daily(message: Message) -> None:
 async def cmd_quests(message: Message) -> None:
     if not message.from_user:
         return
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     day = time.strftime("%Y-%m-%d")
     await message.answer(texts.quests_text(day, await app.store.quest_state(day, message.from_user.id), lang))
 
@@ -1818,7 +1818,7 @@ async def cmd_invite(message: Message) -> None:
         return
     from tezmafia.modules.retention.domain.retention import REF_INVITER_COINS, REF_NEW_COINS
 
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     link = f"https://t.me/{app.settings.bot_username}?start=ref_{message.from_user.id}"
     n = await app.store.referral_count(message.from_user.id)
     qualified, nxt = await app.store.next_ref_tier(message.from_user.id)
@@ -1833,11 +1833,11 @@ async def cmd_invite(message: Message) -> None:
 
 @router.message(Command("schedule"))
 async def cmd_schedule(message: Message, command: CommandObject) -> None:
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     if not message.from_user or not _is_group(message):
         await message.answer(t(lang, "mafia.group_only"))
         return
-    if not await _is_admin(message.chat.id, message.from_user.id):
+    if not await _is_admin(app, message.chat.id, message.from_user.id):
         await message.answer(t(lang, "config.admin_only"))
         return
     arg = (command.args or "").strip().lower()
@@ -1874,7 +1874,7 @@ async def cb_subscribe(query: CallbackQuery) -> None:
     if not parts or not parts[1].isdigit() or not query.from_user:
         await query.answer()
         return
-    lang = await _lang(query.from_user.id)
+    lang = await _lang(app, query.from_user.id)
     ok = await app.store.subscribe(int(parts[1]), query.from_user.id)
     await query.answer(t(lang, "sched.subscribed") if ok else t(lang, "sched.off"), show_alert=not ok)
 
@@ -1882,7 +1882,7 @@ async def cb_subscribe(query: CallbackQuery) -> None:
 @router.inline_query()
 async def on_inline(query: InlineQuery) -> None:
     """Inline mode: the player's latest result card (query "card") and an invite card for any chat."""
-    lang = await _lang(query.from_user.id)
+    lang = await _lang(app, query.from_user.id)
     results: list[Any] = []
     card = await app.store.last_card(query.from_user.id)
     if card:
@@ -1916,7 +1916,7 @@ async def cmd_clan(message: Message, command: CommandObject) -> None:
     if not message.from_user:
         return
     user = message.from_user
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     action, _, rest = (command.args or "").strip().partition(" ")
     action = action.lower()
     season = time.strftime("%Y-%m")
@@ -1966,7 +1966,7 @@ async def cmd_clan(message: Message, command: CommandObject) -> None:
 async def cmd_tournament(message: Message) -> None:
     from tezmafia.modules.social.domain.social import TOUR_GEMS, week_key
 
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     week = week_key()
     rows = await app.store.cached(("week", week), lambda: app.store.week_top(week))
     lines = [
@@ -1980,7 +1980,7 @@ async def cmd_tournament(message: Message) -> None:
     await message.answer("\n".join(lines))
 
 
-async def _mod_target(message: Message, command: CommandObject, game: Game | None) -> tuple[int, str] | None:
+async def _mod_target(app: App, message: Message, command: CommandObject, game: Game | None) -> tuple[int, str] | None:
     """Target of a moderation command: the replied-to user, a seat number, or a numeric user id."""
     reply = message.reply_to_message
     if reply and reply.from_user and not reply.from_user.is_bot:
@@ -1996,7 +1996,7 @@ async def _mod_target(message: Message, command: CommandObject, game: Game | Non
     return None
 
 
-async def _remove_from_game(game: Game, user_id: int) -> bool:
+async def _remove_from_game(app: App, game: Game, user_id: int) -> bool:
     """Kick from the lobby or the running game; finishes the game if that decides it. Caller holds the lock."""
     done, winner = kick(game, user_id)
     if not done:
@@ -2011,15 +2011,17 @@ async def _remove_from_game(game: Game, user_id: int) -> bool:
     return True
 
 
-async def _mod_prelude(message: Message, command: CommandObject) -> tuple[str, Game | None, tuple[int, str]] | None:
+async def _mod_prelude(
+    app: App, message: Message, command: CommandObject
+) -> tuple[str, Game | None, tuple[int, str]] | None:
     if not message.from_user or not _is_group(message):
         return None
-    lang = await _lang(message.chat.id)
-    if not await _is_admin(message.chat.id, message.from_user.id):
+    lang = await _lang(app, message.chat.id)
+    if not await _is_admin(app, message.chat.id, message.from_user.id):
         await message.answer(t(lang, "mod.admin_only"))
         return None
     game = await app.store.active_in_chat(message.chat.id)
-    target = await _mod_target(message, command, game)
+    target = await _mod_target(app, message, command, game)
     if not target:
         await message.answer(t(lang, "mod.usage"))
         return None
@@ -2029,11 +2031,11 @@ async def _mod_prelude(message: Message, command: CommandObject) -> tuple[str, G
 @router.message(Command("kick"))
 async def cmd_kick(message: Message, command: CommandObject) -> None:
     async with app.locks(message.chat.id):
-        ready = await _mod_prelude(message, command)
+        ready = await _mod_prelude(app, message, command)
         if not ready:
             return
         lang, game, (uid, name) = ready
-        if not game or not await _remove_from_game(game, uid):
+        if not game or not await _remove_from_game(app, game, uid):
             await message.answer(t(lang, "mod.not_found"))
             return
         await message.answer(t(lang, "mod.kicked", name=escape(name)))
@@ -2042,19 +2044,19 @@ async def cmd_kick(message: Message, command: CommandObject) -> None:
 @router.message(Command("ban"))
 async def cmd_ban(message: Message, command: CommandObject) -> None:
     async with app.locks(message.chat.id):
-        ready = await _mod_prelude(message, command)
+        ready = await _mod_prelude(app, message, command)
         if not ready:
             return
         lang, game, (uid, name) = ready
         await app.store.ban(message.chat.id, uid, message.from_user.id if message.from_user else 0)
         if game and game.phase != Phase.FINISHED:
-            await _remove_from_game(game, uid)
+            await _remove_from_game(app, game, uid)
         await message.answer(t(lang, "mod.banned", name=escape(name)))
 
 
 @router.message(Command("unban"))
 async def cmd_unban(message: Message, command: CommandObject) -> None:
-    ready = await _mod_prelude(message, command)
+    ready = await _mod_prelude(app, message, command)
     if not ready:
         return
     lang, _game, (uid, name) = ready
@@ -2064,7 +2066,7 @@ async def cmd_unban(message: Message, command: CommandObject) -> None:
 
 @router.message(Command("groupstats"))
 async def cmd_groupstats(message: Message) -> None:
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     if not _is_group(message):
         await message.answer(t(lang, "mafia.group_only"))
         return
@@ -2096,7 +2098,7 @@ def _month_back(back: int) -> str:
     return f"{y:04d}-{m:02d}"
 
 
-async def _pass_view(user_id: int, lang: str) -> tuple[str, Any]:
+async def _pass_view(app: App, user_id: int, lang: str) -> tuple[str, Any]:
     from tezmafia.modules.season_pass.domain.season_pass import (
         PASS_START,
         PASS_TIERS,
@@ -2127,8 +2129,8 @@ async def _pass_view(user_id: int, lang: str) -> tuple[str, Any]:
 async def cmd_pass(message: Message) -> None:
     if not message.from_user:
         return
-    lang = await _lang(message.chat.id)
-    text, kb = await _pass_view(message.from_user.id, lang)
+    lang = await _lang(app, message.chat.id)
+    text, kb = await _pass_view(app, message.from_user.id, lang)
     await message.answer(text, reply_markup=kb)
 
 
@@ -2140,7 +2142,7 @@ async def cb_pass(query: CallbackQuery) -> None:
     if not parts or not query.from_user:
         await query.answer()
         return
-    user, lang, season = query.from_user, await _lang(query.from_user.id), time.strftime("%Y-%m")
+    user, lang, season = query.from_user, await _lang(app, query.from_user.id), time.strftime("%Y-%m")
     if not active(season):
         await query.answer()
         return
@@ -2175,7 +2177,7 @@ async def cb_pass(query: CallbackQuery) -> None:
             extra += t(lang, "pass.extra_badge")
         await query.answer(t(lang, "pass.claimed", coins=got["coins"], gems=got["gems"], extra=extra), show_alert=True)
         if query.message:
-            text, kb = await _pass_view(user.id, lang)
+            text, kb = await _pass_view(app, user.id, lang)
             try:
                 await cast(Message, query.message).edit_text(text, reply_markup=kb)
             except TelegramAPIError:
@@ -2188,7 +2190,7 @@ async def cb_pass(query: CallbackQuery) -> None:
 async def cmd_premium(message: Message) -> None:
     from tezmafia.modules.shop.domain.shop import GROUP_PREMIUM_STARS
 
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     if not _is_group(message):
         await message.answer(t(lang, "mafia.group_only"))
         return
@@ -2206,7 +2208,7 @@ async def cb_premium(query: CallbackQuery) -> None:
         await query.answer()
         return
     user_id, chat_id = query.from_user.id, int(parts[1])
-    lang = await _lang(user_id)
+    lang = await _lang(app, user_id)
     prod = _product("gp", lang)
     if prod is None:
         raise RuntimeError("missing Stars product: gp")
@@ -2230,7 +2232,7 @@ async def cb_premium(query: CallbackQuery) -> None:
     await query.answer(t(lang, "premium.link_sent"), show_alert=True)
 
 
-async def _activate_premium(pay: Any, user: Any, lang: str, message: Message) -> None:
+async def _activate_premium(app: App, pay: Any, user: Any, lang: str, message: Message) -> None:
     parts = pay.invoice_payload.split(":")
     chat_id = int(parts[2]) if len(parts) > 2 and parts[2].lstrip("-").isdigit() else 0
     if not chat_id:
@@ -2243,7 +2245,7 @@ async def _activate_premium(pay: Any, user: Any, lang: str, message: Message) ->
     except TelegramAPIError:
         log.info("premium: group title unavailable chat=%s", chat_id)
     await app.store.set_chat_premium(chat_id, user.id, until, title)
-    note = t(await _lang(chat_id), "premium.paid", name=escape(user.first_name), date=texts.date_tag(until))
+    note = t(await _lang(app, chat_id), "premium.paid", name=escape(user.first_name), date=texts.date_tag(until))
     await message.answer(note)
     try:
         await app.bot.send_message(chat_id, note)
@@ -2251,7 +2253,7 @@ async def _activate_premium(pay: Any, user: Any, lang: str, message: Message) ->
         log.info("premium: group announcement failed chat=%s", chat_id)
 
 
-async def _seat_bots(game: Game, user_id: int, count: int, lang: str) -> str | None:
+async def _seat_bots(app: App, game: Game, user_id: int, count: int, lang: str) -> str | None:
     """Host (or owner) fills seats with bots; returns a refusal text or None."""
     if user_id not in {game.host_id, app.settings.owner_id}:
         return t(lang, "next.host_only")
@@ -2270,14 +2272,14 @@ async def _seat_bots(game: Game, user_id: int, count: int, lang: str) -> str | N
 async def cmd_addbot(message: Message, command: CommandObject) -> None:
     if not message.from_user or not _is_group(message):
         return
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     arg = (command.args or "").strip()
     async with app.locks(message.chat.id):
         game = await app.store.active_in_chat(message.chat.id)
         if not game or game.phase != Phase.LOBBY:
             await message.answer(t(lang, "extend.no_lobby"))
             return
-        refusal = await _seat_bots(game, message.from_user.id, int(arg) if arg.isdigit() else 1, lang)
+        refusal = await _seat_bots(app, game, message.from_user.id, int(arg) if arg.isdigit() else 1, lang)
     if refusal:
         await message.answer(refusal)
 
@@ -2288,13 +2290,13 @@ async def cb_addbot(query: CallbackQuery) -> None:
     if not parts or not query.from_user:
         await query.answer()
         return
-    lang = await _lang(query.from_user.id)
+    lang = await _lang(app, query.from_user.id)
     async with app.game_lock(parts[1]):
         game = await app.store.load(parts[1])
         if not game or game.phase != Phase.LOBBY:
             await query.answer(t(lang, "extend.no_lobby"), show_alert=True)
             return
-        refusal = await _seat_bots(game, query.from_user.id, 1, lang)
+        refusal = await _seat_bots(app, game, query.from_user.id, 1, lang)
     await query.answer(refusal or "🤖", show_alert=bool(refusal))
 
 
@@ -2308,7 +2310,7 @@ def _skins_text(gems: int, lang: str) -> str:
 async def cmd_skins(message: Message) -> None:
     if not message.from_user:
         return
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     worn, owned = await app.store.skins_of(message.from_user.id)
     gems = (await app.store.get_account(message.from_user.id))["gems"]
     await _answer_with_photo(
@@ -2325,7 +2327,7 @@ async def cb_skin(query: CallbackQuery) -> None:
         await query.answer()
         return
     user = query.from_user
-    lang = await _lang(user.id)
+    lang = await _lang(app, user.id)
     if parts[1] == "off":
         await app.store.take_off_skin(user.id)
         note = t(lang, "skins.removed")
@@ -2359,20 +2361,20 @@ async def cmd_weekly(message: Message, command: CommandObject) -> None:
 
 @router.message(Command("privacy"))
 async def cmd_privacy(message: Message) -> None:
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     await message.answer(texts.privacy_text(lang, app.settings.retention_days), link_preview_options=NO_PREVIEW)
 
 
 @router.message(Command("terms"))
 async def cmd_terms(message: Message) -> None:
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     await message.answer(texts.terms_text(lang), link_preview_options=NO_PREVIEW)
 
 
 @router.message(Command("paysupport"))
 async def cmd_paysupport(message: Message, command: CommandObject) -> None:
     """Telegram requires bots that sell for Stars to answer /paysupport; requests go to the owner."""
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     request = (command.args or "").strip()
     if not request or not message.from_user:
         await message.answer(t(lang, "paysupport.help"))
@@ -2388,7 +2390,7 @@ async def cmd_paysupport(message: Message, command: CommandObject) -> None:
 
 @router.message(Command("deletemydata"))
 async def cmd_deletemydata(message: Message) -> None:
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     if message.chat.type != ChatType.PRIVATE:
         await message.answer(t(lang, "dm.only"))
         return
@@ -2401,7 +2403,7 @@ async def cb_delete(query: CallbackQuery) -> None:
     if not parts or not query.from_user or not query.message:
         await query.answer()
         return
-    lang = await _lang(query.from_user.id)
+    lang = await _lang(app, query.from_user.id)
     if parts[1] != "yes":
         await query.answer()
         await cast(Message, query.message).edit_text(t(lang, "delete.cancelled"))
@@ -2421,7 +2423,7 @@ async def cmd_startgame(message: Message) -> None:
         return
     async with app.locks(message.chat.id):
         game = await app.store.active_in_chat(message.chat.id)
-        lang = await _lang(message.chat.id)
+        lang = await _lang(app, message.chat.id)
         if not game:
             await message.answer(t(lang, "extend.no_lobby"))
             return
@@ -2442,9 +2444,9 @@ async def cmd_action(message: Message, command: CommandObject) -> None:
     try:
         seat = int((command.args or "").strip())
     except ValueError:
-        await message.answer(t(await _lang(message.chat.id), "action.usage"))
+        await message.answer(t(await _lang(app, message.chat.id), "action.usage"))
         return
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     found = await app.store.by_user_lobby_or_live(message.from_user.id)
     if not found:
         await message.answer(t(lang, "no_game"))
@@ -2470,9 +2472,9 @@ async def cmd_vote(message: Message, command: CommandObject) -> None:
     try:
         seat = int((command.args or "").strip())
     except ValueError:
-        await message.answer(t(await _lang(message.chat.id), "vote.usage"))
+        await message.answer(t(await _lang(app, message.chat.id), "vote.usage"))
         return
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     found = (
         await app.store.active_in_chat(message.chat.id)
         if _is_group(message)
@@ -2504,7 +2506,7 @@ async def cmd_start(message: Message, command: CommandObject) -> None:
     if message.chat.type != ChatType.PRIVATE:
         await cmd_mafia(message)
         return
-    lang = await _lang(message.chat.id)
+    lang = await _lang(app, message.chat.id)
     from tezmafia.modules.retention.domain.retention import normalize_source
 
     await app.store.record_source(message.from_user.id, normalize_source(payload))
@@ -2515,7 +2517,7 @@ async def cmd_start(message: Message, command: CommandObject) -> None:
             await message.answer(t(lang, "invite.welcome", coins=REF_NEW_COINS))
         payload = ""
     if payload == "app":
-        await _send_app(message, lang)
+        await _send_app(app, message, lang)
         return
     if not payload.startswith("g_"):
         await _answer_with_photo(
@@ -2532,14 +2534,14 @@ async def cmd_start(message: Message, command: CommandObject) -> None:
             await message.answer(t(lang, "start.not_found"))
             return
         if game.phase == Phase.LOBBY and not game.by_user(message.from_user.id):
-            if not await _in_chat(game.chat_id, message.from_user.id):
+            if not await _in_chat(app, game.chat_id, message.from_user.id):
                 await message.answer(t(lang, "start.not_member"))
                 return
             if await app.store.is_banned(game.chat_id, message.from_user.id):
                 await message.answer(t(lang, "mod.you_banned"))
                 return
             join(game, message.from_user.id, message.from_user.first_name, message.from_user.username)
-            await _wear_badge(game, message.from_user.id)
+            await _wear_badge(app, game, message.from_user.id)
         player = game.by_user(message.from_user.id)
         if not player:
             await message.answer(t(lang, "start.not_in"))
@@ -2562,7 +2564,7 @@ async def cb_start(query: CallbackQuery) -> None:
     game_id = parts[1]
     async with app.game_lock(game_id):
         game = await app.store.load(game_id)
-        lang = await _lang(query.from_user.id)
+        lang = await _lang(app, query.from_user.id)
         if not game:
             await query.answer(t(lang, "cb.no_game"), show_alert=True)
             return
@@ -2588,7 +2590,7 @@ async def cb_leave(query: CallbackQuery) -> None:
     game_id = parts[1]
     async with app.game_lock(game_id):
         game = await app.store.load(game_id)
-        lang = await _lang(query.from_user.id)
+        lang = await _lang(app, query.from_user.id)
         if not game or game.phase != Phase.LOBBY:
             await query.answer(t(lang, "cb.lobby_closed"), show_alert=True)
             return
@@ -2603,7 +2605,7 @@ async def cb_night(query: CallbackQuery) -> None:
     if not query.from_user or not query.data or query.message is None:
         return
     if query.message.chat.type != ChatType.PRIVATE:
-        await query.answer(t(await _lang(query.from_user.id), "cb.dm_only"), show_alert=True)
+        await query.answer(t(await _lang(app, query.from_user.id), "cb.dm_only"), show_alert=True)
         return
     parts = _cb_parts(query.data, 3)
     seat = _seat(parts[2]) if parts else None
@@ -2611,7 +2613,7 @@ async def cb_night(query: CallbackQuery) -> None:
         await query.answer()
         return
     prefix, game_id, seat_s = parts
-    lang = await _lang(query.from_user.id)
+    lang = await _lang(app, query.from_user.id)
     async with app.game_lock(game_id):
         game = await app.store.load(game_id)
         if not game:
@@ -2639,7 +2641,7 @@ async def cb_vote(query: CallbackQuery) -> None:
     _, game_id, seat_s = parts
     async with app.game_lock(game_id):
         game = await app.store.load(game_id)
-        lang = await _lang(query.from_user.id)
+        lang = await _lang(app, query.from_user.id)
         if not game:
             await query.answer(t(lang, "cb.no_game"), show_alert=True)
             return
@@ -2664,7 +2666,7 @@ async def cb_vote_clear(query: CallbackQuery) -> None:
     game_id = parts[1]
     async with app.game_lock(game_id):
         game = await app.store.load(game_id)
-        lang = await _lang(query.from_user.id)
+        lang = await _lang(app, query.from_user.id)
         if not game:
             await query.answer(t(lang, "cb.no_game"), show_alert=True)
             return
@@ -2684,7 +2686,7 @@ async def cb_my_role(query: CallbackQuery) -> None:
     if not parts or not query.from_user or not query.message:
         await query.answer()
         return
-    lang = await _lang(query.from_user.id)
+    lang = await _lang(app, query.from_user.id)
     game = await app.store.load(parts[1])
     player = game.by_user(query.from_user.id) if game else None
     if not game or not player or not player.role:
@@ -2714,7 +2716,7 @@ async def on_my_member(update: ChatMemberUpdated) -> None:
         return
     old, new = update.old_chat_member.status, update.new_chat_member.status
     gone = {ChatMemberStatus.LEFT, ChatMemberStatus.KICKED}
-    lang = await _lang(update.chat.id)
+    lang = await _lang(app, update.chat.id)
     if new in gone:
         async with app.locks(update.chat.id):
             game = await app.store.active_in_chat(update.chat.id)
@@ -2748,7 +2750,7 @@ async def cb_lynch(query: CallbackQuery) -> None:
     _prefix, game_id, bit = parts
     async with app.game_lock(game_id):
         game = await app.store.load(game_id)
-        lang = await _lang(query.from_user.id)
+        lang = await _lang(app, query.from_user.id)
         if not game:
             await query.answer(t(lang, "cb.no_game"), show_alert=True)
             return
@@ -2768,8 +2770,8 @@ async def cb_lang(query: CallbackQuery) -> None:
         return
     lang = parts[1]
     chat = query.message.chat
-    if chat.type in {ChatType.GROUP, ChatType.SUPERGROUP} and not await _is_admin(chat.id, query.from_user.id):
-        await query.answer(t(await _lang(chat.id), "lang.admin_only"), show_alert=True)
+    if chat.type in {ChatType.GROUP, ChatType.SUPERGROUP} and not await _is_admin(app, chat.id, query.from_user.id):
+        await query.answer(t(await _lang(app, chat.id), "lang.admin_only"), show_alert=True)
         return
     saved = await app.store.set_lang(chat.id, lang)
     await query.answer(texts.lang_switched(saved))
@@ -2784,7 +2786,7 @@ async def cb_menu(query: CallbackQuery) -> None:
     await query.answer()
     if not query.message:
         return
-    lang = await _lang(query.message.chat.id)
+    lang = await _lang(app, query.message.chat.id)
     if action == "profile":
         acc = await app.store.get_account(query.from_user.id)
         await _answer_with_photo(
@@ -2841,7 +2843,7 @@ async def cb_menu(query: CallbackQuery) -> None:
 async def cb_buy(query: CallbackQuery) -> None:
     if not query.from_user or not query.data:
         return
-    lang = await _lang(query.from_user.id)
+    lang = await _lang(app, query.from_user.id)
     item_key = query.data.split(":", 1)[1]
     ok, reason = await app.store.buy_item(query.from_user.id, query.from_user.first_name, item_key)
     await query.answer(texts.action_reason(reason if not ok else "bought", lang), show_alert=True)
@@ -2866,10 +2868,10 @@ async def on_error(event: ErrorEvent) -> bool:
     update = event.update
     try:
         if update.callback_query:
-            lang = await _lang(update.callback_query.from_user.id)
+            lang = await _lang(app, update.callback_query.from_user.id)
             await update.callback_query.answer(t(lang, "error.generic"), show_alert=True)
         elif update.message and update.message.chat.type == ChatType.PRIVATE:
-            await update.message.answer(t(await _lang(update.message.chat.id), "error.generic"))
+            await update.message.answer(t(await _lang(app, update.message.chat.id), "error.generic"))
     except Exception:
         log.debug("error reply failed", exc_info=True)
     await app.alerts.send(f"handler:{type(exc).__name__}", f"⚠️ Handler xatosi: {exc!r}")
@@ -2904,7 +2906,7 @@ async def cb_stars(query: CallbackQuery) -> None:
         await query.answer()
         return
     user_id = query.from_user.id
-    lang = await _lang(user_id)
+    lang = await _lang(app, user_id)
     product = _product(parts[1], lang)
     if not product:
         await query.answer()
@@ -2941,7 +2943,7 @@ async def cb_stars(query: CallbackQuery) -> None:
 @router.pre_checkout_query()
 async def on_pre_checkout(query: PreCheckoutQuery) -> None:
     """Telegram waits up to 10 s for this answer; reject anything that does not match our catalogue."""
-    lang = await _lang(query.from_user.id)
+    lang = await _lang(app, query.from_user.id)
     key, _, rest = query.invoice_payload.partition(":")
     owner = rest.split(":")[0]  # "gp:<user>:<chat>" carries the group after the payer
     product = _product(key, lang)
@@ -2960,7 +2962,7 @@ async def on_paid(message: Message) -> None:
     if not pay or not message.from_user:
         return
     user = message.from_user
-    lang = await _lang(user.id)
+    lang = await _lang(app, user.id)
     key = pay.invoice_payload.partition(":")[0]
     product = _product(key, lang)
     coins = product[3] if product else 0
@@ -2979,7 +2981,7 @@ async def on_paid(message: Message) -> None:
         await message.answer(t(lang, "stars.paid_vip", date=texts.date_tag(until)))
         return
     if key == "gp":
-        await _activate_premium(pay, user, lang, message)
+        await _activate_premium(app, pay, user, lang, message)
         return
     if key == "pass":
         parts = pay.invoice_payload.split(":")
@@ -3018,7 +3020,7 @@ async def cb_badge(query: CallbackQuery) -> None:
         await query.answer()
         return
     user = query.from_user
-    lang = await _lang(user.id)
+    lang = await _lang(app, user.id)
     if parts[1] == "off":
         await app.store.take_off_badge(user.id)
         note = t(lang, "gems.removed")
@@ -3049,20 +3051,20 @@ async def on_last_words(message: Message) -> None:
         return
     pending = app.pending_words.pop(message.from_user.id, None)
     if not pending or time.time() > pending[2]:
-        await _relay_dead(message)
+        await _relay_dead(app, message)
         return
     chat_id, label, expires = pending
-    group_lang = await _lang(chat_id)
+    group_lang = await _lang(app, chat_id)
     text = escape(message.text.strip()[:300])
     try:
         await app.bot.send_message(chat_id, "📜 " + t(group_lang, "words.post", name=label, text=text))
     except TelegramAPIError:
         log.info("last words not delivered chat=%s", chat_id, exc_info=True)
         return
-    await message.answer(t(await _lang(message.from_user.id), "words.sent"))
+    await message.answer(t(await _lang(app, message.from_user.id), "words.sent"))
 
 
-async def _relay_dead(message: Message) -> None:
+async def _relay_dead(app: App, message: Message) -> None:
     """Room of the dead: a dead player's DM goes to the other dead players of the same live game."""
     if not message.from_user or not message.text:
         return
