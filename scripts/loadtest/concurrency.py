@@ -22,6 +22,7 @@ import statistics
 import time
 from collections import defaultdict
 from types import SimpleNamespace
+from typing import Any, cast
 
 from aiogram.enums import ChatType
 from aiogram.types import Chat, User
@@ -74,12 +75,12 @@ def msg(bot, uid: int, chat_id: int, text: str, private: bool = False):
 
     chat = Chat(id=uid if private else chat_id, type=ChatType.PRIVATE if private else ChatType.SUPERGROUP)
     m = FakeMsg(User(id=uid, is_bot=False, first_name=f"L{uid % 10000}"), chat, text, bot)
-    m.reply_to_message = None  # type: ignore[attr-defined]
+    cast(Any, m).reply_to_message = None
     return m
 
 
 async def play_one(app, botmod, meter: Meter, chat_id: int, players: list[int], rng: random.Random) -> str:
-    from tezmafia.engine import Phase, set_lynch_vote, set_night_action, set_vote
+    from tezmafia.modules.game.domain.engine import Phase, set_lynch_vote, set_night_action, set_vote
 
     host = players[0]
     await meter.time("cmd_mafia(open lobby)", botmod.cmd_mafia(msg(app.bot, host, chat_id, "/game")))
@@ -232,7 +233,7 @@ async def main() -> None:
         discussion_seconds=100_000,
     )
     store = Store(f"sqlite+aiosqlite:///{args.db}")
-    app = App(settings, store, None)  # type: ignore[arg-type]
+    app = App(settings, store, cast(Any, None))  # no live Bot in the load test
     botmod.app = app
     rng = random.Random(42)
     report = []

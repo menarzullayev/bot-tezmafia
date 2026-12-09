@@ -17,17 +17,17 @@ from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.db import Store
-from tezmafia.engine import Phase, start
-from tezmafia.retention import (
+from tezmafia.modules.game.domain.engine import Phase, start
+from tezmafia.modules.retention.domain.retention import (
     REF_INVITER_COINS,
     REF_NEW_COINS,
     REF_TIERS,
     normalize_source,
 )
+from tezmafia.modules.shop.domain.shop import SPECIAL_BADGES
+from tezmafia.modules.social.domain.social import week_key
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
-from tezmafia.shop import SPECIAL_BADGES
-from tezmafia.social import week_key
 
 OWNER = 1
 INVITER = 7

@@ -15,7 +15,7 @@ from tests.test_bot_e2e import FakeBot, FakeMsg, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.db import Store
-from tezmafia.engine import (
+from tezmafia.modules.game.domain.engine import (
     Phase,
     add_bot,
     begin_lynch,
@@ -31,8 +31,8 @@ from tezmafia.engine import (
     new_game,
     start,
 )
+from tezmafia.modules.social.domain.social import reward_tier, week_key
 from tezmafia.shared.i18n import t
-from tezmafia.social import reward_tier, week_key
 
 
 @pytest.fixture
@@ -124,7 +124,7 @@ async def test_rewards_follow_people_count(app: App) -> None:
         (await app.store.get_account(1000)),
     )
     assert full["games"] == half["games"] == solo["games"] == 1
-    from tezmafia.shop import PLAY_COINS, WIN_COINS
+    from tezmafia.modules.shop.domain.shop import PLAY_COINS, WIN_COINS
 
     assert full["coins"] >= PLAY_COINS + WIN_COINS
     assert full["gems"] >= 1
@@ -197,7 +197,7 @@ async def test_a_full_game_with_bots_runs_to_the_end(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_referral_still_pays_after_a_first_game_with_bots(app: App) -> None:
-    from tezmafia.retention import REF_INVITER_COINS
+    from tezmafia.modules.retention.domain.retention import REF_INVITER_COINS
 
     app.dm = AsyncMock(return_value=True)  # type: ignore[method-assign]
     assert await app.store.add_referral(3000, 77)

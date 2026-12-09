@@ -142,11 +142,11 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–", "ℹ"]
 "tezmafia/db.py" = ["S110", "SIM105", "E501"]
 "tezmafia/qa_catalog.py" = ["RUF001", "S101"]
 "tezmafia/qa_gate.py" = ["S603"]
-"tezmafia/retention.py" = ["S311"]
-"tezmafia/roles.py" = ["C420"]
-"tezmafia/season_pass.py" = ["S105"]
-"tezmafia/services/runtime.py" = ["SIM115"]
-"tezmafia/shop.py" = ["C420"]
+"tezmafia/modules/retention/domain/retention.py" = ["S311"]
+"tezmafia/modules/game/domain/roles.py" = ["C420"]
+"tezmafia/modules/season_pass/domain/season_pass.py" = ["S105"]
+"tezmafia/shared/runtime.py" = ["SIM115"]
+"tezmafia/modules/shop/domain/shop.py" = ["C420"]
 "tezmafia/shared/texts.py" = ["RUF001", "E501"]
 "tezmafia/webapp/server.py" = ["S607", "E501"]
 # shortcut: long legacy lines (CI extend-select re-enables E501); removed when the module is reformatted in PR2.
@@ -173,6 +173,25 @@ exclude = [".venv", ".git", ".mypy_cache", ".ruff_cache", ".pytest_cache", "buil
 DEP002 = ["pytest-socket", "aiosqlite", "asyncpg", "asyncmy"]
 # asyncpg and asyncmy are loaded by name from DATABASE_URL (0008.43), never imported.
 # DEP004: test-only tools (pytest, hypothesis) are imported by the test modules, which deptry scans as package code.
+# pytest-asyncio: the db fixtures are pytest fixtures (0008.105)
 DEP004 = ["pytest", "hypothesis", "pytest_asyncio"]
 # yarl: transitive of aiohttp; the traversal test builds yarl.URL(encoded=True) to send an unnormalised path (0008.111).
-DEP003 = ["yarl"]  # pytest-asyncio: the db fixtures are pytest fixtures (0008.105)
+DEP003 = ["yarl"]
+
+[tool.importlinter]
+root_packages = ["tezmafia"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Feature domain code is free of Telegram, storage, web and app-composition imports"
+type = "forbidden"
+source_modules = ["tezmafia.modules.game.domain", "tezmafia.modules.shop.domain", "tezmafia.modules.progress.domain", "tezmafia.modules.season_pass.domain", "tezmafia.modules.social.domain", "tezmafia.modules.retention.domain"]
+forbidden_modules = ["aiogram", "aiohttp", "tezmafia.db", "tezmafia.bot", "tezmafia.webapp", "tezmafia.modules.game.infrastructure", "tezmafia.modules.activity.infrastructure", "tezmafia.shared.runtime"]
+
+[[tool.importlinter.contracts]]
+# Known debt: shared/brand, keyboards and texts import game domain types (Role, Game); tightened when those
+# presentation modules move to modules/<feature>/presentation (L3 PR 4-5).
+name = "Shared modules do not depend on storage, web, the bot or the app"
+type = "forbidden"
+source_modules = ["tezmafia.shared"]
+forbidden_modules = ["tezmafia.bot", "tezmafia.db", "tezmafia.webapp"]

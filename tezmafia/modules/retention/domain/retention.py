@@ -7,7 +7,7 @@ import re
 from collections.abc import Callable
 from typing import NamedTuple
 
-from tezmafia.progress import Outcome
+from tezmafia.modules.progress.domain.progress import Outcome
 
 DAILY_BASE = 10
 DAILY_STEP = 5

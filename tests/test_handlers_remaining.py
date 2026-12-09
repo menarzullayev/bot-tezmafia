@@ -17,7 +17,7 @@ from aiogram.types import Chat, User
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.db import Store
-from tezmafia.engine import (
+from tezmafia.modules.game.domain.engine import (
     Phase,
     Winner,
     begin_night,
@@ -27,7 +27,7 @@ from tezmafia.engine import (
     new_game,
     set_night_action,
 )
-from tezmafia.engine import (
+from tezmafia.modules.game.domain.engine import (
     start as eng_start,
 )
 from tezmafia.shared.config import Settings
@@ -224,7 +224,7 @@ async def test_timed_guards_detective_and_wins(app: App, monkeypatch) -> None:
         p.faction = "mafia" if role == "mafia" else "town"
     g.phase = Phase.DAY
     begin_voting(g, 0, 10)
-    from tezmafia.engine import set_vote
+    from tezmafia.modules.game.domain.engine import set_vote
 
     for uid in (101, 102, 103, 104):
         set_vote(g, uid, 1)
@@ -233,7 +233,7 @@ async def test_timed_guards_detective_and_wins(app: App, monkeypatch) -> None:
     g = await app.store.load(g.id)
     assert g
     assert g.phase == Phase.LYNCH
-    from tezmafia.engine import set_lynch_vote
+    from tezmafia.modules.game.domain.engine import set_lynch_vote
 
     for uid in (101, 102, 103, 104):
         set_lynch_vote(g, uid, True)
@@ -256,7 +256,7 @@ async def test_timed_guards_detective_and_wins(app: App, monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_recover_expired_gets_grace(app: App) -> None:
     from tezmafia.bot import RECOVER_GRACE
-    from tezmafia.engine import Phase, begin_night, start
+    from tezmafia.modules.game.domain.engine import Phase, begin_night, start
 
     g = _ready()
     start(g)
@@ -324,7 +324,7 @@ async def test_recover_expired_day_vote_and_lonely_edges(app: App) -> None:
 @pytest.mark.asyncio
 async def test_private_status_start_reason_and_vote_ok(app: App) -> None:
     from tezmafia.bot import cb_role_card, cb_vote, cmd_leave, cmd_roles, cmd_startgame, cmd_status, cmd_vote
-    from tezmafia.engine import set_vote
+    from tezmafia.modules.game.domain.engine import set_vote
 
     chat = Chat(id=-4243, type=ChatType.GROUP, title="V")
     host = User(id=4242, is_bot=False, first_name="Host", username="host4242")
@@ -618,7 +618,7 @@ async def test_parity_commands_and_lynch(app: App) -> None:
         cmd_top,
         night_delete,
     )
-    from tezmafia.engine import Phase, begin_night, begin_voting, set_vote
+    from tezmafia.modules.game.domain.engine import Phase, begin_night, begin_voting, set_vote
 
     host = User(id=4242, is_bot=False, first_name="Host", username="host4242")
     chat = Chat(id=-5001, type=ChatType.GROUP, title="P")

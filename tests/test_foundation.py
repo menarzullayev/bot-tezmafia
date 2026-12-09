@@ -16,9 +16,9 @@ from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.db import Store
-from tezmafia.engine import Phase, begin_night, cancel, join, mark_dm_ok, new_game
-from tezmafia.services.runtime import Alerter, ChatLocks, InstanceLock, RetryAfterMiddleware
+from tezmafia.modules.game.domain.engine import Phase, begin_night, cancel, join, mark_dm_ok, new_game
 from tezmafia.shared.i18n import t
+from tezmafia.shared.runtime import Alerter, ChatLocks, InstanceLock, RetryAfterMiddleware
 
 
 @pytest.fixture
@@ -280,7 +280,7 @@ async def test_error_handler_answers_callback_and_alerts(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_recover_resends_role_dms_after_crash(app: App) -> None:
-    from tezmafia.engine import start
+    from tezmafia.modules.game.domain.engine import start
 
     g = _ready_game()
     start(g)

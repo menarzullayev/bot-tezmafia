@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from tezmafia.engine import Game
-from tezmafia.roles import Role, bag_for
+from tezmafia.modules.game.domain.engine import Game
+from tezmafia.modules.game.domain.roles import Role, bag_for
 from tezmafia.shared.emoji import ce
 from tezmafia.shared.i18n import item_desc, item_title, lang_label, role_card_body, role_dm_body, role_title, t
 
@@ -367,7 +367,7 @@ def profile_text(
 ) -> str:
     from html import escape
 
-    from tezmafia.shop import ITEMS
+    from tezmafia.modules.shop.domain.shop import ITEMS
 
     shown = f"{escape(badge)} {name}" if badge else name
     lines = [
@@ -379,7 +379,7 @@ def profile_text(
     if vip_until:
         lines.append(f"💎 {t(lang, 'profile.vip', date=date_tag(vip_until))}")
     if xp or achievements:
-        from tezmafia.progress import ACHIEVEMENTS, level_of
+        from tezmafia.modules.progress.domain.progress import ACHIEVEMENTS, level_of
 
         lines.append(f"⭐ {t(lang, 'profile.level', level=level_of(xp), xp=xp)}")
         lines.append(f"🏅 {t(lang, 'profile.ach', n=achievements, total=len(ACHIEVEMENTS))}")
@@ -405,7 +405,7 @@ def profile_text(
 
 
 def shop_text(coins: int, gems: int, inventory: dict[str, Any] | None = None, lang: str = "uz") -> str:
-    from tezmafia.shop import ITEMS
+    from tezmafia.modules.shop.domain.shop import ITEMS
 
     lines = [
         f"{ce('star')} <b>{t(lang, 'shop.title')}</b>",
@@ -455,7 +455,7 @@ def recruiters_text(rows: list[tuple[int, str, int, bool]], month: str, lang: st
 
 def tier_rewards(tier: Any, lang: str = "uz") -> str:
     """'+150 coins, 🤝 badge' for one referral tier."""
-    from tezmafia.shop import SPECIAL_BADGES
+    from tezmafia.modules.shop.domain.shop import SPECIAL_BADGES
 
     parts = []
     if tier.coins:
@@ -674,7 +674,7 @@ def progress_dm(new_keys: list[str], level_up: int | None, lang: str = "uz") -> 
 
 
 def quests_text(day: str, state: dict[str, tuple[int, bool]], lang: str = "uz") -> str:
-    from tezmafia.retention import QUEST_COINS, QUEST_XP, QUESTS, todays_quests
+    from tezmafia.modules.retention.domain.retention import QUEST_COINS, QUEST_XP, QUESTS, todays_quests
 
     lines = [f"{ce('check')} <b>{t(lang, 'quests.title')}</b>"]
     for key in todays_quests(day):

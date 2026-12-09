@@ -1,0 +1,1 @@
+"""modules/social/domain"""

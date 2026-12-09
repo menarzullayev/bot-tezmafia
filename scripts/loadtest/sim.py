@@ -11,7 +11,7 @@ import random
 from collections import Counter
 from dataclasses import dataclass, field
 
-from tezmafia.engine import (
+from tezmafia.modules.game.domain.engine import (
     Game,
     Phase,
     add_bot,
@@ -44,7 +44,7 @@ from tezmafia.engine import (
     start,
     to_dict,
 )
-from tezmafia.roles import NIGHT_ROLES, ROLE_FACTION, SPECIALS, Role
+from tezmafia.modules.game.domain.roles import NIGHT_ROLES, ROLE_FACTION, SPECIALS, Role
 
 MAX_NIGHTS = 60
 WINNERS = {"town", "mafia", "maniac", "suicide", "arsonist", "snitch", "mage", "crook", "draw"}

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from tezmafia.cards import FONTS_BOLD, FONTS_REGULAR, _font, _rgb
+from tezmafia.modules.game.domain.cards import FONTS_BOLD, FONTS_REGULAR, _font, _rgb
 from tezmafia.shared.brand import ASSETS, PALETTE
 
 EMOJI_FONTS = ("C:/Windows/Fonts/seguiemj.ttf", "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf")

@@ -8,7 +8,17 @@ from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from typing import Any
 
-from tezmafia.roles import HELPER_ROLES, NIGHT_ROLES, ROLE_FACTION, Faction, Role, RoleBag, bag_for, chaos_bag, without
+from tezmafia.modules.game.domain.roles import (
+    HELPER_ROLES,
+    NIGHT_ROLES,
+    ROLE_FACTION,
+    Faction,
+    Role,
+    RoleBag,
+    bag_for,
+    chaos_bag,
+    without,
+)
 
 
 class Phase(StrEnum):

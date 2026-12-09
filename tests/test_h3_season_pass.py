@@ -10,9 +10,9 @@ import pytest
 
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
 from tezmafia import bot as botmod
-from tezmafia import season_pass as sp
 from tezmafia.bot import App
-from tezmafia.engine import Phase, start
+from tezmafia.modules.game.domain.engine import Phase, start
+from tezmafia.modules.season_pass.domain import season_pass as sp
 from tezmafia.shared.i18n import t
 
 SEASON = time.strftime("%Y-%m")

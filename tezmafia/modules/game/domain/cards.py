@@ -37,7 +37,7 @@ def _font(paths: tuple[str, ...], size: int) -> ImageFont.FreeTypeFont | ImageFo
 
 
 def _rgb(hex_color: str) -> tuple[int, int, int]:
-    return tuple(int(hex_color[i : i + 2], 16) for i in (1, 3, 5))  # type: ignore[return-value]
+    return (int(hex_color[1:3], 16), int(hex_color[3:5], 16), int(hex_color[5:7], 16))
 
 
 def _fit(

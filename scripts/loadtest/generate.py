@@ -53,8 +53,8 @@ def _name(rng: random.Random) -> str:
 def _play(spec: tuple) -> tuple:
     """Worker: one engine game -> row data. Top level so multiprocessing can pickle it."""
     from scripts.loadtest.sim import play
-    from tezmafia.engine import player_won, to_dict
-    from tezmafia.progress import xp_for
+    from tezmafia.modules.game.domain.engine import player_won, to_dict
+    from tezmafia.modules.progress.domain.progress import xp_for
 
     seed, chat_id, ids, names, ts = spec
     res = play(seed, user_ids=ids, chat_id=chat_id, names=names)

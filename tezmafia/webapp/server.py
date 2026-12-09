@@ -15,15 +15,15 @@ import subprocess
 import time
 from collections import defaultdict, deque
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from aiogram.types import LabeledPrice
 from aiogram.utils.web_app import safe_parse_webapp_init_data
 from aiohttp import web
 
-from tezmafia.progress import ACHIEVEMENTS, XP_PER_LEVEL_STEP, level_of
+from tezmafia.modules.progress.domain.progress import ACHIEVEMENTS, XP_PER_LEVEL_STEP, level_of
+from tezmafia.modules.shop.domain.shop import BADGES, SPECIAL_BADGES, STAR_PACKS, VIP_PERIOD, VIP_STARS
 from tezmafia.shared.i18n import ALLOWED, normalize_lang, t
-from tezmafia.shop import BADGES, SPECIAL_BADGES, STAR_PACKS, VIP_PERIOD, VIP_STARS
 
 if TYPE_CHECKING:
     from tezmafia.bot import App
@@ -241,7 +241,7 @@ def _today() -> tuple[str, str]:
 
 
 async def daily_state(app: Any, uid: int, lang: str) -> dict[str, Any]:
-    from tezmafia.retention import daily_reward, next_streak
+    from tezmafia.modules.retention.domain.retention import daily_reward, next_streak
 
     today, yesterday = _today()
     last, streak = await app.store.daily_state(uid)
@@ -259,7 +259,7 @@ async def daily_state(app: Any, uid: int, lang: str) -> dict[str, Any]:
 
 
 async def quests_state(app: Any, uid: int, lang: str) -> dict[str, Any]:
-    from tezmafia.retention import QUEST_COINS, QUEST_XP, QUESTS, todays_quests
+    from tezmafia.modules.retention.domain.retention import QUEST_COINS, QUEST_XP, QUESTS, todays_quests
 
     day = time.strftime("%Y-%m-%d")
     state = await app.store.quest_state(day, uid)
@@ -284,7 +284,7 @@ async def quests_state(app: Any, uid: int, lang: str) -> dict[str, Any]:
 
 
 async def roles_state(app: Any, uid: int, lang: str) -> dict[str, Any]:
-    from tezmafia.roles import ROLE_FACTION, Role
+    from tezmafia.modules.game.domain.roles import ROLE_FACTION, Role
     from tezmafia.shared.brand import role_card
     from tezmafia.shared.i18n import role_card_body, role_title
 
@@ -303,7 +303,7 @@ async def roles_state(app: Any, uid: int, lang: str) -> dict[str, Any]:
 
 
 async def clan_state(app: Any, uid: int, lang: str, season: str) -> dict[str, Any]:
-    from tezmafia.social import CLAN_MAX
+    from tezmafia.modules.social.domain.social import CLAN_MAX
 
     clan = await app.store.clan_of(uid)
     mine = None
@@ -321,7 +321,7 @@ async def clan_state(app: Any, uid: int, lang: str, season: str) -> dict[str, An
 
 
 async def tournament_state(app: Any, uid: int, lang: str) -> dict[str, Any]:
-    from tezmafia.social import week_key
+    from tezmafia.modules.social.domain.social import week_key
 
     week = week_key()
     rows = await app.store.cached(("week", week), lambda: app.store.week_top(week))
@@ -350,7 +350,7 @@ async def theme_of(app: Any, uid: int) -> str:
 
 
 async def skins_state(app: Any, uid: int, lang: str, gems: int) -> dict[str, Any]:
-    from tezmafia.shop import SKIN_COST, SKINS
+    from tezmafia.modules.shop.domain.shop import SKIN_COST, SKINS
 
     worn, owned = await app.store.skins_of(uid)
     items = []
@@ -381,7 +381,7 @@ async def admin_state(app: Any, uid: int, lang: str) -> dict[str, Any] | None:
 
 
 def chronicle_entry(game: Any, uid: int, lang: str) -> dict[str, Any]:
-    from tezmafia.engine import player_won
+    from tezmafia.modules.game.domain.engine import player_won
     from tezmafia.shared.i18n import role_title
     from tezmafia.shared.texts import chronicle_lines, outcome_key
 
@@ -412,7 +412,7 @@ def chronicle_entry(game: Any, uid: int, lang: str) -> dict[str, Any]:
 
 
 def _user(request: web.Request) -> dict[str, Any]:
-    app: App = request.app[APP_KEY]  # type: ignore[assignment]
+    app = cast("App", request.app[APP_KEY])
     user = authenticate(app.settings.bot_token, request.headers.get("Authorization"))
     if not user:
         raise web.HTTPUnauthorized(text="bad init data")
@@ -426,12 +426,12 @@ async def index(_request: web.Request) -> web.FileResponse:
 
 async def state(request: web.Request) -> web.Response:
     user = _user(request)
-    return web.json_response(await build_state(request.app[APP_KEY], user))  # type: ignore[arg-type]
+    return web.json_response(await build_state(cast("App", request.app[APP_KEY]), user))
 
 
 async def invoice(request: web.Request) -> web.Response:
     user = _user(request)
-    app: App = request.app[APP_KEY]  # type: ignore[assignment]
+    app = cast("App", request.app[APP_KEY])
     if not request.app["limits"].allow(user["id"]):
         raise web.HTTPTooManyRequests()
     body = await request.json()
@@ -467,7 +467,7 @@ async def invoice(request: web.Request) -> web.Response:
 
 async def badge(request: web.Request) -> web.Response:
     user = _user(request)
-    app: App = request.app[APP_KEY]  # type: ignore[assignment]
+    app = cast("App", request.app[APP_KEY])
     if not request.app["limits"].allow(user["id"]):
         raise web.HTTPTooManyRequests()
     body = await request.json()
@@ -483,10 +483,10 @@ async def badge(request: web.Request) -> web.Response:
 
 
 async def skin(request: web.Request) -> web.Response:
-    from tezmafia.shop import SKIN_COST, SKINS
+    from tezmafia.modules.shop.domain.shop import SKIN_COST, SKINS
 
     user = _user(request)
-    app: App = request.app[APP_KEY]  # type: ignore[assignment]
+    app = cast("App", request.app[APP_KEY])
     if not request.app["limits"].allow(user["id"]):
         raise web.HTTPTooManyRequests()
     key = str((await request.json()).get("key", ""))
@@ -502,7 +502,7 @@ async def skin(request: web.Request) -> web.Response:
 
 async def theme(request: web.Request) -> web.Response:
     user = _user(request)
-    app: App = request.app[APP_KEY]  # type: ignore[assignment]
+    app = cast("App", request.app[APP_KEY])
     if not request.app["limits"].allow(user["id"]):
         raise web.HTTPTooManyRequests()
     try:
@@ -518,7 +518,7 @@ async def theme(request: web.Request) -> web.Response:
 
 async def set_language(request: web.Request) -> web.Response:
     user = _user(request)
-    app: App = request.app[APP_KEY]  # type: ignore[assignment]
+    app = cast("App", request.app[APP_KEY])
     if not request.app["limits"].allow(user["id"]):
         raise web.HTTPTooManyRequests()
     try:
@@ -534,7 +534,7 @@ async def set_language(request: web.Request) -> web.Response:
 
 async def daily(request: web.Request) -> web.Response:
     user = _user(request)
-    app: App = request.app[APP_KEY]  # type: ignore[assignment]
+    app = cast("App", request.app[APP_KEY])
     if not request.app["limits"].allow(user["id"]):
         raise web.HTTPTooManyRequests()
     today, yesterday = _today()

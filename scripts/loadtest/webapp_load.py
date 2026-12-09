@@ -17,6 +17,7 @@ import random
 import statistics
 import time
 from types import SimpleNamespace
+from typing import Any, cast
 from urllib.parse import urlencode
 
 import aiohttp
@@ -56,7 +57,7 @@ async def main() -> None:
     store = Store(f"sqlite+aiosqlite:///{args.db}")
     store.cache_ttl = 60.0  # as the running bot does
     fake_app = SimpleNamespace(store=store, settings=SimpleNamespace(bot_token=TOKEN))
-    runner = web.AppRunner(build_app(fake_app), access_log=None)  # type: ignore[arg-type]
+    runner = web.AppRunner(build_app(cast(Any, fake_app)), access_log=None)
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", PORT).start()
     base = f"http://127.0.0.1:{PORT}"

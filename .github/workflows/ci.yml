@@ -19,6 +19,8 @@ jobs:
       required-files: false
       fluent-check: false
       logging-smoke-required: true
+      # L3 PR 1b (0008.L3): feature domains are kept free of aiogram/db/web imports by the [tool.importlinter] contracts.
+      import-linter: true
       # 0008.117: PostgreSQL and MySQL are checked in the final phase (three databases); SQLite here.
       db-matrix: false
       env-json: '{"BOT_TOKEN": "0000000000:AAFakeTokenForCiOnlyNotReal", "DATABASE_URL": "sqlite+aiosqlite:///:memory:"}'

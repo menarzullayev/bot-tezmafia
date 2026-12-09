@@ -14,9 +14,9 @@ from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.db import Store
-from tezmafia.engine import Phase, start
-from tezmafia.progress import Outcome
-from tezmafia.retention import (
+from tezmafia.modules.game.domain.engine import Phase, start
+from tezmafia.modules.progress.domain.progress import Outcome
+from tezmafia.modules.retention.domain.retention import (
     QUESTS,
     REF_INVITER_COINS,
     REF_NEW_COINS,
@@ -101,7 +101,9 @@ def test_quest_increments_only_for_todays_quests() -> None:
 
 @pytest.mark.asyncio
 async def test_finished_game_pays_quests(app: App, monkeypatch) -> None:
-    monkeypatch.setattr("tezmafia.retention.todays_quests", lambda day: ["play_2", "win_1", "survive_1"])
+    monkeypatch.setattr(
+        "tezmafia.modules.retention.domain.retention.todays_quests", lambda day: ["play_2", "win_1", "survive_1"]
+    )
     g = _ready_game()
     start(g)
     g.winner = "town"

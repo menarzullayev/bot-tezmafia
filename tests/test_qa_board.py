@@ -22,7 +22,7 @@ from aiogram.types import Chat, User
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.db import Store
-from tezmafia.engine import (
+from tezmafia.modules.game.domain.engine import (
     Phase,
     begin_night,
     begin_voting,
@@ -41,14 +41,14 @@ from tezmafia.engine import (
     to_dict,
     win_check,
 )
+from tezmafia.modules.game.domain.roles import ROLE_FACTION, ROLE_UZ, Role, bag_for
+from tezmafia.modules.game.infrastructure.mute import apply_phase_mutes
+from tezmafia.modules.shop.domain.shop import ITEMS, empty_flags, resolve_item
 from tezmafia.qa_catalog import TICKETS, assert_complete
-from tezmafia.roles import ROLE_FACTION, ROLE_UZ, Role, bag_for
-from tezmafia.services.mute import apply_phase_mutes
 from tezmafia.shared import i18n, texts
 from tezmafia.shared.config import Settings
 from tezmafia.shared.emoji import ce
 from tezmafia.shared.keyboards import menu_kb, night_kb, shop_kb, vote_kb
-from tezmafia.shop import ITEMS, empty_flags, resolve_item
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -259,11 +259,11 @@ async def qa_07(tmp, mp):
 async def qa_08(tmp, mp):
     import tezmafia
     import tezmafia.bot
-    import tezmafia.engine
+    import tezmafia.modules.game.domain.engine
 
     assert tezmafia
     assert tezmafia.bot
-    assert tezmafia.engine
+    assert tezmafia.modules.game.domain.engine
     app = await _app(tmp, mp)
     acc = await app.store.get_account(1)
     assert acc["coins"] == 0
@@ -809,13 +809,13 @@ async def qa_61(tmp, mp):
 
 
 async def qa_62(tmp, mp):
-    src = (ROOT / "tezmafia" / "engine.py").read_text(encoding="utf-8")
+    src = (ROOT / "tezmafia" / "modules" / "game" / "domain" / "engine.py").read_text(encoding="utf-8")
     assert src.strip(), "tezmafia/engine.py is empty or missing"
     assert "\t" not in src
 
 
 async def qa_63(tmp, mp):
-    from tezmafia import engine as eng
+    from tezmafia.modules.game.domain import engine as eng
 
     for name in ("start", "set_vote", "resolve_votes", "win_check", "begin_night"):
         assert inspect.signature(getattr(eng, name)).parameters

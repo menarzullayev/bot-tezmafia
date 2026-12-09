@@ -12,7 +12,7 @@ from aiogram.types import Chat, User
 from tezmafia import bot as botmod
 from tezmafia.bot import App, router
 from tezmafia.db import Store
-from tezmafia.engine import Phase, Winner, begin_night, join, mark_dm_ok, new_game
+from tezmafia.modules.game.domain.engine import Phase, Winner, begin_night, join, mark_dm_ok, new_game
 from tezmafia.shared.config import Settings
 
 
@@ -280,8 +280,8 @@ async def test_handlers(app: App) -> None:
 async def test_app_edges(app: App) -> None:
     import random
 
-    from tezmafia.engine import begin_voting
-    from tezmafia.engine import start as eng_start
+    from tezmafia.modules.game.domain.engine import begin_voting
+    from tezmafia.modules.game.domain.engine import start as eng_start
 
     g = _ready_game()
     await app.persist(g)

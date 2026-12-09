@@ -10,7 +10,7 @@ import html
 import re
 from pathlib import Path
 
-from tezmafia.roles import Role
+from tezmafia.modules.game.domain.roles import Role
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets"
 

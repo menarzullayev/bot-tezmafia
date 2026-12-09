@@ -4,7 +4,7 @@ from typing import Any
 
 from aiogram.types import CopyTextButton, DisabledButton, InlineKeyboardButton, InlineKeyboardMarkup
 
-from tezmafia.engine import Game
+from tezmafia.modules.game.domain.engine import Game
 from tezmafia.shared.emoji import icon
 
 
@@ -33,7 +33,7 @@ def _btn(
 
 
 def roles_kb(lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.roles import Role
+    from tezmafia.modules.game.domain.roles import Role
     from tezmafia.shared.i18n import role_title
 
     rows: list[list[InlineKeyboardButton]] = []
@@ -209,8 +209,8 @@ def menu_kb(lang: str = "uz") -> InlineKeyboardMarkup:
 
 
 def shop_kb(lang: str = "uz") -> InlineKeyboardMarkup:
+    from tezmafia.modules.shop.domain.shop import ITEMS, STAR_PACKS, VIP_STARS
     from tezmafia.shared.i18n import item_title, t
-    from tezmafia.shop import ITEMS, STAR_PACKS, VIP_STARS
 
     rows = [
         [_btn(f"{item_title(lang, key)} — ${item['cost']}", callback_data=f"buy:{key}", emoji="star")]
@@ -227,8 +227,8 @@ def shop_kb(lang: str = "uz") -> InlineKeyboardMarkup:
 
 
 def gems_kb(owned: list[str], worn: str, lang: str = "uz") -> InlineKeyboardMarkup:
+    from tezmafia.modules.shop.domain.shop import BADGES, SPECIAL_BADGES
     from tezmafia.shared.i18n import t
-    from tezmafia.shop import BADGES, SPECIAL_BADGES
 
     rows = []
     shown = {**BADGES, **{k: v for k, v in SPECIAL_BADGES.items() if k in owned}}
@@ -329,7 +329,7 @@ def config_kb(cfg: dict[str, Any], lang: str = "uz") -> InlineKeyboardMarkup:
 
 
 def config_roles_kb(off: list[str], lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.roles import SPECIALS
+    from tezmafia.modules.game.domain.roles import SPECIALS
     from tezmafia.shared.i18n import role_title, t
 
     buttons = [
@@ -379,7 +379,7 @@ def invite_kb(link: str, lang: str = "uz") -> InlineKeyboardMarkup:
 
 
 def pass_kb(claimable: int, premium: bool, lang: str = "uz") -> InlineKeyboardMarkup:
-    from tezmafia.season_pass import PASS_STARS
+    from tezmafia.modules.season_pass.domain.season_pass import PASS_STARS
     from tezmafia.shared.i18n import t
 
     rows = []
@@ -391,16 +391,16 @@ def pass_kb(claimable: int, premium: bool, lang: str = "uz") -> InlineKeyboardMa
 
 
 def premium_kb(chat_id: int, lang: str = "uz") -> InlineKeyboardMarkup:
+    from tezmafia.modules.shop.domain.shop import GROUP_PREMIUM_STARS
     from tezmafia.shared.i18n import t
-    from tezmafia.shop import GROUP_PREMIUM_STARS
 
     label = t(lang, "btn.premium_buy", stars=GROUP_PREMIUM_STARS)
     return InlineKeyboardMarkup(inline_keyboard=[[_btn(label, callback_data=f"gp:{chat_id}", style="success")]])
 
 
 def skins_kb(owned: list[str], worn: str, lang: str = "uz") -> InlineKeyboardMarkup:
+    from tezmafia.modules.shop.domain.shop import SKIN_COST, SKINS
     from tezmafia.shared.i18n import t
-    from tezmafia.shop import SKIN_COST, SKINS
 
     rows = []
     for key, mark in SKINS.items():
