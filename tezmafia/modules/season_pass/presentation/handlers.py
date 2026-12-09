@@ -25,12 +25,11 @@ from tezmafia.modules.season_pass.domain.season_pass import (
     claimable,
     tier_of,
 )
+from tezmafia.modules.season_pass.presentation.keyboards import pass_kb
 from tezmafia.modules.season_pass.presentation.protocols import SeasonPassApp
+from tezmafia.modules.shop.presentation.products import _product
 from tezmafia.shared.i18n import t
-from tezmafia.shared.keyboards import (
-    pass_kb,
-)
-from tezmafia.shared.presentation.common import _cb_parts, _lang, _product
+from tezmafia.shared.presentation.common import _cb_parts, _lang
 
 log = logging.getLogger(__name__)
 router = Router(name="season_pass")

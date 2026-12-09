@@ -18,6 +18,7 @@ from aiogram.types import (
     Message,
 )
 
+from tezmafia.modules.progress.presentation import texts as progress_texts
 from tezmafia.modules.shop.domain.shop import (
     BADGES,
     GROUP_PREMIUM_STARS,
@@ -28,18 +29,15 @@ from tezmafia.modules.shop.domain.shop import (
     resolve_item,
     resolve_role,
 )
+from tezmafia.modules.shop.presentation import texts as shop_texts
+from tezmafia.modules.shop.presentation.keyboards import gems_kb, premium_kb, shop_kb, skins_kb
+from tezmafia.modules.shop.presentation.products import _product
 from tezmafia.modules.shop.presentation.protocols import ShopApp
 from tezmafia.shared import texts
 from tezmafia.shared.brand import media
 from tezmafia.shared.i18n import t
-from tezmafia.shared.keyboards import (
-    gems_kb,
-    link_kb,
-    premium_kb,
-    shop_kb,
-    skins_kb,
-)
-from tezmafia.shared.presentation.common import _answer_with_photo, _cb_parts, _is_group, _lang, _product
+from tezmafia.shared.keyboards import link_kb
+from tezmafia.shared.presentation.common import _answer_with_photo, _cb_parts, _is_group, _lang
 
 log = logging.getLogger(__name__)
 router = Router(name="shop")
@@ -54,7 +52,7 @@ async def cmd_shop(message: Message, app: ShopApp) -> None:
     await _answer_with_photo(
         message,
         media("menu_shop"),
-        texts.shop_text(acc["coins"], acc["gems"], acc["inventory"], lang),
+        shop_texts.shop_text(acc["coins"], acc["gems"], acc["inventory"], lang),
         reply_markup=shop_kb(lang),
     )
 
@@ -79,7 +77,7 @@ async def cmd_buy(message: Message, command: CommandObject, app: ShopApp) -> Non
         if ok:
             acc = await app.store.get_account(message.from_user.id)
             await message.answer(
-                texts.profile_text(
+                progress_texts.profile_text(
                     acc["name"] or message.from_user.first_name,
                     acc["games"],
                     acc["wins"],
@@ -104,7 +102,7 @@ async def cmd_buy(message: Message, command: CommandObject, app: ShopApp) -> Non
     if ok:
         acc = await app.store.get_account(message.from_user.id)
         await message.answer(
-            texts.shop_text(acc["coins"], acc["gems"], acc["inventory"], lang),
+            shop_texts.shop_text(acc["coins"], acc["gems"], acc["inventory"], lang),
             reply_markup=shop_kb(lang),
         )
 
@@ -119,7 +117,7 @@ async def cb_buy(query: CallbackQuery, app: ShopApp) -> None:
     await query.answer(texts.action_reason(reason if not ok else "bought", lang), show_alert=True)
     if query.message:
         acc = await app.store.get_account(query.from_user.id)
-        text = texts.shop_text(acc["coins"], acc["gems"], acc["inventory"], lang)
+        text = shop_texts.shop_text(acc["coins"], acc["gems"], acc["inventory"], lang)
         try:
             # The shop may be a photo with the text as its caption.
             if cast(Message, query.message).photo:
@@ -238,7 +236,7 @@ async def cb_badge(query: CallbackQuery, app: ShopApp) -> None:
     owned = await app.store.owned_badges(user.id)
     with contextlib.suppress(TelegramAPIError):
         await cast(Message, query.message).edit_text(
-            texts.gems_text(acc["gems"], lang), reply_markup=gems_kb(owned, acc["badge"], lang)
+            shop_texts.gems_text(acc["gems"], lang), reply_markup=gems_kb(owned, acc["badge"], lang)
         )
 
 

@@ -14,6 +14,7 @@ from tests.test_bot_e2e import FakeBot, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, Winner, player_won, start, win_check
+from tezmafia.modules.game.presentation import texts as game_texts
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 
@@ -411,7 +412,6 @@ def test_old_payloads_do_not_count_past_deaths_as_new() -> None:
 
 @pytest.mark.asyncio
 async def test_stalemate_finishes_through_enter_night_with_its_own_text(app: App) -> None:
-    from tezmafia.shared import texts
 
     g = _quiet_game(2)
     g.deaths_seen, g.quiet_rounds = len(g.chronicle), 2
@@ -420,9 +420,9 @@ async def test_stalemate_finishes_through_enter_night_with_its_own_text(app: App
     await app.enter_night(g)
     app.finish.assert_awaited_once()
     assert g.winner == "draw"
-    assert texts.outcome_key(g) == "stalemate"
-    assert t("uz", "go.stalemate") in texts.game_over(g, "uz")
+    assert game_texts.outcome_key(g) == "stalemate"
+    assert t("uz", "go.stalemate") in game_texts.game_over(g, "uz")
     for p in g.players:
         p.alive = False
-    assert texts.outcome_key(g) == "draw"
-    assert t("uz", "go.draw") in texts.game_over(g, "uz")
+    assert game_texts.outcome_key(g) == "draw"
+    assert t("uz", "go.draw") in game_texts.game_over(g, "uz")

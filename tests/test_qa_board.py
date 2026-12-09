@@ -42,13 +42,17 @@ from tezmafia.modules.game.domain.engine import (
 )
 from tezmafia.modules.game.domain.roles import ROLE_FACTION, ROLE_UZ, Role, bag_for
 from tezmafia.modules.game.infrastructure.mute import apply_phase_mutes
+from tezmafia.modules.game.presentation import texts as game_texts
+from tezmafia.modules.game.presentation.keyboards import night_kb, vote_kb
 from tezmafia.modules.shop.domain.shop import ITEMS, empty_flags, resolve_item
+from tezmafia.modules.shop.presentation import texts as shop_texts
+from tezmafia.modules.shop.presentation.keyboards import shop_kb
 from tezmafia.qa_catalog import TICKETS, assert_complete
 from tezmafia.runtime.store import Store
 from tezmafia.shared import i18n, texts
 from tezmafia.shared.config import Settings
 from tezmafia.shared.emoji import ce
-from tezmafia.shared.keyboards import menu_kb, night_kb, shop_kb, vote_kb
+from tezmafia.shared.keyboards import menu_kb
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -241,7 +245,7 @@ async def qa_06(tmp, mp):
     assert len(ROLE_UZ) == 21
     assert "killer_shield" in ITEMS
     assert "/buy" in texts.help_html()
-    assert i18n.t("uz", "shop.title") in texts.shop_text(0, 0, {})
+    assert i18n.t("uz", "shop.title") in shop_texts.shop_text(0, 0, {})
 
 
 async def qa_07(tmp, mp):
@@ -845,7 +849,7 @@ async def qa_66(tmp, mp):
 
 async def qa_67(tmp, mp):
     assert set(ROLE_UZ) == set(Role)
-    assert set(texts.ROLE_CARDS) == {r.value for r in Role}
+    assert set(game_texts.ROLE_CARDS) == {r.value for r in Role}
 
 
 async def qa_68(tmp, mp):
@@ -1020,7 +1024,7 @@ async def qa_87(tmp, mp):
     for p in g.players[1:]:
         p.alive = False
     win_check(g)
-    assert i18n.t("uz", "go.mafia") in texts.game_over(g)
+    assert i18n.t("uz", "go.mafia") in game_texts.game_over(g)
 
 
 async def qa_88(tmp, mp):

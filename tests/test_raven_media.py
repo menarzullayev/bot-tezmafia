@@ -11,9 +11,10 @@ from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
+from tezmafia.modules.game.domain.cards import role_card
 from tezmafia.modules.shop.presentation import handlers as shop_handlers
 from tezmafia.runtime.store import Store
-from tezmafia.shared.brand import CAPTION_LIMIT, media, role_card
+from tezmafia.shared.brand import CAPTION_LIMIT, media
 from tezmafia.shared.presentation.common import _answer_with_photo
 
 

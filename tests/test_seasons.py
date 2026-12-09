@@ -15,7 +15,7 @@ from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import cancel, start
 from tezmafia.modules.progress.presentation import handlers as progress_handlers
-from tezmafia.shared import texts
+from tezmafia.modules.progress.presentation import texts as progress_texts
 from tezmafia.shared.i18n import t
 
 
@@ -55,7 +55,7 @@ async def test_game_end_feeds_the_season(app: App) -> None:
 
 
 def test_top_names_are_escaped() -> None:
-    text = texts.top_text([("<b>evil</b>", 1, 1)], "uz", "<T>")
+    text = progress_texts.top_text([("<b>evil</b>", 1, 1)], "uz", "<T>")
     assert "<b>evil</b>" not in text
     assert "&lt;b&gt;evil" in text
     assert "&lt;T&gt;" in text
@@ -96,10 +96,10 @@ async def test_history_lists_recent_games(app: App) -> None:
     cancel(dropped)
     await app.persist(dropped)
     games = await app.store.recent_games(-100)
-    text = texts.history_text(games)
+    text = progress_texts.history_text(games)
     assert t("uz", "go.short.mafia") in text
     assert t("uz", "history.cancelled") in text
-    assert texts.history_text([]).endswith(t("uz", "history.empty"))
+    assert progress_texts.history_text([]).endswith(t("uz", "history.empty"))
 
 
 def _dm(user_id: int, text: str) -> SimpleNamespace:

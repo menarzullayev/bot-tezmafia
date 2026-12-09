@@ -16,6 +16,7 @@ from tezmafia.bot import App
 from tezmafia.modules.chat.presentation import handlers as chat_handlers
 from tezmafia.modules.game.domain.engine import begin_night, from_dict, start, to_dict
 from tezmafia.modules.game.domain.roles import ROLE_FACTION, Faction, Role, bag_for, chaos_bag
+from tezmafia.modules.game.presentation import texts as game_texts
 from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
@@ -71,7 +72,7 @@ def test_chaos_start_and_public_counts() -> None:
     g.mode = "chaos"
     start(g, random.Random(3))
     dealt = [p.role for p in g.players]
-    text = texts.roles_public(g)
+    text = game_texts.roles_public(g)
     for role in set(dealt):
         assert f"{t('uz', f'role.{role}')}: {dealt.count(role)}" in text
     mafia = sum(1 for r in dealt if ROLE_FACTION[Role(r)] == Faction.MAFIA)
@@ -150,9 +151,9 @@ async def test_admin_edits_mode_toggles_and_timers(app: App) -> None:
 
 def test_lobby_shows_non_classic_mode() -> None:
     g = _ready_game()
-    assert "🎲" not in texts.lobby_text(g, "bot")
+    assert "🎲" not in game_texts.lobby_text(g, "bot")
     g.mode = "secret"
-    assert t("uz", "mode.secret") in texts.lobby_text(g, "bot")
+    assert t("uz", "mode.secret") in game_texts.lobby_text(g, "bot")
 
 
 def test_config_text_marks_secret_as_hidden() -> None:

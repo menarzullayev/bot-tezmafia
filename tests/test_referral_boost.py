@@ -18,6 +18,7 @@ from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, start
 from tezmafia.modules.progress.presentation import handlers as progress_handlers
+from tezmafia.modules.progress.presentation import texts as progress_texts
 from tezmafia.modules.retention.domain.retention import (
     REF_INVITER_COINS,
     REF_NEW_COINS,
@@ -27,6 +28,7 @@ from tezmafia.modules.retention.domain.retention import (
 from tezmafia.modules.shop.domain.shop import SPECIAL_BADGES
 from tezmafia.modules.social.domain.social import week_key
 from tezmafia.modules.social.presentation import handlers as social_handlers
+from tezmafia.modules.social.presentation import texts as social_texts
 from tezmafia.modules.stats.presentation import handlers as stats_handlers
 from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
@@ -114,10 +116,10 @@ async def test_tier_three_grants_the_wearable_recruiter_badge_and_tier_25_the_ti
     assert await app.store.buy_badge(INVITER, "Inv", "recruiter") == "owned"  # wearable like trophy/founder
     assert (await app.store.get_account(INVITER))["badge"] == emoji
     assert not await app.store.has_ref_title(INVITER)
-    assert "Qorashahar recruiter" not in texts.profile_text("Inv", 0, 0, recruiter=False)
+    assert "Qorashahar recruiter" not in progress_texts.profile_text("Inv", 0, 0, recruiter=False)
     await _qualify(app, INVITER, 22, base=3000)
     assert await app.store.has_ref_title(INVITER)
-    assert "Qorashahar recruiter" in texts.profile_text("Inv", 0, 0, recruiter=True)
+    assert "Qorashahar recruiter" in progress_texts.profile_text("Inv", 0, 0, recruiter=True)
 
 
 @pytest.mark.asyncio
@@ -167,7 +169,7 @@ async def test_inviter_dm_names_the_tier(app: App) -> None:
     await _qualify(app, INVITER, 1)
     text_ = app.dm.await_args.args[1]
     assert t("uz", "invite.reward", name="New1000", coins=REF_INVITER_COINS) in text_
-    assert t("uz", "invite.tier", n=1, count=1, rewards=texts.tier_rewards(REF_TIERS[0], "uz")) in text_
+    assert t("uz", "invite.tier", n=1, count=1, rewards=social_texts.tier_rewards(REF_TIERS[0], "uz")) in text_
     await _qualify(app, INVITER, 1, base=2000)  # second invite reaches no tier
     assert "🎁" not in app.dm.await_args.args[1]
 
@@ -181,7 +183,7 @@ async def test_invite_shows_progress(app: App) -> None:
     )
     msg.answer = AsyncMock(side_effect=lambda text_, **k: sent.append(text_))  # type: ignore[method-assign]
     await social_handlers.cmd_invite(msg, botmod.app)  # type: ignore[arg-type]
-    assert t("uz", "invite.progress", q=1, next=3, rewards=texts.tier_rewards(REF_TIERS[1], "uz")) in sent[0]
+    assert t("uz", "invite.progress", q=1, next=3, rewards=social_texts.tier_rewards(REF_TIERS[1], "uz")) in sent[0]
 
 
 # --- migration -----------------------------------------------------------------------------------

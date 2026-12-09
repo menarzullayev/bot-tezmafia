@@ -49,6 +49,7 @@ from tezmafia.modules.activity.infrastructure.analytics import ActivityMiddlewar
 from tezmafia.modules.chat.presentation import handlers as chat_handlers
 from tezmafia.modules.clans.presentation import handlers as clans_handlers
 from tezmafia.modules.game.domain import cards
+from tezmafia.modules.game.domain.cards import role_card
 from tezmafia.modules.game.domain.engine import (
     Game,
     Phase,
@@ -82,6 +83,8 @@ from tezmafia.modules.game.domain.engine import (
 from tezmafia.modules.game.domain.modes import MODES
 from tezmafia.modules.game.domain.roles import NIGHT_ROLES, ROLE_FACTION, SPECIALS, Role
 from tezmafia.modules.game.infrastructure.mute import apply_phase_mutes, unmute_all
+from tezmafia.modules.game.presentation import texts as game_texts
+from tezmafia.modules.game.presentation.keyboards import lobby_kb, lynch_kb, my_role_kb, night_kb, rematch_kb, vote_kb
 from tezmafia.modules.legal.presentation import handlers as legal_handlers
 from tezmafia.modules.moderation.presentation import handlers as moderation_handlers
 from tezmafia.modules.progress.domain.progress import Outcome, earned, level_of, xp_for
@@ -117,25 +120,15 @@ from tezmafia.modules.social.domain.social import (
     week_key,
 )
 from tezmafia.modules.social.presentation import handlers as social_handlers
+from tezmafia.modules.social.presentation import texts as social_texts
 from tezmafia.modules.stats.presentation import handlers as stats_handlers
 from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
-from tezmafia.shared.brand import ASSETS, caption_fits, media, role_card, win_media
+from tezmafia.shared.brand import ASSETS, caption_fits, media, win_media
 from tezmafia.shared.config import Settings
 from tezmafia.shared.emoji import FX
 from tezmafia.shared.i18n import LANGS, TG_LANG, cmd, phase_label, role_title, t
-from tezmafia.shared.keyboards import (
-    add_group_url,
-    host_kb,
-    link_kb,
-    lobby_kb,
-    lynch_kb,
-    my_role_kb,
-    night_kb,
-    rematch_kb,
-    share_kb,
-    vote_kb,
-)
+from tezmafia.shared.keyboards import add_group_url, host_kb, link_kb, share_kb
 from tezmafia.shared.observability.context_aiogram import HandlerLogContext, UpdateLogContext
 from tezmafia.shared.observability.logging_setup import configure_logging
 from tezmafia.shared.presentation.common import (
@@ -421,7 +414,7 @@ class App:
             return
         try:
             await self.bot.edit_message_text(
-                texts.vote_tally(game, await self.lang(game.chat_id)),
+                game_texts.vote_tally(game, await self.lang(game.chat_id)),
                 chat_id=game.chat_id,
                 message_id=game.vote_message_id,
                 parse_mode=ParseMode.HTML,
@@ -435,7 +428,7 @@ class App:
         if game.lobby_message_id and not now and self._defer_edit("lobby", game.id, self._edit_lobby_latest):
             return
         lang = await self.lang(game.chat_id)
-        text = texts.lobby_text(game, self.settings.bot_username, lang)
+        text = game_texts.lobby_text(game, self.settings.bot_username, lang)
         kb = lobby_kb(game, self.settings.bot_username, lang)
         if game.lobby_message_id:
             try:
@@ -534,7 +527,7 @@ class App:
             ok = await self.dm_photo(
                 p.user_id,
                 role_card(p.role or "", skin),
-                texts.role_dm(game, p.user_id, await self.lang(p.user_id)),
+                game_texts.role_dm(game, p.user_id, await self.lang(p.user_id)),
                 protect_content=True,
                 message_effect_id=effect,
             )
@@ -556,7 +549,7 @@ class App:
         await self.persist(game)
         await self.unpin_lobby(game)
         group_lang = await self.lang(game.chat_id)
-        banner = await self.safe_photo(game.chat_id, media("roles_dealt"), texts.roles_public(game, group_lang))
+        banner = await self.safe_photo(game.chat_id, media("roles_dealt"), game_texts.roles_public(game, group_lang))
         if banner:
             await self.react(game.chat_id, banner.message_id, "🔒")
         if not await self.send_role_dms(game):
@@ -583,14 +576,17 @@ class App:
         await apply_phase_mutes(self.bot, game, night=True, enabled=self.mute_on(game))
         group_lang = await self.lang(game.chat_id)
         await self.safe_photo(
-            game.chat_id, media("night"), texts.night_group(game, group_lang), reply_markup=my_role_kb(game, group_lang)
+            game.chat_id,
+            media("night"),
+            game_texts.night_group(game, group_lang),
+            reply_markup=my_role_kb(game, group_lang),
         )
         for p in game.alive_players():
             kb = night_kb(game, p.user_id)
             has_action = bool(kb.inline_keyboard)
             await self.dm(
                 p.user_id,
-                texts.night_prompt(game, p.user_id, has_action, await self.lang(p.user_id)),
+                game_texts.night_prompt(game, p.user_id, has_action, await self.lang(p.user_id)),
                 reply_markup=kb if has_action else None,
             )
 
@@ -605,9 +601,9 @@ class App:
         await apply_phase_mutes(self.bot, game, night=False, enabled=self.mute_on(game))
         day_lang = await self.lang(game.chat_id)
         caption = (
-            texts.day_group(game, game.reveal_on_death, day_lang)
+            game_texts.day_group(game, game.reveal_on_death, day_lang)
             if from_night
-            else texts.day_group(game, False, day_lang)
+            else game_texts.day_group(game, False, day_lang)
         )
         banner_name = media("dawn_death") if game.last_death_seat else media("dawn")
         await self.safe_photo(game.chat_id, banner_name, caption, reply_markup=my_role_kb(game, day_lang))
@@ -619,7 +615,7 @@ class App:
         self.schedule(game.id, self.timer(game, "vote"), lambda: self._timed_resolve_vote(game.id))
         await apply_phase_mutes(self.bot, game, night=False, enabled=self.mute_on(game))
         vote_lang = await self.lang(game.chat_id)
-        msg = await self.safe_group(game, texts.vote_tally(game, vote_lang), reply_markup=vote_kb(game, vote_lang))
+        msg = await self.safe_group(game, game_texts.vote_tally(game, vote_lang), reply_markup=vote_kb(game, vote_lang))
         if msg:
             game.vote_message_id = msg.message_id
             await self.persist(game)
@@ -689,7 +685,7 @@ class App:
 
         lang = await self.lang(player.user_id)
         result = t(lang, "card.draw" if game.winner == "draw" else "card.win" if won else "card.loss")
-        winner = t(lang, f"go.short.{texts.outcome_key(game)}") if game.winner else ""
+        winner = t(lang, f"go.short.{game_texts.outcome_key(game)}") if game.winner else ""
         line = f"{result} — {winner}".rstrip(" —.")
         footer = t(lang, "card.footer", level=level_of(totals["xp"]), games=totals["games"])
         premium = await self.store.chat_premium(game.chat_id)
@@ -819,7 +815,7 @@ class App:
         if claimed:
             qualified = await self.store.qualified_count(referrer)
             lines += [
-                t(lang, "invite.tier", n=tier.invites, count=qualified, rewards=texts.tier_rewards(tier, lang))
+                t(lang, "invite.tier", n=tier.invites, count=qualified, rewards=social_texts.tier_rewards(tier, lang))
                 for tier in claimed
             ]
         await self.dm(referrer, "\n".join(lines))
@@ -912,9 +908,9 @@ class App:
             await self.record_stats(game)
         except Exception:
             log.warning("stats failed", exc_info=True)
-        over = texts.game_over(game, await self.lang(game.chat_id))
+        over = game_texts.game_over(game, await self.lang(game.chat_id))
         name = win_media(game.winner)
-        short = texts.game_over_short(game, await self.lang(game.chat_id))
+        short = game_texts.game_over_short(game, await self.lang(game.chat_id))
         try:
             photo_msg = await asyncio.wait_for(
                 self.safe_photo(
@@ -936,7 +932,7 @@ class App:
         """Final roles as a rich-message table; the classic text if the client API rejects it."""
         try:
             await self.bot.send_rich_message(
-                game.chat_id, InputRichMessage(html=texts.game_over_rich(game, await self.lang(game.chat_id)))
+                game.chat_id, InputRichMessage(html=game_texts.game_over_rich(game, await self.lang(game.chat_id)))
             )
         except TelegramAPIError, AttributeError:
             log.info("rich summary unavailable, sending text game=%s", game.id, exc_info=True)
@@ -996,7 +992,7 @@ class App:
         await self.safe_photo(
             game.chat_id,
             media("verdict_confirm"),
-            texts.lynch_text(game, lynch_lang),
+            game_texts.lynch_text(game, lynch_lang),
             reply_markup=lynch_kb(game, lynch_lang),
         )
 
@@ -1014,7 +1010,7 @@ class App:
             await self.safe_photo(
                 game.chat_id,
                 media("trial"),
-                texts.elim_group(game, result["tie"], game.reveal_on_death, await self.lang(game.chat_id)),
+                game_texts.elim_group(game, result["tie"], game.reveal_on_death, await self.lang(game.chat_id)),
             )
             if result["winner"]:
                 await self.finish(game)
@@ -1030,7 +1026,7 @@ class App:
             await self.persist(game)
             if result["confirmed"] and game.last_death_seat:
                 await self.invite_last_words(game, [game.last_death_seat])
-            verdict = texts.elim_group(
+            verdict = game_texts.elim_group(
                 game, not result["confirmed"], game.reveal_on_death, await self.lang(game.chat_id)
             )
             if result["confirmed"]:
@@ -1719,7 +1715,7 @@ async def cb_my_role(query: CallbackQuery) -> None:
     try:
         await app.bot.send_message(
             query.message.chat.id,
-            texts.role_dm(game, query.from_user.id, lang),
+            game_texts.role_dm(game, query.from_user.id, lang),
             ephemeral_message_parameters=EphemeralMessageParameters(
                 receiver_user_id=query.from_user.id, callback_query_id=query.id
             ),

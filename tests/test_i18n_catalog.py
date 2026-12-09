@@ -2,6 +2,7 @@ import re
 
 from tezmafia.modules.game.domain.engine import Phase
 from tezmafia.modules.game.domain.roles import ROLE_UZ, Role
+from tezmafia.modules.game.presentation import texts as game_texts
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import ALLOWED, LANGS, TG_LANG, _load, cmd, missing_keys, phase_label, role_title, t
 
@@ -67,8 +68,8 @@ def test_role_titles_cover_21() -> None:
 
 
 def test_en_gameplay_differs_from_uz() -> None:
-    assert role_title("en", "detective") in texts.role_card("detective", "en")
-    assert role_title("uz", "detective") in texts.role_card("detective", "uz")
+    assert role_title("en", "detective") in game_texts.role_card("detective", "en")
+    assert role_title("uz", "detective") in game_texts.role_card("detective", "uz")
     assert role_title("en", "detective") != role_title("uz", "detective")
     assert t("en", "night.prompt", n=1) != t("uz", "night.prompt", n=1)
     assert t("en", "settings.body", label="x") != t("uz", "settings.body", label="x")

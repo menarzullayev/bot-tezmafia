@@ -284,8 +284,8 @@ async def quests_state(app: Any, uid: int, lang: str) -> dict[str, Any]:
 
 
 async def roles_state(app: Any, uid: int, lang: str) -> dict[str, Any]:
+    from tezmafia.modules.game.domain.cards import role_card
     from tezmafia.modules.game.domain.roles import ROLE_FACTION, Role
-    from tezmafia.shared.brand import role_card
     from tezmafia.shared.i18n import role_card_body, role_title
 
     skin = (await app.store.skins_of(uid))[0]
@@ -382,8 +382,8 @@ async def admin_state(app: Any, uid: int, lang: str) -> dict[str, Any] | None:
 
 def chronicle_entry(game: Any, uid: int, lang: str) -> dict[str, Any]:
     from tezmafia.modules.game.domain.engine import player_won
+    from tezmafia.modules.game.presentation.texts import chronicle_lines, outcome_key
     from tezmafia.shared.i18n import role_title
-    from tezmafia.shared.texts import chronicle_lines, outcome_key
 
     me = game.by_user(uid)
     won = bool(me and player_won(game, me))

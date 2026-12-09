@@ -17,22 +17,17 @@ from aiogram.types import (
     Message,
 )
 
+from tezmafia.modules.chat.presentation.keyboards import chats_kb, config_roles_kb, roles_kb
 from tezmafia.modules.chat.presentation.protocols import ChatApp
 from tezmafia.modules.game.domain.modes import MODES
 from tezmafia.modules.game.domain.roles import SPECIALS
+from tezmafia.modules.progress.presentation import texts as progress_texts
+from tezmafia.modules.shop.presentation import texts as shop_texts
+from tezmafia.modules.shop.presentation.keyboards import gems_kb, shop_kb
 from tezmafia.shared import texts
 from tezmafia.shared.brand import media
 from tezmafia.shared.i18n import t
-from tezmafia.shared.keyboards import (
-    chats_kb,
-    config_kb,
-    config_roles_kb,
-    gems_kb,
-    lang_kb,
-    menu_kb,
-    roles_kb,
-    shop_kb,
-)
+from tezmafia.shared.keyboards import config_kb, lang_kb, menu_kb
 from tezmafia.shared.presentation.common import _answer_with_photo, _cb_parts, _is_admin, _is_group, _lang, _send_app
 
 log = logging.getLogger(__name__)
@@ -170,7 +165,7 @@ async def cb_menu(query: CallbackQuery, app: ChatApp) -> None:
         await _answer_with_photo(
             cast(Message, query.message),
             media("menu_profile"),
-            texts.profile_text(
+            progress_texts.profile_text(
                 acc["name"] or query.from_user.first_name,
                 acc["games"],
                 acc["wins"],
@@ -192,7 +187,7 @@ async def cb_menu(query: CallbackQuery, app: ChatApp) -> None:
         await _answer_with_photo(
             cast(Message, query.message),
             media("menu_shop"),
-            texts.shop_text(acc["coins"], acc["gems"], acc["inventory"], lang),
+            shop_texts.shop_text(acc["coins"], acc["gems"], acc["inventory"], lang),
             reply_markup=shop_kb(lang),
         )
         return
@@ -202,7 +197,9 @@ async def cb_menu(query: CallbackQuery, app: ChatApp) -> None:
     if action == "gems":
         acc = await app.store.get_account(query.from_user.id)
         owned = await app.store.owned_badges(query.from_user.id)
-        await query.message.answer(texts.gems_text(acc["gems"], lang), reply_markup=gems_kb(owned, acc["badge"], lang))
+        await query.message.answer(
+            shop_texts.gems_text(acc["gems"], lang), reply_markup=gems_kb(owned, acc["badge"], lang)
+        )
         return
     if action == "lang":
         private = query.message.chat.type == ChatType.PRIVATE

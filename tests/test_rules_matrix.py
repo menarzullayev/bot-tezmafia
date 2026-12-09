@@ -46,6 +46,7 @@ from tezmafia.modules.game.domain.roles import (
     chaos_bag,
     without,
 )
+from tezmafia.modules.game.presentation import texts as game_texts
 
 D = pytest.mark.discrepancy
 
@@ -616,12 +617,11 @@ def test_executioner_ignores_the_doctor_but_the_night_is_still_reported_saved() 
 
 @D
 def test_D16_day_announcement_says_saved_although_the_victim_died() -> None:
-    from tezmafia.shared import texts
     from tezmafia.shared.i18n import t
 
     g = build(["mafia", "killer", "doctor", "citizen"])
     night(g, (0, 3), (1, 3), (2, 3))
-    assert t("en", "day.saved") in texts.day_group(g, True, "en")
+    assert t("en", "day.saved") in game_texts.day_group(g, True, "en")
     assert g.last_death_seat == 4, "the engine knows who died"
 
 
@@ -635,14 +635,13 @@ def test_D16_two_deaths_in_a_night_only_the_last_is_announced() -> None:
 
 @D
 def test_D16_a_maniac_kill_is_announced_as_a_mafia_miss() -> None:
-    from tezmafia.shared import texts
     from tezmafia.shared.i18n import t
 
     g = build(["maniac", "citizen", "citizen"])
     out = night(g, (0, 1))
     assert out["miss"] is True
     assert g.last_death_seat == 2
-    assert t("en", "day.miss") in texts.day_group(g, True, "en")
+    assert t("en", "day.miss") in game_texts.day_group(g, True, "en")
 
 
 def test_only_the_first_doctor_maniac_killer_act() -> None:

@@ -24,9 +24,9 @@ from tezmafia.modules.retention.domain.retention import (
     quest_increments,
     todays_quests,
 )
+from tezmafia.modules.retention.presentation import texts as retention_texts
 from tezmafia.modules.schedule.presentation import handlers as schedule_handlers
 from tezmafia.runtime.store import Store
-from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
 
 
@@ -194,6 +194,6 @@ async def test_schedule_is_admin_only_and_cancellable(app: App) -> None:
 
 
 def test_quests_text_lists_three_quests() -> None:
-    text = texts.quests_text("2026-10-14", {})
+    text = retention_texts.quests_text("2026-10-14", {})
     assert text.count("/") >= 3
     assert t("uz", "quests.title") in text

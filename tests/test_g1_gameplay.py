@@ -17,8 +17,8 @@ from tezmafia.bot import App
 from tezmafia.modules.chat.presentation import handlers as chat_handlers
 from tezmafia.modules.game.domain.engine import Phase, begin_night, begin_voting, cancel, set_vote, start
 from tezmafia.modules.game.domain.roles import SPECIALS, bag_for, chaos_bag, without
+from tezmafia.modules.game.presentation import texts as game_texts
 from tezmafia.runtime.store import Store
-from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
 
 
@@ -58,7 +58,7 @@ def test_start_respects_the_groups_role_set() -> None:
     g.disabled_roles = ["maniac", "lawyer", "mayor"]
     start(g, random.Random(1))
     assert not {"maniac", "lawyer", "mayor"} & {p.role for p in g.players}
-    assert "role.citizen" not in texts.roles_public(g)  # counts come from the dealt roles, translated
+    assert "role.citizen" not in game_texts.roles_public(g)  # counts come from the dealt roles, translated
 
 
 def test_anonymous_tally_hides_the_split() -> None:
@@ -68,10 +68,10 @@ def test_anonymous_tally_hides_the_split() -> None:
     begin_voting(g, 0, 30)
     alive = g.alive_players()
     set_vote(g, alive[0].user_id, alive[1].seat)
-    open_text = texts.vote_tally(g)
+    open_text = game_texts.vote_tally(g)
     assert alive[1].html_label() in open_text
     g.anon_vote = True
-    secret = texts.vote_tally(g)
+    secret = game_texts.vote_tally(g)
     assert alive[1].html_label() not in secret
     assert t("uz", "vote.anon", n=1, m=len(alive)) in secret
 

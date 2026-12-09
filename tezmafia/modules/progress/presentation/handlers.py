@@ -15,14 +15,15 @@ from aiogram.types import (
     Message,
 )
 
+from tezmafia.modules.chat.presentation.keyboards import roles_kb
+from tezmafia.modules.game.domain.cards import role_card
+from tezmafia.modules.game.presentation import texts as game_texts
+from tezmafia.modules.progress.presentation import texts as progress_texts
 from tezmafia.modules.progress.presentation.protocols import ProgressApp
 from tezmafia.shared import texts
-from tezmafia.shared.brand import media, role_card
+from tezmafia.shared.brand import media
 from tezmafia.shared.i18n import t
-from tezmafia.shared.keyboards import (
-    roles_kb,
-    top_kb,
-)
+from tezmafia.shared.keyboards import top_kb
 from tezmafia.shared.presentation.common import _answer_with_photo, _cb_parts, _is_group, _lang
 
 log = logging.getLogger(__name__)
@@ -37,7 +38,7 @@ async def cmd_profile(message: Message, app: ProgressApp) -> None:
     await _answer_with_photo(
         message,
         media("menu_profile"),
-        texts.profile_text(
+        progress_texts.profile_text(
             acc["name"] or message.from_user.first_name,
             acc["games"],
             acc["wins"],
@@ -91,7 +92,7 @@ async def cmd_history(message: Message, app: ProgressApp) -> None:
     if not _is_group(message):
         await message.answer(t(lang, "mafia.group_only"))
         return
-    await message.answer(texts.history_text(await app.store.recent_games(message.chat.id), lang))
+    await message.answer(progress_texts.history_text(await app.store.recent_games(message.chat.id), lang))
 
 
 @router.callback_query(F.data.startswith("hr:"))
@@ -102,7 +103,7 @@ async def cb_role_card(query: CallbackQuery, app: ProgressApp) -> None:
     await query.answer()
     if query.message:
         lang = await _lang(app, query.message.chat.id)
-        await _answer_with_photo(cast(Message, query.message), role_card(key), texts.role_card(key, lang))
+        await _answer_with_photo(cast(Message, query.message), role_card(key), game_texts.role_card(key, lang))
 
 
 @router.message(Command("roles"))
@@ -114,12 +115,14 @@ async def cmd_roles(message: Message, app: ProgressApp) -> None:
 async def _top_view(app: ProgressApp, view: str, chat_id: int, lang: str) -> str:
     season = time.strftime("%Y-%m")
     if view == "all":
-        return texts.top_text(await app.store.cached(("top_all",), app.store.top_stats), lang, t(lang, "btn.top_all"))
+        return progress_texts.top_text(
+            await app.store.cached(("top_all",), app.store.top_stats), lang, t(lang, "btn.top_all")
+        )
     if view == "recruit":
         recruiters = await app.store.cached(("recruit", season), lambda: app.store.recruiter_top(season, 10))
-        return texts.recruiters_text(recruiters, season, lang)
+        return progress_texts.recruiters_text(recruiters, season, lang)
     if view == "group":
         rows = await app.store.cached(("season", season, chat_id), lambda: app.store.season_top(season, chat_id))
-        return texts.top_text(rows, lang, t(lang, "top.group"))
+        return progress_texts.top_text(rows, lang, t(lang, "top.group"))
     rows = await app.store.cached(("season", season, 0), lambda: app.store.season_top(season))
-    return texts.top_text(rows, lang, t(lang, "top.season", season=season))
+    return progress_texts.top_text(rows, lang, t(lang, "top.season", season=season))

@@ -16,11 +16,11 @@ from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain import engine
 from tezmafia.modules.game.domain.engine import Phase, from_dict, kick, player_won, start, to_dict
+from tezmafia.modules.game.presentation import texts as game_texts
 from tezmafia.modules.moderation.presentation import handlers as moderation_handlers
 from tezmafia.modules.social.domain.social import FAIR_AFK_PENALTY, FAIR_GAME_BONUS
 from tezmafia.modules.stats.presentation import handlers as stats_handlers
 from tezmafia.runtime.store import Store
-from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
 
 ADMIN = 1  # _settings().owner_id counts as admin everywhere
@@ -127,7 +127,7 @@ def test_chronicle_lines_name_role_and_cause() -> None:
         {"n": 1, "seat": 2, "cause": "vote"},
         {"n": 1, "seat": 99, "cause": "x"},
     ]
-    lines = texts.chronicle_lines(g, "uz")
+    lines = game_texts.chronicle_lines(g, "uz")
     assert len(lines) == 2  # unknown seat skipped
     assert lines[0].startswith("🌙 " + t("uz", "chr.night", n=1))
     assert t("uz", "chr.cause.night") in lines[0]
