@@ -10,7 +10,8 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any, cast
 
-from sqlalchemy import BigInteger, Float, Integer, String, Text, delete, event, func, select, text
+from sqlalchemy import JSON, BigInteger, Float, Integer, String, Text, delete, event, func, select, text
+from sqlalchemy import cast as sa_cast
 from sqlalchemy.engine import CursorResult, Result
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -371,6 +372,67 @@ def _rewrite_insert_ignore(conn: Any, cursor: Any, statement: str, parameters: A
     return _portable_sql(conn.dialect.name, statement), parameters
 
 
+def _json_text(dialect: str, column: Any, key: str) -> Any:
+    """payload[key] as text for an ORM expression (0008.43); SQLite keeps json_extract."""
+    if dialect == "mysql":
+        return func.nullif(func.json_unquote(func.json_extract(column, f"$.{key}")), "null")
+    if dialect == "postgresql":
+        return sa_cast(column, JSON)[key].as_string()
+    return func.json_extract(column, f"$.{key}")
+
+
+_WINDOW_SQL = {
+    # SQLite: the original statement text, unchanged.
+    "sqlite": (
+        "WITH w AS MATERIALIZED (SELECT chat_id, json_extract(payload, '$.night_no') AS night,"
+        " json_extract(payload, '$.winner') AS winner FROM games"
+        " WHERE created_at >= :a AND created_at < :b)"
+        " SELECT COUNT(*), COALESCE(SUM(night >= 1 OR winner IS NOT NULL), 0), COUNT(winner),"
+        " (SELECT COUNT(*) FROM (SELECT chat_id FROM w WHERE winner IS NOT NULL"
+        " GROUP BY chat_id HAVING COUNT(*) >= 2)) FROM w"
+    ),
+    "mysql": (
+        "WITH w AS (SELECT chat_id, CAST(JSON_UNQUOTE(JSON_EXTRACT(payload, '$.night_no')) AS SIGNED) AS night,"
+        " NULLIF(JSON_UNQUOTE(JSON_EXTRACT(payload, '$.winner')), 'null') AS winner FROM games"
+        " WHERE created_at >= :a AND created_at < :b)"
+        " SELECT COUNT(*), COALESCE(SUM(CASE WHEN night >= 1 OR winner IS NOT NULL THEN 1 ELSE 0 END), 0), COUNT(winner),"
+        " (SELECT COUNT(*) FROM (SELECT chat_id FROM w WHERE winner IS NOT NULL"
+        " GROUP BY chat_id HAVING COUNT(*) >= 2) AS t) FROM w"
+    ),
+    "postgresql": (
+        "WITH w AS MATERIALIZED (SELECT chat_id, CAST((CAST(payload AS JSON) ->> 'night_no') AS INTEGER) AS night,"
+        " (CAST(payload AS JSON) ->> 'winner') AS winner FROM games"
+        " WHERE created_at >= :a AND created_at < :b)"
+        " SELECT COUNT(*), COALESCE(SUM(CASE WHEN night >= 1 OR winner IS NOT NULL THEN 1 ELSE 0 END), 0), COUNT(winner),"
+        " (SELECT COUNT(*) FROM (SELECT chat_id FROM w WHERE winner IS NOT NULL"
+        " GROUP BY chat_id HAVING COUNT(*) >= 2)) FROM w"
+    ),
+}
+
+
+def _window_sql(dialect: str) -> str:
+    """The one-pass figures over a time window, spelled per dialect (0008.43)."""
+    return _WINDOW_SQL.get(dialect, _WINDOW_SQL["sqlite"])
+
+
+def _game_players_backfill_sql(dialect: str) -> str:
+    """Link games saved before updated_at existed to their players (0008.43); the SELECT is spelled per dialect."""
+    head = "INSERT OR IGNORE INTO game_players (game_id, user_id, at) "
+    if dialect == "sqlite":
+        select = "SELECT g.id, json_extract(j.value, '$.user_id'), 0 FROM games g, json_each(g.payload, '$.players') j"
+    elif dialect == "mysql":
+        select = (
+            "SELECT g.id, j.user_id, 0 FROM games g,"
+            " JSON_TABLE(g.payload, '$.players[*]' COLUMNS (user_id BIGINT PATH '$.user_id')) AS j"
+        )
+    else:
+        select = (
+            "SELECT g.id, CAST(j.value ->> 'user_id' AS BIGINT), 0 FROM games g,"
+            " json_array_elements((CAST(g.payload AS JSON) -> 'players')) AS j(value)"
+        )
+    return head + select + " WHERE g.updated_at IS NULL AND g.status = 'finished'"
+
+
 class Store:
     def __init__(self, url: str) -> None:
         if url.startswith("sqlite"):
@@ -389,6 +451,7 @@ class Store:
         async with self.engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
         # Each step is its own transaction: on PostgreSQL one failing ALTER would otherwise roll back create_all too.
+        backfill_sql = _game_players_backfill_sql(self.engine.dialect.name)
         for ddl in (
             "ALTER TABLE stats ADD COLUMN coins INTEGER DEFAULT 0",
             "ALTER TABLE stats ADD COLUMN gems INTEGER DEFAULT 0",
@@ -423,8 +486,7 @@ class Store:
             "CREATE INDEX IF NOT EXISTS ix_quest_user ON quest_progress (user_id)",
             "CREATE INDEX IF NOT EXISTS ix_games_created_at ON games (created_at)",
             # games saved before updated_at existed predate game_players: link them once (index lookup, cheap)
-            "INSERT OR IGNORE INTO game_players (game_id, user_id, at) SELECT g.id, json_extract(j.value, '$.user_id'), 0"
-            " FROM games g, json_each(g.payload, '$.players') j WHERE g.updated_at IS NULL AND g.status = 'finished'",
+            backfill_sql,
         ):
             async with self.engine.begin() as conn:
                 try:
@@ -620,7 +682,7 @@ class Store:
                 await s.execute(
                     select(
                         func.count(),
-                        func.count(func.json_extract(GameRow.payload, "$.winner")),
+                        func.count(_json_text(self.engine.dialect.name, GameRow.payload, "winner")),
                         func.count(func.distinct(GameRow.chat_id)),
                     ).where(*recent)
                 )
@@ -1177,10 +1239,11 @@ class Store:
 
     async def group_stats(self, chat_id: int, season: str) -> dict[str, Any]:
         async with self.session() as s:
+            winner = _json_text(self.engine.dialect.name, GameRow.payload, "winner")
             winners = await s.execute(
-                select(func.json_extract(GameRow.payload, "$.winner"), func.count())
+                select(winner, func.count())
                 .where(GameRow.chat_id == chat_id, GameRow.status == "finished")
-                .group_by(func.json_extract(GameRow.payload, "$.winner"))
+                .group_by(winner)
             )
             results = {str(w): int(n) for w, n in winners.all() if w}
             players = (
@@ -1388,14 +1451,7 @@ class Store:
             # One pass over the window: each payload's JSON is parsed once (MATERIALIZED), not once per figure.
             lobbies, started, finished, repeat = (
                 await s.execute(
-                    text(
-                        "WITH w AS MATERIALIZED (SELECT chat_id, json_extract(payload, '$.night_no') AS night,"
-                        " json_extract(payload, '$.winner') AS winner FROM games"
-                        " WHERE created_at >= :a AND created_at < :b)"
-                        " SELECT COUNT(*), COALESCE(SUM(night >= 1 OR winner IS NOT NULL), 0), COUNT(winner),"
-                        " (SELECT COUNT(*) FROM (SELECT chat_id FROM w WHERE winner IS NOT NULL"
-                        " GROUP BY chat_id HAVING COUNT(*) >= 2)) FROM w"
-                    ),
+                    text(_window_sql(self.engine.dialect.name)),
                     {"a": since, "b": until},
                 )
             ).one()
