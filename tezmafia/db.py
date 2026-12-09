@@ -130,7 +130,7 @@ class PassProgress(Base):
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     xp: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     premium: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    claimed: Mapped[str] = mapped_column(Text, default="[]", server_default="[]")
+    claimed: Mapped[str] = mapped_column(Text, default="[]", server_default=text("('[]')"))
 
 
 class ChatPremium(Base):
@@ -149,7 +149,7 @@ class Cosmetic(Base):
 
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     skin: Mapped[str] = mapped_column(String(16), default="", server_default="")
-    skins: Mapped[str] = mapped_column(Text, default="[]", server_default="[]")
+    skins: Mapped[str] = mapped_column(Text, default="[]", server_default=text("('[]')"))
     theme: Mapped[str] = mapped_column(
         String(16), default="", server_default=""
     )  # Mini App design theme ("" = dossier)
@@ -346,6 +346,19 @@ def _sqlite_pragmas(dbapi_conn: Any, _record: Any) -> None:
     cur.close()
 
 
+def _portable_sql(dialect: str, statement: str) -> str:
+    """Spell SQLite's `INSERT OR IGNORE` for the dialect (0008.43); other statements pass unchanged."""
+    if "INSERT OR IGNORE" not in statement or dialect == "sqlite":
+        return statement
+    if dialect == "mysql":
+        return statement.replace("INSERT OR IGNORE", "INSERT IGNORE", 1)
+    return statement.replace("INSERT OR IGNORE", "INSERT", 1).rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+
+
+def _rewrite_insert_ignore(conn: Any, cursor: Any, statement: str, parameters: Any, context: Any, many: bool) -> Any:
+    return _portable_sql(conn.dialect.name, statement), parameters
+
+
 class Store:
     def __init__(self, url: str) -> None:
         if url.startswith("sqlite"):
@@ -353,6 +366,7 @@ class Store:
         self.engine = create_async_engine(url, echo=False)
         if url.startswith("sqlite"):
             event.listen(self.engine.sync_engine, "connect", _sqlite_pragmas)
+        event.listen(self.engine.sync_engine, "before_cursor_execute", _rewrite_insert_ignore, retval=True)
         self.session = async_sessionmaker(self.engine, expire_on_commit=False)
         # Read-through cache for rankings; 0 disables it (tests), the running bot sets 60 s.
         self.cache_ttl = 0.0
@@ -362,51 +376,57 @@ class Store:
     async def init(self) -> None:
         async with self.engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
-            for ddl in (
-                "ALTER TABLE stats ADD COLUMN coins INTEGER DEFAULT 0",
-                "ALTER TABLE stats ADD COLUMN gems INTEGER DEFAULT 0",
-                "ALTER TABLE stats ADD COLUMN inventory TEXT DEFAULT '{}'",
-                "ALTER TABLE stats ADD COLUMN next_role VARCHAR(32) DEFAULT ''",
-                "ALTER TABLE stats ADD COLUMN first_seen FLOAT",
-                "ALTER TABLE stats ADD COLUMN vip_until FLOAT",
-                "ALTER TABLE stats ADD COLUMN badge VARCHAR(16) DEFAULT ''",
-                "ALTER TABLE stats ADD COLUMN badges TEXT DEFAULT '[]'",
-                "ALTER TABLE stats ADD COLUMN xp INTEGER DEFAULT 0",
-                "ALTER TABLE stats ADD COLUMN daily_last VARCHAR(10) DEFAULT ''",
-                "ALTER TABLE stats ADD COLUMN daily_streak INTEGER DEFAULT 0",
-                "ALTER TABLE cosmetics ADD COLUMN theme VARCHAR(16) DEFAULT ''",
-                "ALTER TABLE games ADD COLUMN created_at FLOAT",
-                "ALTER TABLE games ADD COLUMN updated_at FLOAT",
-                "ALTER TABLE referrals ADD COLUMN rewarded_at FLOAT",
-                # referrals paid before rewarded_at existed: count them from the day they were invited
-                "UPDATE referrals SET rewarded_at = at WHERE rewarded = 1 AND rewarded_at IS NULL",
-                "CREATE INDEX IF NOT EXISTS ix_referrals_rewarded_at ON referrals (rewarded_at) WHERE rewarded = 1",
-                "CREATE INDEX IF NOT EXISTS ix_user_sources_at ON user_sources (at)",
-                "CREATE INDEX IF NOT EXISTS ix_games_updated_at ON games (updated_at)",
-                # Load test (1M users, 1M games): these turn full scans of the big tables into index lookups.
-                "CREATE INDEX IF NOT EXISTS ix_games_active ON games (chat_id, version) WHERE status != 'finished'",
-                "CREATE INDEX IF NOT EXISTS ix_stats_top ON stats (wins DESC, games DESC)",
-                "CREATE INDEX IF NOT EXISTS ix_stats_daily ON stats (daily_last, daily_streak)",
-                "CREATE INDEX IF NOT EXISTS ix_stats_first_seen ON stats (first_seen)",
-                "CREATE INDEX IF NOT EXISTS ix_season_rank ON season_stats (season, chat_id, wins DESC, games DESC)",
-                "CREATE INDEX IF NOT EXISTS ix_season_user ON season_stats (user_id)",
-                "CREATE INDEX IF NOT EXISTS ix_weekly_rank ON weekly_stats (week, points DESC, wins DESC, games)",
-                "CREATE INDEX IF NOT EXISTS ix_weekly_user ON weekly_stats (user_id)",
-                "CREATE INDEX IF NOT EXISTS ix_activity_user ON activity (user_id)",
-                "CREATE INDEX IF NOT EXISTS ix_quest_user ON quest_progress (user_id)",
-                "CREATE INDEX IF NOT EXISTS ix_games_created_at ON games (created_at)",
-                # games saved before updated_at existed predate game_players: link them once (index lookup, cheap)
-                "INSERT OR IGNORE INTO game_players (game_id, user_id, at) SELECT g.id, json_extract(j.value, '$.user_id'), 0"
-                " FROM games g, json_each(g.payload, '$.players') j WHERE g.updated_at IS NULL AND g.status = 'finished'",
-            ):
+        # Each step is its own transaction: on PostgreSQL one failing ALTER would otherwise roll back create_all too.
+        for ddl in (
+            "ALTER TABLE stats ADD COLUMN coins INTEGER DEFAULT 0",
+            "ALTER TABLE stats ADD COLUMN gems INTEGER DEFAULT 0",
+            "ALTER TABLE stats ADD COLUMN inventory TEXT DEFAULT '{}'",
+            "ALTER TABLE stats ADD COLUMN next_role VARCHAR(32) DEFAULT ''",
+            "ALTER TABLE stats ADD COLUMN first_seen FLOAT",
+            "ALTER TABLE stats ADD COLUMN vip_until FLOAT",
+            "ALTER TABLE stats ADD COLUMN badge VARCHAR(16) DEFAULT ''",
+            "ALTER TABLE stats ADD COLUMN badges TEXT DEFAULT '[]'",
+            "ALTER TABLE stats ADD COLUMN xp INTEGER DEFAULT 0",
+            "ALTER TABLE stats ADD COLUMN daily_last VARCHAR(10) DEFAULT ''",
+            "ALTER TABLE stats ADD COLUMN daily_streak INTEGER DEFAULT 0",
+            "ALTER TABLE cosmetics ADD COLUMN theme VARCHAR(16) DEFAULT ''",
+            "ALTER TABLE games ADD COLUMN created_at FLOAT",
+            "ALTER TABLE games ADD COLUMN updated_at FLOAT",
+            "ALTER TABLE referrals ADD COLUMN rewarded_at FLOAT",
+            # referrals paid before rewarded_at existed: count them from the day they were invited
+            "UPDATE referrals SET rewarded_at = at WHERE rewarded = 1 AND rewarded_at IS NULL",
+            "CREATE INDEX IF NOT EXISTS ix_referrals_rewarded_at ON referrals (rewarded_at) WHERE rewarded = 1",
+            "CREATE INDEX IF NOT EXISTS ix_user_sources_at ON user_sources (at)",
+            "CREATE INDEX IF NOT EXISTS ix_games_updated_at ON games (updated_at)",
+            # Load test (1M users, 1M games): these turn full scans of the big tables into index lookups.
+            "CREATE INDEX IF NOT EXISTS ix_games_active ON games (chat_id, version) WHERE status != 'finished'",
+            "CREATE INDEX IF NOT EXISTS ix_stats_top ON stats (wins DESC, games DESC)",
+            "CREATE INDEX IF NOT EXISTS ix_stats_daily ON stats (daily_last, daily_streak)",
+            "CREATE INDEX IF NOT EXISTS ix_stats_first_seen ON stats (first_seen)",
+            "CREATE INDEX IF NOT EXISTS ix_season_rank ON season_stats (season, chat_id, wins DESC, games DESC)",
+            "CREATE INDEX IF NOT EXISTS ix_season_user ON season_stats (user_id)",
+            "CREATE INDEX IF NOT EXISTS ix_weekly_rank ON weekly_stats (week, points DESC, wins DESC, games)",
+            "CREATE INDEX IF NOT EXISTS ix_weekly_user ON weekly_stats (user_id)",
+            "CREATE INDEX IF NOT EXISTS ix_activity_user ON activity (user_id)",
+            "CREATE INDEX IF NOT EXISTS ix_quest_user ON quest_progress (user_id)",
+            "CREATE INDEX IF NOT EXISTS ix_games_created_at ON games (created_at)",
+            # games saved before updated_at existed predate game_players: link them once (index lookup, cheap)
+            "INSERT OR IGNORE INTO game_players (game_id, user_id, at) SELECT g.id, json_extract(j.value, '$.user_id'), 0"
+            " FROM games g, json_each(g.payload, '$.players') j WHERE g.updated_at IS NULL AND g.status = 'finished'",
+        ):
+            async with self.engine.begin() as conn:
                 try:
                     await conn.execute(text(ddl))
                 except Exception:
                     pass
-            await conn.execute(text("PRAGMA optimize"))
+        if self.engine.dialect.name == "sqlite":
+            async with self.engine.begin() as conn:
+                await conn.execute(text("PRAGMA optimize"))
 
     async def optimize(self) -> None:
         """Refresh the query planner's statistics when SQLite thinks they are stale (cheap when they are not)."""
+        if self.engine.dialect.name != "sqlite":
+            return
         async with self.engine.begin() as conn:
             await conn.execute(text("PRAGMA optimize"))
 
