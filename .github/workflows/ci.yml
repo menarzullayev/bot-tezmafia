@@ -19,8 +19,8 @@ jobs:
       required-files: false
       fluent-check: false
       logging-smoke-required: true
-      db-matrix: true
-      db-matrix-marker: true
+      # 0008.117: PostgreSQL and MySQL are checked in the final phase (three databases); SQLite here.
+      db-matrix: false
       env-json: '{"BOT_TOKEN": "0000000000:AAFakeTokenForCiOnlyNotReal", "DATABASE_URL": "sqlite+aiosqlite:///:memory:"}'
 
   qa-gate:
