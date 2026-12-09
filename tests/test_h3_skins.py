@@ -10,10 +10,10 @@ import pytest
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
-from tezmafia.db import Store
 from tezmafia.modules.game.domain.engine import Phase, start
 from tezmafia.modules.game.domain.roles import Role
 from tezmafia.modules.shop.domain.shop import SKIN_COST, SKINS
+from tezmafia.runtime.store import Store
 from tezmafia.shared.brand import ASSETS, role_card
 from tezmafia.shared.i18n import t
 

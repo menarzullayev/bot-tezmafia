@@ -15,8 +15,8 @@ from aiogram.types import Chat, User
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
-from tezmafia.db import Store
 from tezmafia.modules.game.domain.engine import Phase, begin_night, cancel, join, mark_dm_ok, new_game
+from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 from tezmafia.shared.runtime import Alerter, ChatLocks, InstanceLock, RetryAfterMiddleware
 

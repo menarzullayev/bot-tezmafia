@@ -12,9 +12,9 @@ from aiogram.enums import ChatMemberStatus, ChatType
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
-from tezmafia.db import Store
 from tezmafia.modules.game.domain.engine import Phase, start
 from tezmafia.modules.social.domain.social import FOUNDER_COINS, FOUNDER_GEMS, FOUNDER_MAX_GROUPS
+from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 
 OWNER = 1

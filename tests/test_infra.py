@@ -7,9 +7,9 @@ import pytest
 from aiogram.enums import ChatMemberStatus
 from aiogram.exceptions import TelegramBadRequest
 
-from tezmafia.db import Store
 from tezmafia.modules.game.domain.engine import join, mark_dm_ok, new_game
 from tezmafia.modules.game.infrastructure.mute import apply_phase_mutes, unmute_all
+from tezmafia.runtime.store import Store
 from tezmafia.shared.config import Settings
 
 

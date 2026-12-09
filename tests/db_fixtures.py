@@ -27,7 +27,7 @@ from sqlalchemy import MetaData, event
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from sqlalchemy.pool import NullPool
 
-from tezmafia.db import make_engine
+from tezmafia.shared.infrastructure.db_dialect import make_engine
 
 
 def _sqlite_begin_workaround(engine: AsyncEngine) -> None:

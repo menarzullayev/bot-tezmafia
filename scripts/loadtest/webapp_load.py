@@ -51,7 +51,7 @@ async def main() -> None:
     args = ap.parse_args()
     args.db = checked_db(args.db)
 
-    from tezmafia.db import Store
+    from tezmafia.runtime.store import Store
     from tezmafia.webapp.server import build_app
 
     store = Store(f"sqlite+aiosqlite:///{args.db}")

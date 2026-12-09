@@ -13,7 +13,8 @@ from db_fixtures import db_engine, db_schema, db_session
 from db_marker import pytest_addoption, pytest_collection_modifyitems, pytest_configure
 from sqlalchemy import MetaData
 
-from tezmafia.db import Base, Store
+from tezmafia.runtime.store import Store
+from tezmafia.shared.infrastructure.db_models import Base
 
 __all__ = [
     "db_engine",

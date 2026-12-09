@@ -219,7 +219,7 @@ async def main() -> None:
 
     from tezmafia import bot as botmod
     from tezmafia.bot import App
-    from tezmafia.db import Store
+    from tezmafia.runtime.store import Store
     from tezmafia.shared.config import Settings
 
     settings = Settings(

@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from tezmafia.db import Store
+from tezmafia.runtime.store import Store
 
 
 async def _attempts_for(store: Store, monkeypatch: pytest.MonkeyPatch) -> int:

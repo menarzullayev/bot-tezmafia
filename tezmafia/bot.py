@@ -54,7 +54,6 @@ from aiogram.types import (
     WebAppInfo,
 )
 
-from tezmafia.db import Store
 from tezmafia.modules.activity.infrastructure.analytics import ActivityMiddleware
 from tezmafia.modules.game.domain.engine import (
     Game,
@@ -98,6 +97,7 @@ from tezmafia.modules.shop.domain.shop import (
     resolve_item,
     resolve_role,
 )
+from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.brand import ASSETS, caption_fits, media, role_card, win_media
 from tezmafia.shared.config import Settings

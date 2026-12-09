@@ -8,7 +8,7 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from tezmafia.db import Base
+from tezmafia.shared.infrastructure.db_models import Base
 
 
 def _run(connection: Connection) -> None:

@@ -21,7 +21,6 @@ from aiogram.types import Chat, User
 
 from tezmafia import bot as botmod
 from tezmafia.bot import App
-from tezmafia.db import Store
 from tezmafia.modules.game.domain.engine import (
     Phase,
     begin_night,
@@ -45,6 +44,7 @@ from tezmafia.modules.game.domain.roles import ROLE_FACTION, ROLE_UZ, Role, bag_
 from tezmafia.modules.game.infrastructure.mute import apply_phase_mutes
 from tezmafia.modules.shop.domain.shop import ITEMS, empty_flags, resolve_item
 from tezmafia.qa_catalog import TICKETS, assert_complete
+from tezmafia.runtime.store import Store
 from tezmafia.shared import i18n, texts
 from tezmafia.shared.config import Settings
 from tezmafia.shared.emoji import ce

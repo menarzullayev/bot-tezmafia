@@ -13,9 +13,9 @@ from aiogram.types import Chat, User
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
-from tezmafia.db import Store
 from tezmafia.modules.game.domain.engine import Phase, start
 from tezmafia.modules.shop.domain.shop import GROUP_PREMIUM_STARS, PREMIUM_DAY_CHOICES
+from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 
 GROUP = -100
