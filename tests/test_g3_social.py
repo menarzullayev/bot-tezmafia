@@ -16,9 +16,11 @@ from PIL import Image
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
+from tezmafia.modules.clans.presentation import handlers as clans_handlers
 from tezmafia.modules.game.domain.cards import result_card
 from tezmafia.modules.game.domain.engine import start
 from tezmafia.modules.social.domain.social import CLAN_COST, TOUR_GEMS, clean_clan_name, points, week_key
+from tezmafia.modules.social.presentation import handlers as social_handlers
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 
@@ -109,17 +111,17 @@ async def test_clan_join_limit_and_ownership_handover(app: App) -> None:
 async def test_clan_command_flow(app: App) -> None:
     sent: list[str] = []
     await app.store.credit_wallet(1, "U1", coins=CLAN_COST)
-    await botmod.cmd_clan(_msg(app, 1, "", sent), SimpleNamespace(args="create !!"))  # type: ignore[arg-type]
+    await clans_handlers.cmd_clan(_msg(app, 1, "", sent), SimpleNamespace(args="create !!"), botmod.app)  # type: ignore[arg-type]
     assert sent[-1] == t("uz", "clan.error", why=t("uz", "clan.why.name"))
-    await botmod.cmd_clan(_msg(app, 1, "", sent), SimpleNamespace(args="create Qora Qarga"))  # type: ignore[arg-type]
+    await clans_handlers.cmd_clan(_msg(app, 1, "", sent), SimpleNamespace(args="create Qora Qarga"), botmod.app)  # type: ignore[arg-type]
     assert "Qora Qarga" in sent[-1]
-    await botmod.cmd_clan(_msg(app, 2, "", sent), SimpleNamespace(args="join qora qarga"))  # type: ignore[arg-type]
+    await clans_handlers.cmd_clan(_msg(app, 2, "", sent), SimpleNamespace(args="join qora qarga"), botmod.app)  # type: ignore[arg-type]
     assert sent[-1].endswith(t("uz", "clan.joined", name="Qora Qarga"))
-    await botmod.cmd_clan(_msg(app, 2, "", sent), SimpleNamespace(args=None))  # type: ignore[arg-type]
+    await clans_handlers.cmd_clan(_msg(app, 2, "", sent), SimpleNamespace(args=None), botmod.app)  # type: ignore[arg-type]
     assert "2/" in sent[-1]
-    await botmod.cmd_clan(_msg(app, 2, "", sent), SimpleNamespace(args="top"))  # type: ignore[arg-type]
+    await clans_handlers.cmd_clan(_msg(app, 2, "", sent), SimpleNamespace(args="top"), botmod.app)  # type: ignore[arg-type]
     assert "Qora Qarga" in sent[-1]
-    await botmod.cmd_clan(_msg(app, 3, "", sent), SimpleNamespace(args="leave"))  # type: ignore[arg-type]
+    await clans_handlers.cmd_clan(_msg(app, 3, "", sent), SimpleNamespace(args="leave"), botmod.app)  # type: ignore[arg-type]
     assert sent[-1] == t("uz", "clan.error", why=t("uz", "clan.why.no_clan"))
 
 
@@ -176,10 +178,10 @@ async def test_trophy_can_be_worn_only_by_its_owner(app: App) -> None:
 @pytest.mark.asyncio
 async def test_tournament_command_lists_this_week(app: App) -> None:
     sent: list[str] = []
-    await botmod.cmd_tournament(_msg(app, 1, "", sent))  # type: ignore[arg-type]
+    await clans_handlers.cmd_tournament(_msg(app, 1, "", sent), botmod.app)  # type: ignore[arg-type]
     assert t("uz", "top.empty") in sent[-1]
     await app.store.bump_week(week_key(), 1, "Zed", True, points(True))
-    await botmod.cmd_tournament(_msg(app, 1, "", sent))  # type: ignore[arg-type]
+    await clans_handlers.cmd_tournament(_msg(app, 1, "", sent), botmod.app)  # type: ignore[arg-type]
     assert "Zed" in sent[-1]
     assert week_key() in sent[-1]
 
@@ -242,21 +244,21 @@ class _Query:
 @pytest.mark.asyncio
 async def test_inline_offers_invite_and_card(app: App) -> None:
     q = _Query(7, "")
-    await botmod.on_inline(q)  # type: ignore[arg-type]
+    await social_handlers.on_inline(q, botmod.app)  # type: ignore[arg-type]
     results = q.answer.await_args.args[0]
     assert [r.id for r in results] == ["invite"]
     assert q.answer.await_args.kwargs == {"cache_time": 0, "is_personal": True}
 
     await app.store.save_card(7, "FILE", "G'alaba <b>")
     q = _Query(7, "card")
-    await botmod.on_inline(q)  # type: ignore[arg-type]
+    await social_handlers.on_inline(q, botmod.app)  # type: ignore[arg-type]
     results = q.answer.await_args.args[0]
     assert [r.id for r in results] == ["card", "invite"]
     assert results[0].photo_file_id == "FILE"
     assert "&lt;b&gt;" in results[0].caption
 
     q = _Query(7, "hello")
-    await botmod.on_inline(q)  # type: ignore[arg-type]
+    await social_handlers.on_inline(q, botmod.app)  # type: ignore[arg-type]
     assert [r.id for r in q.answer.await_args.args[0]] == ["invite", "card"]
 
 

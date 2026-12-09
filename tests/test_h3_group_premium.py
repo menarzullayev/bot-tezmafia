@@ -13,8 +13,12 @@ from aiogram.types import Chat, User
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
+from tezmafia.modules.chat.presentation import handlers as chat_handlers
 from tezmafia.modules.game.domain.engine import Phase, start
+from tezmafia.modules.legal.presentation import handlers as legal_handlers
 from tezmafia.modules.shop.domain.shop import GROUP_PREMIUM_STARS, PREMIUM_DAY_CHOICES
+from tezmafia.modules.shop.presentation import handlers as shop_handlers
+from tezmafia.modules.stats.presentation import handlers as stats_handlers
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 
@@ -62,10 +66,10 @@ async def test_pre_checkout_accepts_only_matching_premium(app: App) -> None:
         )
 
     ok = query(7, f"gp:7:{GROUP}")
-    await botmod.on_pre_checkout(ok)  # type: ignore[arg-type]
+    await legal_handlers.on_pre_checkout(ok, botmod.app)  # type: ignore[arg-type]
     assert ok.answer.await_args.kwargs["ok"] is True
     for bad in (query(8, f"gp:7:{GROUP}"), query(7, f"gp:7:{GROUP}", amount=1)):  # someone else's link, wrong price
-        await botmod.on_pre_checkout(bad)  # type: ignore[arg-type]
+        await legal_handlers.on_pre_checkout(bad, botmod.app)  # type: ignore[arg-type]
         assert bad.answer.await_args.kwargs["ok"] is False
 
 
@@ -75,12 +79,12 @@ async def test_payment_turns_premium_on_and_announces(app: App) -> None:
     app.bot.get_chat = AsyncMock(return_value=SimpleNamespace(title="Qora Shahar"))  # type: ignore[method-assign]
     assert await app.store.chat_premium(GROUP) is None
     msg = _paid_message(7, f"gp:7:{GROUP}")
-    await botmod.on_paid(msg)  # type: ignore[arg-type]
+    await legal_handlers.on_paid(msg, botmod.app)  # type: ignore[arg-type]
     until, title = await app.store.chat_premium(GROUP)
     assert until > time.time() + 29 * 86400
     assert title == "Qora Shahar"
     assert any(c[0] == "send_message" and c[1][0] == GROUP for c in app.bot.calls)
-    await botmod.on_paid(_paid_message(7, f"gp:7:{GROUP}"))  # replayed update: nothing twice
+    await legal_handlers.on_paid(_paid_message(7, f"gp:7:{GROUP}"), botmod.app)  # replayed update: nothing twice
     assert sum(c[0] == "send_message" and c[1][0] == GROUP for c in app.bot.calls) == 1
 
 
@@ -88,7 +92,7 @@ async def test_payment_turns_premium_on_and_announces(app: App) -> None:
 async def test_refund_ends_premium(app: App) -> None:
     app.alerts.send = AsyncMock()  # type: ignore[method-assign]
     app.bot.get_chat = AsyncMock(return_value=SimpleNamespace(title="G"))  # type: ignore[method-assign]
-    await botmod.on_paid(_paid_message(7, f"gp:7:{GROUP}", charge="ch9"))  # type: ignore[arg-type]
+    await legal_handlers.on_paid(_paid_message(7, f"gp:7:{GROUP}", charge="ch9"), botmod.app)  # type: ignore[arg-type]
     assert await app.store.chat_premium(GROUP)
     pay = await app.store.refund("ch9")
     assert pay
@@ -106,12 +110,12 @@ async def test_premium_unlocks_long_timers(app: App) -> None:
 
     seen = set()
     for _ in range(6):
-        await botmod.cb_config(query("cfg:day"))  # type: ignore[arg-type]
+        await chat_handlers.cb_config(query("cfg:day"), botmod.app)  # type: ignore[arg-type]
         seen.add((await app.chat_cfg(GROUP))["day"])
     assert max(seen) == 120  # free groups stop at 120 s
     await app.store.set_chat_premium(GROUP, 7, time.time() + 86400, "G")
     for _ in range(6):
-        await botmod.cb_config(query("cfg:day"))  # type: ignore[arg-type]
+        await chat_handlers.cb_config(query("cfg:day"), botmod.app)  # type: ignore[arg-type]
         seen.add((await app.chat_cfg(GROUP))["day"])
     assert max(seen) == max(PREMIUM_DAY_CHOICES)
 
@@ -144,7 +148,7 @@ async def test_group_name_on_card_and_monthly_stats(app: App) -> None:
         User(id=5, is_bot=False, first_name="U"), Chat(id=GROUP, type=ChatType.SUPERGROUP), "/groupstats", app.bot
     )
     m.answer = AsyncMock(side_effect=lambda text, **k: sent.append(text))  # type: ignore[method-assign]
-    await botmod.cmd_groupstats(m)  # type: ignore[arg-type]
+    await stats_handlers.cmd_groupstats(m, botmod.app)  # type: ignore[arg-type]
     assert t("uz", "gs.months") in sent[-1]
     assert time.strftime("%Y-%m") in sent[-1]
     await app.store.set_chat_premium(GROUP, 7, time.time() - 1, "Qora Shahar")  # expired (max() keeps the later date)
@@ -152,7 +156,7 @@ async def test_group_name_on_card_and_monthly_stats(app: App) -> None:
         from sqlalchemy import text
 
         await conn.execute(text("UPDATE chat_premium SET until = 1"))
-    await botmod.cmd_groupstats(m)  # type: ignore[arg-type]
+    await stats_handlers.cmd_groupstats(m, botmod.app)  # type: ignore[arg-type]
     assert t("uz", "gs.months") not in sent[-1]
 
 
@@ -161,7 +165,7 @@ async def test_premium_command_and_link(app: App) -> None:
     sent: list[str] = []
     m = FakeMsg(User(id=5, is_bot=False, first_name="U"), Chat(id=GROUP, type=ChatType.SUPERGROUP), "/premium", app.bot)
     m.answer = AsyncMock(side_effect=lambda text, **k: sent.append(text))  # type: ignore[method-assign]
-    await botmod.cmd_premium(m)  # type: ignore[arg-type]
+    await shop_handlers.cmd_premium(m, botmod.app)  # type: ignore[arg-type]
     assert str(GROUP_PREMIUM_STARS) in sent[-1]
     app.bot.create_invoice_link = AsyncMock(return_value="https://t.me/$inv")  # type: ignore[method-assign]
     q = SimpleNamespace(
@@ -170,7 +174,7 @@ async def test_premium_command_and_link(app: App) -> None:
         message=SimpleNamespace(chat=SimpleNamespace(title="G")),
         answer=AsyncMock(),
     )
-    await botmod.cb_premium(q)  # type: ignore[arg-type]
+    await shop_handlers.cb_premium(q, botmod.app)  # type: ignore[arg-type]
     kw = app.bot.create_invoice_link.await_args.kwargs
     assert kw["payload"] == f"gp:5:{GROUP}"
     assert kw["subscription_period"] == 2592000

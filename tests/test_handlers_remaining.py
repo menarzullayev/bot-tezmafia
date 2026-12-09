@@ -323,7 +323,8 @@ async def test_recover_expired_day_vote_and_lonely_edges(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_private_status_start_reason_and_vote_ok(app: App) -> None:
-    from tezmafia.bot import cb_role_card, cb_vote, cmd_leave, cmd_roles, cmd_startgame, cmd_status, cmd_vote
+    from tezmafia.bot import cb_vote, cmd_leave, cmd_startgame, cmd_status, cmd_vote
+    from tezmafia.modules.progress.presentation.handlers import cb_role_card, cmd_roles
     from tezmafia.modules.game.domain.engine import set_vote
 
     chat = Chat(id=-4243, type=ChatType.GROUP, title="V")
@@ -389,22 +390,8 @@ async def test_private_status_start_reason_and_vote_ok(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_all_command_and_callback_edges(app: App) -> None:
-    from tezmafia.bot import (
-        cb_leave,
-        cb_night,
-        cb_start,
-        cb_vote,
-        cb_vote_clear,
-        cmd_action,
-        cmd_cancel,
-        cmd_help,
-        cmd_join,
-        cmd_mafia,
-        cmd_start,
-        cmd_startgame,
-        cmd_status,
-        cmd_vote,
-    )
+    from tezmafia.bot import cb_leave, cb_night, cb_start, cb_vote, cb_vote_clear, cmd_action, cmd_cancel, cmd_join, cmd_mafia, cmd_start, cmd_startgame, cmd_status, cmd_vote
+    from tezmafia.modules.chat.presentation.handlers import cmd_help
 
     host = _user(100)
     other = _user(999)
@@ -574,6 +561,9 @@ async def test_run_recovers_and_polls(tmp_path, monkeypatch) -> None:
         def include_router(self, _r):
             return None
 
+        def __setitem__(self, key, value):  # run() puts the App into the dispatcher (dp["app"])
+            self.__dict__.setdefault("data", {})[key] = value
+
         def resolve_used_update_types(self):
             return []
 
@@ -603,21 +593,10 @@ async def test_assert_polling_contract_ok_and_rejects_webhook() -> None:
 
 @pytest.mark.asyncio
 async def test_parity_commands_and_lynch(app: App) -> None:
-    from tezmafia.bot import (
-        cb_buy,
-        cb_lang,
-        cb_lynch,
-        cb_menu,
-        cmd_buy,
-        cmd_chats,
-        cmd_extend,
-        cmd_next,
-        cmd_profile,
-        cmd_settings,
-        cmd_shop,
-        cmd_top,
-        night_delete,
-    )
+    from tezmafia.bot import cb_lynch, cmd_extend, cmd_next, night_delete
+    from tezmafia.modules.chat.presentation.handlers import cb_lang, cb_menu, cmd_chats, cmd_settings
+    from tezmafia.modules.progress.presentation.handlers import cmd_profile, cmd_top
+    from tezmafia.modules.shop.presentation.handlers import cb_buy, cmd_buy, cmd_shop
     from tezmafia.modules.game.domain.engine import Phase, begin_night, begin_voting, set_vote
 
     host = User(id=4242, is_bot=False, first_name="Host", username="host4242")

@@ -15,6 +15,7 @@ from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import cancel, join, new_game
+from tezmafia.modules.legal.presentation import handlers as legal_handlers
 from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import LANGS, t
@@ -67,7 +68,7 @@ async def test_paysupport_without_text_explains_how(app: App) -> None:
     user = User(id=5, is_bot=False, first_name="A")
     msg = FakeMsg(user, Chat(id=5, type=ChatType.PRIVATE), "/paysupport", app.bot)
     sent = _capture(msg)
-    await botmod.cmd_paysupport(msg, SimpleNamespace(args=None))  # type: ignore[arg-type]
+    await legal_handlers.cmd_paysupport(msg, SimpleNamespace(args=None), botmod.app)  # type: ignore[arg-type]
     assert sent[0][0] == t("uz", "paysupport.help")
 
 
@@ -77,7 +78,7 @@ async def test_paysupport_request_reaches_owner(app: App) -> None:
     user = User(id=5, is_bot=False, first_name="A", username="alice")
     msg = FakeMsg(user, Chat(id=5, type=ChatType.PRIVATE), "/paysupport paid 100", app.bot)
     sent = _capture(msg)
-    await botmod.cmd_paysupport(msg, SimpleNamespace(args="paid 100, no coins"))  # type: ignore[arg-type]
+    await legal_handlers.cmd_paysupport(msg, SimpleNamespace(args="paid 100, no coins"), botmod.app)  # type: ignore[arg-type]
     text = app.alerts.send.await_args.args[1]
     assert "@alice" in text
     assert "id 5" in text
@@ -90,7 +91,7 @@ async def test_deletemydata_is_private_only(app: App) -> None:
     user = User(id=5, is_bot=False, first_name="A")
     msg = FakeMsg(user, Chat(id=-1, type=ChatType.GROUP, title="G"), "/deletemydata", app.bot)
     sent = _capture(msg)
-    await botmod.cmd_deletemydata(msg)  # type: ignore[arg-type]
+    await legal_handlers.cmd_deletemydata(msg, botmod.app)  # type: ignore[arg-type]
     assert sent[0][0] == t("uz", "dm.only")
 
 
@@ -112,7 +113,7 @@ async def test_delete_erases_wallet_language_and_names(app: App) -> None:
     await app.persist(done)
 
     q = _query("del:yes", 101)
-    await botmod.cb_delete(q)  # type: ignore[arg-type]
+    await legal_handlers.cb_delete(q, botmod.app)  # type: ignore[arg-type]
     q.message.edit_text.assert_awaited_once_with(t("ru", "delete.done"))  # answered in the language being erased
     assert (await app.store.get_account(101))["coins"] == 0
     assert await app.store.get_lang(101) == "uz"
@@ -130,7 +131,7 @@ async def test_delete_is_refused_during_a_game(app: App) -> None:
     join(live, 101, "P1", None)
     await app.persist(live)
     q = _query("del:yes", 101)
-    await botmod.cb_delete(q)  # type: ignore[arg-type]
+    await legal_handlers.cb_delete(q, botmod.app)  # type: ignore[arg-type]
     assert q.answer.await_args.kwargs["show_alert"] is True
     assert (await app.store.get_account(101))["coins"] == 50
 
@@ -139,7 +140,7 @@ async def test_delete_is_refused_during_a_game(app: App) -> None:
 async def test_delete_cancel_keeps_everything(app: App) -> None:
     await app.store.credit_wallet(101, "P1", coins=50)
     q = _query("del:no", 101)
-    await botmod.cb_delete(q)  # type: ignore[arg-type]
+    await legal_handlers.cb_delete(q, botmod.app)  # type: ignore[arg-type]
     q.message.edit_text.assert_awaited_once_with(t("uz", "delete.cancelled"))
     assert (await app.store.get_account(101))["coins"] == 50
 

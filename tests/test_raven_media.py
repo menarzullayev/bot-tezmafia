@@ -10,9 +10,11 @@ from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
 from tezmafia import bot as botmod
-from tezmafia.bot import App, _answer_with_photo
+from tezmafia.bot import App
+from tezmafia.modules.shop.presentation import handlers as shop_handlers
 from tezmafia.runtime.store import Store
 from tezmafia.shared.brand import CAPTION_LIMIT, media, role_card
+from tezmafia.shared.presentation.common import _answer_with_photo
 
 
 def _photo_path(call: tuple) -> str:
@@ -131,10 +133,10 @@ async def test_shop_purchase_edits_photo_caption(app: App) -> None:
     query = SimpleNamespace(
         from_user=SimpleNamespace(id=7, first_name="A"), data="buy:shield", message=msg, answer=_noop
     )
-    await botmod.cb_buy(query)  # type: ignore[arg-type]
+    await shop_handlers.cb_buy(query, botmod.app)  # type: ignore[arg-type]
     assert edits == ["caption"]
     msg.photo = None
-    await botmod.cb_buy(query)  # type: ignore[arg-type]
+    await shop_handlers.cb_buy(query, botmod.app)  # type: ignore[arg-type]
     assert edits == ["caption", "text"]
 
 

@@ -10,8 +10,9 @@ from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from aiogram.types import Chat, User
 
 from tezmafia import bot as botmod
-from tezmafia.bot import App, router
+from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, Winner, begin_night, join, mark_dm_ok, new_game
+from tezmafia.modules.stats.presentation.handlers import router
 from tezmafia.runtime.store import Store
 from tezmafia.shared.config import Settings
 
@@ -224,22 +225,8 @@ class FakeMsg:
 
 @pytest.mark.asyncio
 async def test_handlers(app: App) -> None:
-    from tezmafia.bot import (
-        cb_leave,
-        cb_night,
-        cb_start,
-        cb_vote,
-        cb_vote_clear,
-        cmd_action,
-        cmd_cancel,
-        cmd_help,
-        cmd_join,
-        cmd_mafia,
-        cmd_start,
-        cmd_startgame,
-        cmd_status,
-        cmd_vote,
-    )
+    from tezmafia.bot import cb_leave, cb_night, cb_start, cb_vote, cb_vote_clear, cmd_action, cmd_cancel, cmd_join, cmd_mafia, cmd_start, cmd_startgame, cmd_status, cmd_vote
+    from tezmafia.modules.chat.presentation.handlers import cmd_help
 
     user = User(id=100, is_bot=False, first_name="Host", username="host")
     chat = Chat(id=-50, type=ChatType.GROUP, title="T")

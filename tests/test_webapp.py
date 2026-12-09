@@ -15,6 +15,7 @@ from aiohttp.test_utils import TestClient, TestServer
 from tests.test_bot_e2e import FakeBot, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
+from tezmafia.modules.chat.presentation import handlers as chat_handlers
 from tezmafia.modules.progress.domain.progress import ACHIEVEMENTS
 from tezmafia.modules.shop.domain.shop import STAR_PACKS, VIP_PERIOD
 from tezmafia.runtime.store import Store
@@ -151,12 +152,12 @@ async def test_app_command_needs_a_public_url(app: App) -> None:
     msg = SimpleNamespace(
         chat=Chat(id=7, type=ChatType.PRIVATE), answer=AsyncMock(side_effect=lambda txt, **k: sent.append((txt, k)))
     )
-    await botmod.cmd_app(msg)  # type: ignore[arg-type]
+    await chat_handlers.cmd_app(msg, botmod.app)  # type: ignore[arg-type]
     assert sent[-1][0] == t("uz", "app.error")
     app.settings.webapp_url = "https://mafia.example/"
-    await botmod.cmd_app(msg)  # type: ignore[arg-type]
+    await chat_handlers.cmd_app(msg, botmod.app)  # type: ignore[arg-type]
     button = sent[-1][1]["reply_markup"].inline_keyboard[0][0]
     assert button.web_app.url == "https://mafia.example/"
     group = SimpleNamespace(chat=Chat(id=-1, type=ChatType.SUPERGROUP), answer=msg.answer)
-    await botmod.cmd_app(group)  # type: ignore[arg-type]
+    await chat_handlers.cmd_app(group, botmod.app)  # type: ignore[arg-type]
     assert sent[-1][1]["reply_markup"].inline_keyboard[0][0].url.endswith("?start=app")

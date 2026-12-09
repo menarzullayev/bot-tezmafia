@@ -14,6 +14,7 @@ from tests.test_bot_e2e import FakeBot, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import cancel, start
+from tezmafia.modules.progress.presentation import handlers as progress_handlers
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
 
@@ -74,13 +75,13 @@ def _top_query(view: str, chat_type: str) -> SimpleNamespace:
 async def test_top_views_switch_in_place(app: App) -> None:
     await app.store.bump_season(time.strftime("%Y-%m"), -5, 7, "A", True)
     q = _top_query("group", ChatType.SUPERGROUP)
-    await botmod.cb_top(q)  # type: ignore[arg-type]
+    await progress_handlers.cb_top(q, botmod.app)  # type: ignore[arg-type]
     assert t("uz", "top.group") in q.message.edit_text.await_args.args[0]
     q = _top_query("group", ChatType.PRIVATE)  # no group ladder in a private chat
-    await botmod.cb_top(q)  # type: ignore[arg-type]
+    await progress_handlers.cb_top(q, botmod.app)  # type: ignore[arg-type]
     assert t("uz", "top.group") not in q.message.edit_text.await_args.args[0]
     bad = _top_query("weekly", ChatType.SUPERGROUP)
-    await botmod.cb_top(bad)  # type: ignore[arg-type]
+    await progress_handlers.cb_top(bad, botmod.app)  # type: ignore[arg-type]
     bad.message.edit_text.assert_not_awaited()
 
 

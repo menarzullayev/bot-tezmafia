@@ -23,7 +23,7 @@ import pytest
 from aiogram import Bot, Dispatcher
 from aiogram.types import Update
 
-import tezmafia.bot as bot_mod
+from tezmafia.modules.stats.presentation import handlers as stats_handlers
 
 ROWS: list[tuple[str, str, str]] = [
     ("message", "cmd_mafia", "message(Command('mafia', 'newgame', 'game'))"),
@@ -345,7 +345,7 @@ def recorder(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[list[str], set[s
 
         return stub
 
-    for router in bot_mod.router.chain_tail:
+    for router in stats_handlers.router.chain_tail:
         for observer in router.observers.values():
             for handler in observer.handlers:
                 monkeypatch.setattr(handler, "callback", make(handler.callback.__qualname__))
@@ -360,7 +360,7 @@ def _dispatcher() -> Dispatcher:
     global _DISPATCHER
     if _DISPATCHER is None:
         _DISPATCHER = Dispatcher()
-        _DISPATCHER.include_router(bot_mod.router)
+        _DISPATCHER.include_router(stats_handlers.router)
     return _DISPATCHER
 
 
@@ -406,7 +406,7 @@ def test_group_command_reaches_the_command_not_night_delete(recorder: tuple[list
 
 def test_registered_rows_are_the_recorded_set() -> None:
     rows = []
-    for router in bot_mod.router.chain_tail:
+    for router in stats_handlers.router.chain_tail:
         for observer in router.observers.values():
             for handler in observer.handlers:
                 for dec_attr, args in _decorator_rows(handler.callback):
