@@ -146,7 +146,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–", "ℹ"]
 "tezmafia/modules/season_pass/domain/season_pass.py" = ["S105"]
 "tezmafia/shared/runtime.py" = ["SIM115"]
 "tezmafia/modules/shop/domain/shop.py" = ["C420"]
-"tezmafia/shared/texts.py" = ["RUF001", "E501"]
+"tezmafia/modules/progress/presentation/texts.py" = ["RUF001"]
 "tezmafia/webapp/server.py" = ["S607", "E501"]
 # shortcut: long legacy lines (CI extend-select re-enables E501); removed when the module is reformatted in PR2.
 
@@ -192,10 +192,10 @@ forbidden_modules = ["aiogram", "aiohttp", "tezmafia.bot", "tezmafia.webapp", "t
 # modules/ (brand, keyboards, texts: Role, Game, bag_for, SPECIALS, ITEMS, BADGES, SKINS, STAR_PACKS, VIP, PASS_STARS,
 # ACHIEVEMENTS, level_of, QUESTS) and shared/infrastructure/store_base.py (Game). Resolved in L3 PR 4-5 (feature
 # presentation modules) and enforced in PR 7 (shared -> modules forbidden).
-name = "Shared modules do not depend on the bot, storage, web, the runtime or the app"
+name = "Shared modules do not depend on features, the bot, web, the runtime or the app (L3 PR 5a)"
 type = "forbidden"
 source_modules = ["tezmafia.shared"]
-forbidden_modules = ["tezmafia.bot", "tezmafia.webapp", "tezmafia.runtime"]
+forbidden_modules = ["tezmafia.bot", "tezmafia.webapp", "tezmafia.runtime", "tezmafia.modules"]
 
 [[tool.importlinter.contracts]]
 name = "Feature modules do not import the runtime composition root"
