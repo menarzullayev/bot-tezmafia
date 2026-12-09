@@ -17,7 +17,7 @@ from typing import Any, cast
 
 from aiohttp import web
 
-from tezmafia.db import Store
+from tezmafia.shared.infrastructure.store import Store
 from tezmafia.webapp.server import STATIC, asset, build_state, font
 
 

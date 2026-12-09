@@ -54,7 +54,6 @@ from aiogram.types import (
     WebAppInfo,
 )
 
-from tezmafia.db import Store
 from tezmafia.modules.activity.infrastructure.analytics import ActivityMiddleware
 from tezmafia.modules.game.domain.engine import (
     Game,
@@ -103,6 +102,7 @@ from tezmafia.shared.brand import ASSETS, caption_fits, media, role_card, win_me
 from tezmafia.shared.config import Settings
 from tezmafia.shared.emoji import FX
 from tezmafia.shared.i18n import LANGS, TG_LANG, cmd, phase_label, t
+from tezmafia.shared.infrastructure.store import Store
 from tezmafia.shared.keyboards import (
     chats_kb,
     config_kb,

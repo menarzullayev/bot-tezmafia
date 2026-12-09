@@ -11,8 +11,8 @@ from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App, _answer_with_photo
-from tezmafia.db import Store
 from tezmafia.shared.brand import CAPTION_LIMIT, media, role_card
+from tezmafia.shared.infrastructure.store import Store
 
 
 def _photo_path(call: tuple) -> str:

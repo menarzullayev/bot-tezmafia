@@ -30,7 +30,7 @@ async def test_bot_refuses_to_poll_without_the_production_flag(tmp_path, monkeyp
 async def test_health_reports_commit_and_uptime(tmp_path, monkeypatch) -> None:
     from tests.test_bot_e2e import FakeBot, _settings
     from tezmafia.bot import App
-    from tezmafia.db import Store
+    from tezmafia.shared.infrastructure.store import Store
     from tezmafia.webapp.server import build_app
 
     monkeypatch.chdir(tmp_path)

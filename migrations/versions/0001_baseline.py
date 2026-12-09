@@ -6,7 +6,7 @@ with this revision: `alembic stamp 0001`, so its tables and rows are not touched
 
 from alembic import op
 
-from tezmafia.db import Base
+from tezmafia.shared.infrastructure.db_models import Base
 
 revision = "0001"
 down_revision = None

@@ -13,7 +13,6 @@ from aiogram.types import Chat, User
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
-from tezmafia.db import Store
 from tezmafia.modules.game.domain.engine import Phase, start
 from tezmafia.modules.progress.domain.progress import Outcome
 from tezmafia.modules.retention.domain.retention import (
@@ -27,6 +26,7 @@ from tezmafia.modules.retention.domain.retention import (
 )
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
+from tezmafia.shared.infrastructure.store import Store
 
 
 @pytest.fixture

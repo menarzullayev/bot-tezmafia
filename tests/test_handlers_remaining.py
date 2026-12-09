@@ -16,7 +16,6 @@ from aiogram.types import Chat, User
 
 from tezmafia import bot as botmod
 from tezmafia.bot import App
-from tezmafia.db import Store
 from tezmafia.modules.game.domain.engine import (
     Phase,
     Winner,
@@ -31,6 +30,7 @@ from tezmafia.modules.game.domain.engine import (
     start as eng_start,
 )
 from tezmafia.shared.config import Settings
+from tezmafia.shared.infrastructure.store import Store
 
 
 def _settings() -> Settings:

@@ -2,7 +2,7 @@
 
 import pytest
 
-from tezmafia.db import _portable_sql
+from tezmafia.shared.infrastructure.db_dialect import _portable_sql
 
 UPSERT = (
     "INSERT INTO weekly_stats (week, user_id) VALUES (:k, :u) "

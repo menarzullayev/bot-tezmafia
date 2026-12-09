@@ -14,11 +14,11 @@ from aiogram.types import Chat
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
-from tezmafia.db import Store
 from tezmafia.modules.activity.infrastructure.analytics import ActivityMiddleware, channel_of
 from tezmafia.modules.game.domain.engine import Phase, begin_night, join, new_game, start
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
+from tezmafia.shared.infrastructure.store import Store
 from tezmafia.shared.keyboards import lobby_kb, my_role_kb
 
 

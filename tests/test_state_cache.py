@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from tezmafia.db import Store
+from tezmafia.shared.infrastructure.store import Store
 
 
 @pytest.fixture
@@ -67,7 +67,7 @@ async def test_failed_refresh_keeps_the_stale_value(store: Store) -> None:
 
 @pytest.mark.asyncio
 async def test_funnel_counts_in_one_pass(store: Store) -> None:
-    from tezmafia.db import GameRow
+    from tezmafia.shared.infrastructure.db_models import GameRow
 
     now = time.time()
     rows = [  # (chat, night_no, winner): lobby only, started, finished x2 in chat 1, finished once in chat 2

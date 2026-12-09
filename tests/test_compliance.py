@@ -14,10 +14,10 @@ from aiogram.types import Chat, User
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
-from tezmafia.db import Store
 from tezmafia.modules.game.domain.engine import cancel, join, new_game
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import LANGS, t
+from tezmafia.shared.infrastructure.store import Store
 
 URLS = json.loads((Path(texts.__file__).resolve().parents[1] / "legal_urls.json").read_text(encoding="utf-8"))
 

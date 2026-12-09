@@ -21,7 +21,6 @@ from aiogram.types import Chat, User
 
 from tezmafia import bot as botmod
 from tezmafia.bot import App
-from tezmafia.db import Store
 from tezmafia.modules.game.domain.engine import (
     Phase,
     begin_night,
@@ -48,6 +47,7 @@ from tezmafia.qa_catalog import TICKETS, assert_complete
 from tezmafia.shared import i18n, texts
 from tezmafia.shared.config import Settings
 from tezmafia.shared.emoji import ce
+from tezmafia.shared.infrastructure.store import Store
 from tezmafia.shared.keyboards import menu_kb, night_kb, shop_kb, vote_kb
 
 ROOT = Path(__file__).resolve().parents[1]
