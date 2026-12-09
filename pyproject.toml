@@ -173,4 +173,6 @@ exclude = [".venv", ".git", ".mypy_cache", ".ruff_cache", ".pytest_cache", "buil
 DEP002 = ["pytest-socket", "aiosqlite", "asyncpg", "asyncmy"]
 # asyncpg and asyncmy are loaded by name from DATABASE_URL (0008.43), never imported.
 # DEP004: test-only tools (pytest, hypothesis) are imported by the test modules, which deptry scans as package code.
-DEP004 = ["pytest", "hypothesis", "pytest_asyncio"]  # pytest-asyncio: the db fixtures are pytest fixtures (0008.105)
+DEP004 = ["pytest", "hypothesis", "pytest_asyncio"]
+# yarl: transitive of aiohttp; the traversal test builds yarl.URL(encoded=True) to send an unnormalised path (0008.111).
+DEP003 = ["yarl"]  # pytest-asyncio: the db fixtures are pytest fixtures (0008.105)
