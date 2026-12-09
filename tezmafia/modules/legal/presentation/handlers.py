@@ -21,12 +21,11 @@ from tezmafia.modules.legal.presentation.protocols import LegalApp
 from tezmafia.modules.shop.domain.shop import (
     VIP_PERIOD,
 )
+from tezmafia.modules.shop.presentation.products import _product
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
-from tezmafia.shared.keyboards import (
-    delete_kb,
-)
-from tezmafia.shared.presentation.common import NO_PREVIEW, _cb_parts, _lang, _product
+from tezmafia.shared.keyboards import delete_kb
+from tezmafia.shared.presentation.common import NO_PREVIEW, _cb_parts, _lang
 from tezmafia.shared.resilience.calls import chat_info
 
 log = logging.getLogger(__name__)

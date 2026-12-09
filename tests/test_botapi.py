@@ -16,10 +16,11 @@ from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.activity.infrastructure.analytics import ActivityMiddleware, channel_of
 from tezmafia.modules.game.domain.engine import Phase, begin_night, join, new_game, start
+from tezmafia.modules.game.presentation import texts as game_texts
+from tezmafia.modules.game.presentation.keyboards import lobby_kb, my_role_kb
 from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
-from tezmafia.shared.keyboards import lobby_kb, my_role_kb
 
 
 @pytest.fixture
@@ -108,7 +109,7 @@ def test_countdown_uses_date_time_entity() -> None:
     assert texts.countdown(None) == ""
     g = _ready_game()
     begin_night(g, time.time(), 45)
-    assert "<tg-time" in texts.night_group(g)
+    assert "<tg-time" in game_texts.night_group(g)
 
 
 def test_night_and_day_banners_offer_role_button() -> None:
@@ -121,7 +122,7 @@ def test_rich_summary_is_a_table_with_every_player() -> None:
     g = _ready_game()
     start(g)
     g.winner = "mafia"
-    html = texts.game_over_rich(g)
+    html = game_texts.game_over_rich(g)
     assert html.count("<tr>") == len(g.players) + 1
     assert "<table bordered striped>" in html
     assert "<tg-emoji" not in html

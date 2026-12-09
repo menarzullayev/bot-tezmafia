@@ -12,7 +12,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from tezmafia.shared.brand import ASSETS, PALETTE, role_card
+from tezmafia.modules.game.domain.roles import Role
+from tezmafia.shared.brand import ASSETS, MEDIA, PALETTE
 
 W, H = 1280, 720
 FONTS_BOLD = (
@@ -82,3 +83,17 @@ def result_card(
     out = io.BytesIO()
     img.save(out, "JPEG", quality=88, optimize=True)
     return out.getvalue()
+
+
+def role_card(role: str, skin: str = "") -> str | None:
+    """Portrait card for a role id (in the player's skin when that file exists), or None for an unknown id."""
+    if role not in {r.value for r in Role}:
+        return None
+    if skin and (ASSETS / "raven" / "skins" / skin / f"{role}.jpg").is_file():
+        return f"raven/skins/{skin}/{role}.jpg"
+    return f"raven/roles/{role}.jpg"
+
+
+def missing_media() -> list[str]:
+    names = set(MEDIA.values()) | {f"raven/roles/{r.value}.jpg" for r in Role}
+    return sorted(name for name in names if not (ASSETS / name).is_file())

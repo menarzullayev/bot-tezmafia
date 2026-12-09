@@ -10,12 +10,13 @@ import pytest
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
+from tezmafia.modules.game.domain.cards import role_card
 from tezmafia.modules.game.domain.engine import Phase, start
 from tezmafia.modules.game.domain.roles import Role
 from tezmafia.modules.shop.domain.shop import SKIN_COST, SKINS
 from tezmafia.modules.shop.presentation import handlers as shop_handlers
 from tezmafia.runtime.store import Store
-from tezmafia.shared.brand import ASSETS, role_card
+from tezmafia.shared.brand import ASSETS
 from tezmafia.shared.i18n import t
 
 
@@ -99,7 +100,7 @@ async def test_role_dm_and_result_card_use_the_skin(app: App, monkeypatch) -> No
 
 @pytest.mark.asyncio
 async def test_skin_buttons_and_mini_app(app: App) -> None:
-    from tezmafia.shared.keyboards import skins_kb
+    from tezmafia.modules.shop.presentation.keyboards import skins_kb
     from tezmafia.webapp.server import build_state
 
     rows = [r[0].callback_data for r in skins_kb([], "").inline_keyboard]

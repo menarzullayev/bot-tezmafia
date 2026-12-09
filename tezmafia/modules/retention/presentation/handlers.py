@@ -9,8 +9,8 @@ from aiogram.types import (
     Message,
 )
 
+from tezmafia.modules.retention.presentation import texts as retention_texts
 from tezmafia.modules.retention.presentation.protocols import RetentionApp
-from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
 from tezmafia.shared.presentation.common import _lang
 
@@ -41,4 +41,4 @@ async def cmd_quests(message: Message, app: RetentionApp) -> None:
         return
     lang = await _lang(app, message.chat.id)
     day = time.strftime("%Y-%m-%d")
-    await message.answer(texts.quests_text(day, await app.store.quest_state(day, message.from_user.id), lang))
+    await message.answer(retention_texts.quests_text(day, await app.store.quest_state(day, message.from_user.id), lang))

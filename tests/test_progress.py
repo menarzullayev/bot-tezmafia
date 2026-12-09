@@ -9,6 +9,7 @@ from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import start
 from tezmafia.modules.progress.domain.progress import ACHIEVEMENTS, Outcome, earned, level_of, xp_for
+from tezmafia.modules.progress.presentation import texts as progress_texts
 from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import LANGS, t
@@ -103,10 +104,10 @@ async def test_bump_stat_returns_totals_with_xp(app: App) -> None:
 
 
 def test_profile_shows_level_and_achievements() -> None:
-    text = texts.profile_text("A", 3, 1, xp=260, achievements=4)
+    text = progress_texts.profile_text("A", 3, 1, xp=260, achievements=4)
     assert t("uz", "profile.level", level=3, xp=260) in text
     assert t("uz", "profile.ach", n=4, total=len(ACHIEVEMENTS)) in text
-    assert t("uz", "profile.level", level=1, xp=0) not in texts.profile_text("A", 0, 0)
+    assert t("uz", "profile.level", level=1, xp=0) not in progress_texts.profile_text("A", 0, 0)
 
 
 def test_progress_dm_lists_news_and_level() -> None:

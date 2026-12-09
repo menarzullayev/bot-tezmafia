@@ -19,8 +19,8 @@ from tezmafia.modules.game.domain.engine import join, new_game
 from tezmafia.modules.legal.presentation import handlers as legal_handlers
 from tezmafia.modules.shop.domain.shop import BADGES, PLAY_COINS, STAR_PACKS, VIP_PERIOD, VIP_STARS, WIN_COINS
 from tezmafia.modules.shop.presentation import handlers as shop_handlers
+from tezmafia.modules.shop.presentation.keyboards import shop_kb
 from tezmafia.shared.i18n import t
-from tezmafia.shared.keyboards import shop_kb
 
 
 @pytest.fixture

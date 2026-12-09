@@ -14,7 +14,6 @@ from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from tezmafia.modules.game.domain.engine import Game, from_dict, to_dict
 from tezmafia.shared.infrastructure.db_dialect import (
     _ACTIVE_USERS_SQL,
     _ddl_for,
@@ -121,33 +120,6 @@ class StoreBase:
             return
         async with self.engine.begin() as conn:
             await conn.execute(text("PRAGMA optimize"))
-
-    async def save(self, game: Game) -> None:
-        async with self.session() as s:
-            row = await s.get(GameRow, game.id)
-            payload = json.dumps(to_dict(game), ensure_ascii=False)
-            if row is None:
-                s.add(
-                    GameRow(
-                        id=game.id,
-                        chat_id=game.chat_id,
-                        status=game.phase,
-                        payload=payload,
-                        version=game.version,
-                    )
-                )
-            else:
-                row.chat_id = game.chat_id
-                row.status = game.phase
-                row.payload = payload
-                row.version = game.version
-                row.updated_at = time.time()
-            if game.phase == "finished" and game.players:
-                await s.execute(
-                    text("INSERT OR IGNORE INTO game_players (game_id, user_id, at) VALUES (:g, :u, :t)"),
-                    [{"g": game.id, "u": p.user_id, "t": time.time()} for p in game.players if p.user_id > 0],
-                )
-            await s.commit()
 
     async def cached(self, key: Any, fn: Callable[[], Awaitable[Any]]) -> Any:
         if self.cache_ttl <= 0:
@@ -331,39 +303,6 @@ class StoreBase:
             "users": users,
             "live": live,
         }
-
-    async def load(self, game_id: str) -> Game | None:
-        async with self.session() as s:
-            row = await s.get(GameRow, game_id)
-            if not row:
-                return None
-            return from_dict(json.loads(row.payload))
-
-    async def active_in_chat(self, chat_id: int) -> Game | None:
-        async with self.session() as s:
-            q = await s.execute(
-                select(GameRow)
-                .where(GameRow.chat_id == chat_id, GameRow.status != "finished")
-                .order_by(GameRow.version.desc())
-            )
-            row = q.scalars().first()
-            if not row:
-                return None
-            return from_dict(json.loads(row.payload))
-
-    async def by_user_lobby_or_live(self, user_id: int) -> Game | None:
-        async with self.session() as s:
-            q = await s.execute(select(GameRow).where(GameRow.status != "finished"))
-            for row in q.scalars():
-                game = from_dict(json.loads(row.payload))
-                if game.by_user(user_id):
-                    return game
-        return None
-
-    async def unfinished(self) -> list[Game]:
-        async with self.session() as s:
-            q = await s.execute(select(GameRow).where(GameRow.status != "finished"))
-            return [from_dict(json.loads(r.payload)) for r in q.scalars()]
 
     async def _ensure(self, s: AsyncSession, user_id: int, name: str) -> None:
         await s.execute(

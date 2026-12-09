@@ -12,9 +12,7 @@ from aiogram.types import (
 
 from tezmafia.modules.schedule.presentation.protocols import ScheduleApp
 from tezmafia.shared.i18n import t
-from tezmafia.shared.keyboards import (
-    remind_kb,
-)
+from tezmafia.shared.keyboards import remind_kb
 from tezmafia.shared.presentation.common import _cb_parts, _is_admin, _is_group, _lang
 
 log = logging.getLogger(__name__)

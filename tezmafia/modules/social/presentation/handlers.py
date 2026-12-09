@@ -21,14 +21,10 @@ from aiogram.types import (
 )
 
 from tezmafia.modules.retention.domain.retention import REF_INVITER_COINS, REF_NEW_COINS
+from tezmafia.modules.social.presentation import texts as social_texts
 from tezmafia.modules.social.presentation.protocols import SocialApp
-from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
-from tezmafia.shared.keyboards import (
-    invite_inline_kb,
-    invite_kb,
-    lang_kb,
-)
+from tezmafia.shared.keyboards import invite_inline_kb, invite_kb, lang_kb
 from tezmafia.shared.presentation.common import NO_PREVIEW, _lang
 
 log = logging.getLogger(__name__)
@@ -47,7 +43,7 @@ async def cmd_invite(message: Message, app: SocialApp) -> None:
     await message.answer(
         t(lang, "invite.text", you=REF_INVITER_COINS, them=REF_NEW_COINS, n=n, link=link)
         + "\n\n"
-        + texts.invite_progress(qualified, nxt, lang),
+        + social_texts.invite_progress(qualified, nxt, lang),
         reply_markup=invite_kb(link, lang),
         link_preview_options=NO_PREVIEW,
     )

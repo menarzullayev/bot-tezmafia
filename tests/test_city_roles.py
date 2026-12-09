@@ -25,9 +25,13 @@ from tezmafia.modules.game.domain.engine import (
     win_check,
 )
 from tezmafia.modules.game.domain.roles import ROLE_FACTION, Role, bag_for
+from tezmafia.modules.game.presentation import texts as game_texts
+from tezmafia.modules.game.presentation.keyboards import lynch_kb, night_kb
+from tezmafia.modules.progress.presentation import texts as progress_texts
+from tezmafia.modules.shop.presentation import texts as shop_texts
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
-from tezmafia.shared.keyboards import lang_kb, lynch_kb, night_kb
+from tezmafia.shared.keyboards import lang_kb
 
 
 def _ready(n: int = 5) -> object:
@@ -195,8 +199,9 @@ def test_sergeant_mayor_lynch_extend() -> None:
     assert night_kb(live, live.players[0].user_id)
     assert lynch_kb(live).inline_keyboard
     assert lang_kb().inline_keyboard
+    from tezmafia.modules.chat.presentation.keyboards import chats_kb
     from tezmafia.shared.i18n import LANGS
-    from tezmafia.shared.keyboards import chats_kb, host_kb
+    from tezmafia.shared.keyboards import host_kb
 
     assert len(lang_kb().inline_keyboard) == len(LANGS)
     en_label = LANGS["en"]
@@ -217,15 +222,17 @@ def test_sergeant_mayor_lynch_extend() -> None:
     assert texts.host_menu_text()
     assert texts.chats_text(0)
     assert texts.chats_text(1)
-    assert "Manyak" in texts.role_dm(live, live.players[0].user_id) or texts.role_dm(live, live.players[0].user_id)
+    assert "Manyak" in game_texts.role_dm(live, live.players[0].user_id) or game_texts.role_dm(
+        live, live.players[0].user_id
+    )
     live.winner = "maniac"
-    assert "Manyak" in texts.game_over(live)
+    assert "Manyak" in game_texts.game_over(live)
     live.winner = "suicide"
-    assert t("uz", "go.short.suicide") in texts.game_over_short(live)
-    assert texts.lynch_text(live)
-    assert texts.profile_text("A", 1, 1)
-    assert texts.top_text([])
-    assert texts.top_text([("A", 2, 1)])
+    assert t("uz", "go.short.suicide") in game_texts.game_over_short(live)
+    assert game_texts.lynch_text(live)
+    assert progress_texts.profile_text("A", 1, 1)
+    assert progress_texts.top_text([])
+    assert progress_texts.top_text([("A", 2, 1)])
     assert texts.settings_text("uz")
     assert texts.lang_switched("ru")
     assert texts.extended(90)
@@ -236,7 +243,7 @@ def test_sergeant_mayor_lynch_extend() -> None:
         if role == Role.CITIZEN:
             roles[0] = "citizen"
         _force(g2, roles)
-        assert texts.role_dm(g2, 100)
+        assert game_texts.role_dm(g2, 100)
         assert night_kb(g2, 100)
 
 
@@ -349,9 +356,9 @@ def test_az_roles_and_detective_shoot() -> None:
         p.alive = False
     assert win_check(g) == Winner.CROOK
     g.winner = "arsonist"
-    assert t("uz", "go.arsonist") in texts.game_over(g)
+    assert t("uz", "go.arsonist") in game_texts.game_over(g)
     g.winner = "snitch"
-    assert t("uz", "go.short.snitch") in texts.game_over_short(g)
+    assert t("uz", "go.short.snitch") in game_texts.game_over_short(g)
 
 
 def test_afk_two_nights_kills_night_roles() -> None:
@@ -368,9 +375,9 @@ def test_afk_two_nights_kills_night_roles() -> None:
     assert not g.players[0].alive
     assert g.players[3].alive
     assert r2["winner"] == Winner.TOWN
-    assert "uxlamay" in texts.last_words(g, r2["afk"])
-    assert "uxlamay" in texts.day_group(g, True)
-    assert "uxlamay" in texts.game_over(g)
+    assert "uxlamay" in game_texts.last_words(g, r2["afk"])
+    assert "uxlamay" in game_texts.day_group(g, True)
+    assert "uxlamay" in game_texts.game_over(g)
 
 
 def test_afk_resets_when_night_role_acts() -> None:
@@ -434,7 +441,7 @@ def test_shop_items_and_detective_n1() -> None:
     assert not g.players[1].alive
     assert g.last_death_role is None
     assert 2 in g.masked_deaths
-    assert "Tinch" not in texts.last_words(g, [2])
+    assert "Tinch" not in game_texts.last_words(g, [2])
 
     g = _ready(5)
     _force(g, ["detective", "mafia", "citizen", "citizen", "citizen"])
@@ -481,9 +488,9 @@ def test_shop_items_and_detective_n1() -> None:
         p.pop("shop_gun", None)
     restored = from_dict(blob)
     assert restored.players[0].shop_shield is False
-    assert t("uz", "profile.wallet", coins=35, gems=1) in texts.profile_text("A", 1, 1, 35, 1, {"shield": 1})
-    assert t("uz", "item.shield.title") in texts.shop_text(10, 0, {})
-    assert t("uz", "item.killer_shield.title") in texts.shop_text(10, 0, {})
+    assert t("uz", "profile.wallet", coins=35, gems=1) in progress_texts.profile_text("A", 1, 1, 35, 1, {"shield": 1})
+    assert t("uz", "item.shield.title") in shop_texts.shop_text(10, 0, {})
+    assert t("uz", "item.killer_shield.title") in shop_texts.shop_text(10, 0, {})
     assert t("uz", "action.no_first_shoot") in texts.action_reason("no_first_shoot")
     from tezmafia.modules.shop.domain.shop import resolve_item, resolve_role
 
@@ -496,4 +503,6 @@ def test_shop_items_and_detective_n1() -> None:
 
     assert resolve_role(ROLE_UZ[Role.DOCTOR]) == "doctor"
     assert resolve_role("???") is None
-    assert t("uz", "profile.next", title="|").split("|")[0] in texts.profile_text("A", 1, 1, 0, 0, {}, "detective")
+    assert t("uz", "profile.next", title="|").split("|")[0] in progress_texts.profile_text(
+        "A", 1, 1, 0, 0, {}, "detective"
+    )

@@ -6,6 +6,7 @@ import random
 
 import pytest
 
+from tezmafia.modules.chat.presentation.keyboards import roles_kb
 from tezmafia.modules.game.domain.engine import (
     Phase,
     Winner,
@@ -29,10 +30,11 @@ from tezmafia.modules.game.domain.engine import (
     win_check,
 )
 from tezmafia.modules.game.domain.roles import Role, bag_for
+from tezmafia.modules.game.presentation import texts as game_texts
+from tezmafia.modules.game.presentation.keyboards import lobby_kb, night_kb, vote_kb
 from tezmafia.shared import texts
 from tezmafia.shared.emoji import FX, SLOTS, ce, icon
 from tezmafia.shared.i18n import t
-from tezmafia.shared.keyboards import lobby_kb, night_kb, roles_kb, vote_kb
 
 
 def _ready(n: int = 5, host: int = 100) -> object:
@@ -311,43 +313,43 @@ def test_e2e_town_and_mafia_scripts() -> None:
 def test_texts_and_emoji_and_keyboards() -> None:
     g = _ready(5)
     _force(g, ["mafia", "detective", "citizen", "citizen", "citizen"])
-    assert "tg-emoji" in texts.lobby_text(g, "bot")
-    assert t("uz", "role.mafia") in texts.roles_public(g)
-    assert t("uz", "role.mafia") in texts.role_dm(g, 100)
-    assert "Komissar" in texts.role_dm(g, 101)
-    assert "Tinch" in texts.role_dm(g, 102)
-    assert texts.role_dm(g, 999)
-    assert "Tun" in texts.night_group(g)
-    assert texts.night_prompt(g, 100, True)
-    assert texts.night_prompt(g, 102, False)
+    assert "tg-emoji" in game_texts.lobby_text(g, "bot")
+    assert t("uz", "role.mafia") in game_texts.roles_public(g)
+    assert t("uz", "role.mafia") in game_texts.role_dm(g, 100)
+    assert "Komissar" in game_texts.role_dm(g, 101)
+    assert "Tinch" in game_texts.role_dm(g, 102)
+    assert game_texts.role_dm(g, 999)
+    assert "Tun" in game_texts.night_group(g)
+    assert game_texts.night_prompt(g, 100, True)
+    assert game_texts.night_prompt(g, 102, False)
     begin_night(g, 0, 1)
     resolve_night(g)
-    assert "Kun" in texts.day_group(g, True)
+    assert "Kun" in game_texts.day_group(g, True)
     g.night_saved = True
     g.night_miss = False
     g.last_death_seat = None
-    assert t("uz", "day.saved") in texts.day_group(g, True)
+    assert t("uz", "day.saved") in game_texts.day_group(g, True)
     g.night_saved = False
     g.last_death_seat = 5
     g.last_death_role = "citizen"
     g.last_death_cause = "night"
-    assert t("uz", "day.death", name="|").split("|")[0] in texts.day_group(g, True)
-    assert "Sud" in texts.vote_group(g)
-    assert t("uz", "vote.none") in texts.vote_tally(g)
+    assert t("uz", "day.death", name="|").split("|")[0] in game_texts.day_group(g, True)
+    assert "Sud" in game_texts.vote_group(g)
+    assert t("uz", "vote.none") in game_texts.vote_tally(g)
     assert callable(set_vote)
     begin_voting(g, 0, 10)
     set_vote(g, 101, 1)
-    assert "ovoz" in texts.vote_tally(g)
-    assert texts.elim_group(g, True, True)
+    assert "ovoz" in game_texts.vote_tally(g)
+    assert game_texts.elim_group(g, True, True)
     g.last_death_seat = 1
     g.last_death_cause = "vote"
     g.last_death_role = "mafia"
-    assert t("uz", "elim.out", name="|").split("|")[0] in texts.elim_group(g, False, True)
+    assert t("uz", "elim.out", name="|").split("|")[0] in game_texts.elim_group(g, False, True)
     g.winner = "mafia"
-    assert t("uz", "go.mafia") in texts.game_over(g)
+    assert t("uz", "go.mafia") in game_texts.game_over(g)
     g.winner = "town"
-    assert t("uz", "go.town") in texts.game_over(g)
-    assert t("uz", "go.header") in texts.game_over_short(g)
+    assert t("uz", "go.town") in game_texts.game_over(g)
+    assert t("uz", "go.header") in game_texts.game_over_short(g)
     assert "Qorashahar" in texts.help_html()
     for code in ("not_lobby", "too_few", "dm_pending"):
         assert texts.start_reason(code)
@@ -400,12 +402,12 @@ def test_win_check_neither() -> None:
 def test_remaining_branches() -> None:
     g = new_game(1, 1)
     join(g, 1, "A", None)
-    assert t("uz", "lobby.pending") in texts.lobby_text(g, "bot")
+    assert t("uz", "lobby.pending") in game_texts.lobby_text(g, "bot")
     g7 = _ready(7)
     start(g7, rng=random.Random(1))
     doctor = next(p for p in g7.players if p.role == "doctor")
     det = next(p for p in g7.players if p.role == "detective")
-    assert t("uz", "role.doctor") in texts.role_dm(g7, doctor.user_id)
+    assert t("uz", "role.doctor") in game_texts.role_dm(g7, doctor.user_id)
     assert night_kb(g7, det.user_id).inline_keyboard
     assert night_kb(g7, doctor.user_id).inline_keyboard
     g = _ready(5)
@@ -413,20 +415,20 @@ def test_remaining_branches() -> None:
     g.night_miss = False
     g.night_saved = False
     g.last_death_seat = None
-    assert "Tong" in texts.day_group(g, True)
+    assert "Tong" in game_texts.day_group(g, True)
     g.last_death_seat = None
     g.last_death_cause = None
-    assert t("uz", "elim.none") in texts.elim_group(g, False, True)
+    assert t("uz", "elim.none") in game_texts.elim_group(g, False, True)
     assert texts.help_text()
     assert "rollar" in texts.roles_catalog().lower() or "Rol" in texts.roles_catalog()
-    assert t("uz", "role.mafia") in texts.role_card("mafia")
-    assert texts.role_card("missing-role")
+    assert t("uz", "role.mafia") in game_texts.role_card("mafia")
+    assert game_texts.role_card("missing-role")
     g.winner = "mafia"
-    assert t("uz", "go.short.mafia") in texts.game_over_short(g)
+    assert t("uz", "go.short.mafia") in game_texts.game_over_short(g)
     for w in ("maniac", "suicide", "arsonist", "snitch", "mage", "crook"):
         g.winner = w
-        assert texts.game_over_short(g)
-        assert texts.game_over(g)
+        assert game_texts.game_over_short(g)
+        assert game_texts.game_over(g)
     with pytest.raises(RuntimeError):
         resolve_night(g)
     with pytest.raises(RuntimeError):

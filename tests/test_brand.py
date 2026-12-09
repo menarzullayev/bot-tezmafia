@@ -1,24 +1,26 @@
 import pytest
 from PIL import Image
 
+from tezmafia.modules.game.domain import cards as game_cards
 from tezmafia.modules.game.domain.engine import Winner
 from tezmafia.modules.game.domain.roles import Role
 from tezmafia.shared import brand
 
 
 def test_every_media_file_ships() -> None:
-    assert brand.missing_media() == []
+    assert game_cards.missing_media() == []
 
 
 def test_missing_media_reports_absent_files(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(brand, "ASSETS", tmp_path)
-    missing = brand.missing_media()
+    monkeypatch.setattr(game_cards, "ASSETS", tmp_path)  # cards imports ASSETS by name
+    missing = game_cards.missing_media()
     assert set(brand.MEDIA.values()) <= set(missing)
     assert "raven/roles/don.jpg" in missing
     target = tmp_path / brand.MEDIA["night"]
     target.parent.mkdir(parents=True)
     target.write_bytes(b"x")
-    assert brand.MEDIA["night"] not in brand.missing_media()
+    assert brand.MEDIA["night"] not in game_cards.missing_media()
 
 
 def test_win_media_covers_every_winner() -> None:
@@ -44,11 +46,11 @@ def test_unknown_moment_is_an_error() -> None:
 
 
 def test_role_card_for_every_role() -> None:
-    cards = {brand.role_card(r.value) for r in Role}
+    cards = {game_cards.role_card(r.value) for r in Role}
     assert None not in cards
     assert len(cards) == len(list(Role))
-    assert brand.role_card("no-such-role") is None
-    assert brand.role_card("") is None
+    assert game_cards.role_card("no-such-role") is None
+    assert game_cards.role_card("") is None
 
 
 def test_caption_limit_counts_visible_text_only() -> None:
@@ -71,7 +73,7 @@ def test_photo_sizes(moment: str, size: tuple[int, int]) -> None:
 
 def test_role_cards_are_square() -> None:
     for r in Role:
-        with Image.open(brand.ASSETS / brand.role_card(r.value)) as im:
+        with Image.open(brand.ASSETS / game_cards.role_card(r.value)) as im:
             assert im.size == (640, 640), r
 
 

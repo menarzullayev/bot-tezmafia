@@ -285,7 +285,7 @@ def test_every_locale_has_the_g3_keys() -> None:
 
 @pytest.mark.asyncio
 async def test_trophy_shows_in_shop_only_for_owners(app: App) -> None:
-    from tezmafia.shared.keyboards import gems_kb
+    from tezmafia.modules.shop.presentation.keyboards import gems_kb
     from tezmafia.webapp.server import build_state
 
     def keys(kb):

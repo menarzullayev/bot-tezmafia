@@ -10,8 +10,6 @@ import html
 import re
 from pathlib import Path
 
-from tezmafia.modules.game.domain.roles import Role
-
 ASSETS = Path(__file__).resolve().parents[2] / "assets"
 
 # Contrast on RAVEN_BLACK (WCAG): ivory 15.6, gold 7.7, red_text 4.8, raven_red 3.8 (marks/large text
@@ -73,20 +71,6 @@ def win_media(winner: str | None) -> str:
     return MEDIA.get(f"win_{winner}", MEDIA["win_solo"])
 
 
-def role_card(role: str, skin: str = "") -> str | None:
-    """Portrait card for a role id (in the player's skin when that file exists), or None for an unknown id."""
-    if role not in {r.value for r in Role}:
-        return None
-    if skin and (ASSETS / "raven" / "skins" / skin / f"{role}.jpg").is_file():
-        return f"raven/skins/{skin}/{role}.jpg"
-    return f"raven/roles/{role}.jpg"
-
-
 def caption_fits(html_text: str) -> bool:
     """True when the HTML text stays within the photo caption limit once tags are stripped."""
     return len(html.unescape(_TAG.sub("", html_text))) <= CAPTION_LIMIT
-
-
-def missing_media() -> list[str]:
-    names = set(MEDIA.values()) | {f"raven/roles/{r.value}.jpg" for r in Role}
-    return sorted(name for name in names if not (ASSETS / name).is_file())

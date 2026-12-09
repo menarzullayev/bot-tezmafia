@@ -100,7 +100,9 @@ async def test_daily_ignores_message_without_sender(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_quests_replies_with_quest_text(app: App, monkeypatch) -> None:
-    monkeypatch.setattr(botmod.texts, "quests_text", lambda day, state, lang: f"QUESTS:{day}")
+    monkeypatch.setattr(
+        "tezmafia.modules.retention.presentation.texts.quests_text", lambda day, state, lang: f"QUESTS:{day}"
+    )
     m = _msg(101)
     await retention_handlers.cmd_quests(m, botmod.app)  # type: ignore[arg-type]
     text = m.answer.await_args.args[0]
