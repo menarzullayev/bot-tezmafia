@@ -346,6 +346,19 @@ def _sqlite_pragmas(dbapi_conn: Any, _record: Any) -> None:
     cur.close()
 
 
+def _portable_sql(dialect: str, statement: str) -> str:
+    """Spell SQLite's `INSERT OR IGNORE` for the dialect (0008.43); other statements pass unchanged."""
+    if "INSERT OR IGNORE" not in statement or dialect == "sqlite":
+        return statement
+    if dialect == "mysql":
+        return statement.replace("INSERT OR IGNORE", "INSERT IGNORE", 1)
+    return statement.replace("INSERT OR IGNORE", "INSERT", 1).rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+
+
+def _rewrite_insert_ignore(conn: Any, cursor: Any, statement: str, parameters: Any, context: Any, many: bool) -> Any:
+    return _portable_sql(conn.dialect.name, statement), parameters
+
+
 class Store:
     def __init__(self, url: str) -> None:
         if url.startswith("sqlite"):
@@ -353,6 +366,7 @@ class Store:
         self.engine = create_async_engine(url, echo=False)
         if url.startswith("sqlite"):
             event.listen(self.engine.sync_engine, "connect", _sqlite_pragmas)
+        event.listen(self.engine.sync_engine, "before_cursor_execute", _rewrite_insert_ignore, retval=True)
         self.session = async_sessionmaker(self.engine, expire_on_commit=False)
         # Read-through cache for rankings; 0 disables it (tests), the running bot sets 60 s.
         self.cache_ttl = 0.0
@@ -403,10 +417,13 @@ class Store:
                     await conn.execute(text(ddl))
                 except Exception:
                     pass
-            await conn.execute(text("PRAGMA optimize"))
+            if self.engine.dialect.name == "sqlite":
+                await conn.execute(text("PRAGMA optimize"))
 
     async def optimize(self) -> None:
         """Refresh the query planner's statistics when SQLite thinks they are stale (cheap when they are not)."""
+        if self.engine.dialect.name != "sqlite":
+            return
         async with self.engine.begin() as conn:
             await conn.execute(text("PRAGMA optimize"))
 
