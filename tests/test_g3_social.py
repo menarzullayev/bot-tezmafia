@@ -271,10 +271,12 @@ async def test_delete_user_removes_cards_and_weekly_rows(app: App) -> None:
 
 
 def test_every_locale_has_the_g3_keys() -> None:
-    from pathlib import Path
+    from tezmafia.shared import i18n
 
     keys = ("card.win", "btn.share", "inline.invite_title", "clan.help", "tour.won", "cmd.clan", "cmd.tournament")
-    for path in (Path(botmod.__file__).parent / "locales").glob("*.json"):
+    files = sorted(i18n._LOCALES.glob("*.json"))
+    assert files, "no locale files found: i18n._LOCALES is wrong or empty"
+    for path in files:
         data = json.loads(path.read_text(encoding="utf-8"))
         assert all(k in data for k in keys), path.name
 

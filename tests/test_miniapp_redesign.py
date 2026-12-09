@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
+from yarl import URL
 
 from tests.test_bot_e2e import FakeBot, _settings
 from tests.test_webapp import init_data
@@ -68,10 +69,15 @@ async def test_daily_claim_api_once_and_assets_route(app: App) -> None:
         assert ok.status == 200
         assert ok.headers["Content-Type"] == "image/jpeg"
         assert (await client.get("/assets/raven/skins/gold/don.jpg")).status == 200
+        # traversal to a real file outside assets/ (tezmafia/shared/config.py): raw and percent-encoded dots;
+        # the URL is sent as written (encoded=True), so the client cannot shorten the ".." segments itself
         for bad in (
-            "/assets/raven/roles/../../tezmafia/config.py",
+            "/assets/raven/roles/../../../tezmafia/shared/config.py",
+            "/assets/raven/roles/%2e%2e/%2e%2e/%2e%2e/tezmafia/shared/config.py",
             "/assets/raven/banner.jpg",
             "/assets/raven/skins/laser/mafia.jpg",
             "/assets/raven/roles/nobody.jpg",
         ):
-            assert (await client.get(bad)).status == 404, bad  # only role portraits and skins are served
+            assert (await client.get(URL(bad, encoded=True))).status == 404, (
+                bad
+            )  # only role portraits and skins are served

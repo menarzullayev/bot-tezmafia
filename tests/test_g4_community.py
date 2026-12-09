@@ -307,10 +307,12 @@ async def test_mini_app_lists_my_games_with_chronicle(app: App) -> None:
 
 
 def test_every_locale_has_the_g4_keys() -> None:
-    from pathlib import Path
+    from tezmafia.shared import i18n
 
     keys = ("app.tab_games", "chr.cause.kick", "mod.you_banned", "gs.title", "cmd.groupstats", "profile.fair")
-    for path in (Path(botmod.__file__).parent / "locales").glob("*.json"):
+    files = sorted(i18n._LOCALES.glob("*.json"))
+    assert files, "no locale files found: i18n._LOCALES is wrong or empty"
+    for path in files:
         data = json.loads(path.read_text(encoding="utf-8"))
         assert all(k in data for k in keys), path.name
 
