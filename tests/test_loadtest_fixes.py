@@ -11,7 +11,6 @@ from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
-from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, Winner, player_won, start, win_check
 from tezmafia.modules.game.presentation import texts as game_texts
@@ -26,7 +25,6 @@ async def app(tmp_path, monkeypatch):
     store = Store(f"sqlite+aiosqlite:///{tmp_path}/data/t.db")
     await store.init()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
-    botmod.app = application
     application.dm = AsyncMock(return_value=True)  # type: ignore[method-assign]
     yield application
     for task in application.timers.values():

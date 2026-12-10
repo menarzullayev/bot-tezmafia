@@ -16,6 +16,7 @@ from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
 from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, begin_night, cancel, join, mark_dm_ok, new_game
+from tezmafia.modules.game.presentation import handlers as game_handlers
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 from tezmafia.shared.runtime import Alerter, ChatLocks, InstanceLock, RetryAfterMiddleware
@@ -28,7 +29,6 @@ async def app(tmp_path, monkeypatch):
     store = Store(f"sqlite+aiosqlite:///{tmp_path}/data/t.db")
     await store.init()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
-    botmod.app = application
     yield application
     for task in application.timers.values():
         task.cancel()
@@ -94,21 +94,21 @@ async def test_watchdog_ignores_games_still_in_time(app: App) -> None:
 @pytest.mark.parametrize("data", ["v:", "v:abc", "v:g:x", "v:g:0", "v:g:-1", "ly:g:2", "vx:", "s:", "l:a:b"])
 async def test_malformed_callbacks_are_answered_not_crashed(app: App, data: str) -> None:
     handler = {
-        "v": botmod.cb_vote,
-        "ly": botmod.cb_lynch,
-        "vx": botmod.cb_vote_clear,
-        "s": botmod.cb_start,
-        "l": botmod.cb_leave,
+        "v": game_handlers.cb_vote,
+        "ly": game_handlers.cb_lynch,
+        "vx": game_handlers.cb_vote_clear,
+        "s": game_handlers.cb_start,
+        "l": game_handlers.cb_leave,
     }[data.split(":")[0]]
     q = _query(data)
-    await handler(q)  # type: ignore[arg-type]
+    await handler(q, app)  # type: ignore[arg-type]
     q.answer.assert_awaited()
 
 
 @pytest.mark.asyncio
 async def test_night_callback_rejects_bad_seat(app: App) -> None:
     q = _query("nm:g:zz")
-    await botmod.cb_night(q)  # type: ignore[arg-type]
+    await game_handlers.cb_night(q, app)  # type: ignore[arg-type]
     q.answer.assert_awaited_once_with()
 
 
@@ -127,7 +127,7 @@ async def test_extend_is_host_only(app: App) -> None:
         sent.append(text)
 
     msg.answer = answer  # type: ignore[method-assign]
-    await botmod.cmd_extend(msg)  # type: ignore[arg-type]
+    await game_handlers.cmd_extend(msg, app)  # type: ignore[arg-type]
     assert sent == [t("uz", "next.host_only")]
     assert (await app.store.load(g.id)).lobby_extends == 0
 
@@ -146,12 +146,12 @@ async def test_deep_link_join_requires_group_membership(app: App) -> None:
         sent.append(text)
 
     msg.answer = answer  # type: ignore[method-assign]
-    await botmod.cmd_start(msg, SimpleNamespace(args=f"g_{g.id}"))  # type: ignore[arg-type]
+    await game_handlers.cmd_start(msg, SimpleNamespace(args=f"g_{g.id}"), app)  # type: ignore[arg-type]
     assert sent == [t("uz", "start.not_member")]
     assert not (await app.store.load(g.id)).by_user(777)
 
     app.bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="member"))  # type: ignore[method-assign]
-    await botmod.cmd_start(msg, SimpleNamespace(args=f"g_{g.id}"))  # type: ignore[arg-type]
+    await game_handlers.cmd_start(msg, SimpleNamespace(args=f"g_{g.id}"), app)  # type: ignore[arg-type]
     assert (await app.store.load(g.id)).by_user(777)
 
 
@@ -272,7 +272,7 @@ async def test_error_handler_answers_callback_and_alerts(app: App) -> None:
     q = SimpleNamespace(from_user=SimpleNamespace(id=5), answer=AsyncMock())
     app.alerts = SimpleNamespace(send=AsyncMock())  # type: ignore[assignment]
     event = SimpleNamespace(exception=RuntimeError("boom"), update=SimpleNamespace(callback_query=q, message=None))
-    assert await botmod.on_error(event) is True  # type: ignore[arg-type]
+    assert await game_handlers.on_error(event, app) is True  # type: ignore[arg-type]
     q.answer.assert_awaited_once()
     assert q.answer.await_args.kwargs["show_alert"] is True
     app.alerts.send.assert_awaited_once()

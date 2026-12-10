@@ -11,9 +11,9 @@ from aiogram.enums import ChatType
 from aiogram.types import Chat, User
 
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
-from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, start
+from tezmafia.modules.game.presentation import handlers as game_handlers
 from tezmafia.modules.progress.domain.progress import Outcome
 from tezmafia.modules.retention.domain.retention import (
     QUESTS,
@@ -37,7 +37,6 @@ async def app(tmp_path, monkeypatch):
     store = Store(f"sqlite+aiosqlite:///{tmp_path}/data/t.db")
     await store.init()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
-    botmod.app = application
     yield application
     for task in application.timers.values():
         task.cancel()
@@ -142,7 +141,7 @@ async def test_start_with_ref_payload_registers_referral(app: App) -> None:
         User(id=55, is_bot=False, first_name="N"), Chat(id=55, type=ChatType.PRIVATE), "/start ref_7", app.bot
     )
     msg.answer = AsyncMock(side_effect=lambda text, **k: sent.append(text))  # type: ignore[method-assign]
-    await botmod.cmd_start(msg, SimpleNamespace(args="ref_7"))  # type: ignore[arg-type]
+    await game_handlers.cmd_start(msg, SimpleNamespace(args="ref_7"), app)  # type: ignore[arg-type]
     assert sent[0] == t("uz", "invite.welcome", coins=REF_NEW_COINS)
     assert await app.store.referral_count(7) == 1
 
@@ -183,12 +182,12 @@ async def test_schedule_is_admin_only_and_cancellable(app: App) -> None:
     sent: list[str] = []
     msg = FakeMsg(user, chat, "/schedule 21:00", app.bot)
     msg.answer = AsyncMock(side_effect=lambda text, **k: sent.append(text))  # type: ignore[method-assign]
-    await schedule_handlers.cmd_schedule(msg, SimpleNamespace(args="21:00"), botmod.app)  # type: ignore[arg-type]
+    await schedule_handlers.cmd_schedule(msg, SimpleNamespace(args="21:00"), app)  # type: ignore[arg-type]
     assert sent[-1] == t("uz", "config.admin_only")
     app.bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="administrator"))  # type: ignore[method-assign]
-    await schedule_handlers.cmd_schedule(msg, SimpleNamespace(args="21:00"), botmod.app)  # type: ignore[arg-type]
+    await schedule_handlers.cmd_schedule(msg, SimpleNamespace(args="21:00"), app)  # type: ignore[arg-type]
     assert len(await app.store.open_schedules()) == 1
-    await schedule_handlers.cmd_schedule(msg, SimpleNamespace(args="off"), botmod.app)  # type: ignore[arg-type]
+    await schedule_handlers.cmd_schedule(msg, SimpleNamespace(args="off"), app)  # type: ignore[arg-type]
     assert await app.store.open_schedules() == []
     assert not await app.store.subscribe(1, 9)  # cancelled schedules take no subscribers
 

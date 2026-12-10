@@ -11,7 +11,6 @@ from aiohttp.test_utils import TestClient, TestServer
 
 from tests.test_bot_e2e import FakeBot, _settings
 from tests.test_webapp import init_data
-from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import ALLOWED
@@ -29,7 +28,6 @@ async def app(tmp_path, monkeypatch):
     store = Store(f"sqlite+aiosqlite:///{tmp_path}/data/t.db")
     await store.init()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
-    botmod.app = application
     yield application
     await store.engine.dispose()
 

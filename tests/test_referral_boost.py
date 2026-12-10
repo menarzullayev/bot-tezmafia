@@ -14,9 +14,9 @@ from aiogram.types import Chat, User
 from sqlalchemy import text
 
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
-from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, start
+from tezmafia.modules.game.presentation import handlers as game_handlers
 from tezmafia.modules.progress.presentation import handlers as progress_handlers
 from tezmafia.modules.progress.presentation import texts as progress_texts
 from tezmafia.modules.retention.domain.retention import (
@@ -43,7 +43,6 @@ async def app(store, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "data").mkdir()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
-    botmod.app = application
     application.dm = AsyncMock(return_value=True)  # type: ignore[method-assign]
     yield application
     for task in application.timers.values():
@@ -182,7 +181,7 @@ async def test_invite_shows_progress(app: App) -> None:
         User(id=INVITER, is_bot=False, first_name="I"), Chat(id=INVITER, type=ChatType.PRIVATE), "/invite", app.bot
     )
     msg.answer = AsyncMock(side_effect=lambda text_, **k: sent.append(text_))  # type: ignore[method-assign]
-    await social_handlers.cmd_invite(msg, botmod.app)  # type: ignore[arg-type]
+    await social_handlers.cmd_invite(msg, app)  # type: ignore[arg-type]
     assert t("uz", "invite.progress", q=1, next=3, rewards=social_texts.tier_rewards(REF_TIERS[1], "uz")) in sent[0]
 
 
@@ -255,7 +254,7 @@ async def test_top_view_lists_recruiters_with_the_title(app: App) -> None:
     async with app.store.session() as s:
         await s.execute(text("INSERT INTO referral_tiers (user_id, tier, at) VALUES (10, 25, 0)"))
         await s.commit()
-    view = await progress_handlers._top_view(botmod.app, "recruit", 1, "uz")
+    view = await progress_handlers._top_view(app, "recruit", 1, "uz")
     assert t("uz", "top.recruit", month=_month_key()) in view
     assert "Ann 🤝 Qorashahar recruiter" in view
     assert "Bob —" in view
@@ -311,15 +310,15 @@ async def test_settings_toggle_hides_and_shows_the_player(app: App) -> None:
         message=SimpleNamespace(chat=SimpleNamespace(id=INVITER, type=ChatType.PRIVATE), edit_reply_markup=edit),
         answer=AsyncMock(side_effect=lambda text_="", **k: answered.append(text_)),
     )
-    await social_handlers.cb_recruiter_toggle(query, botmod.app)  # type: ignore[arg-type]
+    await social_handlers.cb_recruiter_toggle(query, app)  # type: ignore[arg-type]
     assert await app.store.recruiter_hidden(INVITER)
     assert answered[-1] == t("uz", "recruit.hidden_on")
     assert edit.await_args.kwargs["reply_markup"].inline_keyboard[-1][0].text == t("uz", "btn.recruit_hidden")
-    await social_handlers.cb_recruiter_toggle(query, botmod.app)  # type: ignore[arg-type]
+    await social_handlers.cb_recruiter_toggle(query, app)  # type: ignore[arg-type]
     assert not await app.store.recruiter_hidden(INVITER)
     assert answered[-1] == t("uz", "recruit.hidden_off")
     query.message.chat.type = ChatType.GROUP  # the toggle is private-chat only
-    await social_handlers.cb_recruiter_toggle(query, botmod.app)  # type: ignore[arg-type]
+    await social_handlers.cb_recruiter_toggle(query, app)  # type: ignore[arg-type]
     assert not await app.store.recruiter_hidden(INVITER)
 
 
@@ -342,7 +341,7 @@ async def _start(app: App, uid: int, payload: str | None) -> list[str]:
     sent: list[str] = []
     msg = FakeMsg(User(id=uid, is_bot=False, first_name="N"), Chat(id=uid, type=ChatType.PRIVATE), "/start", app.bot)
     msg.answer = AsyncMock(side_effect=lambda text_, **k: sent.append(text_))  # type: ignore[method-assign]
-    await botmod.cmd_start(msg, SimpleNamespace(args=payload))  # type: ignore[arg-type]
+    await game_handlers.cmd_start(msg, SimpleNamespace(args=payload), app)  # type: ignore[arg-type]
     return sent
 
 
@@ -388,11 +387,11 @@ async def test_malicious_payload_is_sanitized_and_harmless(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_start_in_a_group_records_no_source(app: App, monkeypatch) -> None:
-    monkeypatch.setattr(botmod, "cmd_mafia", AsyncMock())
+    monkeypatch.setattr(game_handlers, "cmd_mafia", AsyncMock())
     msg = FakeMsg(
         User(id=401, is_bot=False, first_name="N"), Chat(id=-100, type=ChatType.SUPERGROUP), "/start", app.bot
     )
-    await botmod.cmd_start(msg, SimpleNamespace(args="ad_uz1"))  # type: ignore[arg-type]
+    await game_handlers.cmd_start(msg, SimpleNamespace(args="ad_uz1"), app)  # type: ignore[arg-type]
     assert await _source_of(app, 401) is None
 
 
@@ -430,7 +429,7 @@ async def test_weekly_digest_has_a_source_section_for_the_owner(app: App) -> Non
         User(id=OWNER, is_bot=False, first_name="O"), Chat(id=OWNER, type=ChatType.PRIVATE), "/weekly", app.bot
     )
     msg.answer = AsyncMock(side_effect=lambda text_, **k: sent.append(text_))  # type: ignore[method-assign]
-    await stats_handlers.cmd_weekly(msg, SimpleNamespace(args=None), botmod.app)  # type: ignore[arg-type]
+    await stats_handlers.cmd_weekly(msg, SimpleNamespace(args=None), app)  # type: ignore[arg-type]
     assert len(sent) == 1
     assert "ad_uz1" in sent[0]
 
@@ -442,7 +441,7 @@ async def test_weekly_sources_are_not_shown_to_other_users(app: App) -> None:
     sent: list[str] = []
     msg = FakeMsg(User(id=2, is_bot=False, first_name="U"), Chat(id=2, type=ChatType.PRIVATE), "/weekly", app.bot)
     msg.answer = AsyncMock(side_effect=lambda text_, **k: sent.append(text_))  # type: ignore[method-assign]
-    await stats_handlers.cmd_weekly(msg, SimpleNamespace(args="post"), botmod.app)  # type: ignore[arg-type]
+    await stats_handlers.cmd_weekly(msg, SimpleNamespace(args="post"), app)  # type: ignore[arg-type]
     assert sent == []
     assert app.dm.await_count == 0
     # the public channel digest never carries the source section either

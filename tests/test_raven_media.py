@@ -9,7 +9,6 @@ import pytest
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
-from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.cards import role_card
 from tezmafia.modules.shop.presentation import handlers as shop_handlers
@@ -29,7 +28,6 @@ async def app(tmp_path, monkeypatch):
     store = Store(f"sqlite+aiosqlite:///{tmp_path}/data/t.db")
     await store.init()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
-    botmod.app = application
     return application
 
 
@@ -134,10 +132,10 @@ async def test_shop_purchase_edits_photo_caption(app: App) -> None:
     query = SimpleNamespace(
         from_user=SimpleNamespace(id=7, first_name="A"), data="buy:shield", message=msg, answer=_noop
     )
-    await shop_handlers.cb_buy(query, botmod.app)  # type: ignore[arg-type]
+    await shop_handlers.cb_buy(query, app)  # type: ignore[arg-type]
     assert edits == ["caption"]
     msg.photo = None
-    await shop_handlers.cb_buy(query, botmod.app)  # type: ignore[arg-type]
+    await shop_handlers.cb_buy(query, app)  # type: ignore[arg-type]
     assert edits == ["caption", "text"]
 
 

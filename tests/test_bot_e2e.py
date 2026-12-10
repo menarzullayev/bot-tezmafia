@@ -78,7 +78,6 @@ async def app(tmp_path, monkeypatch):
     await store.init()
     bot = FakeBot()
     application = App(_settings(), store, bot)  # type: ignore[arg-type]
-    botmod.app = application
     return application
 
 
@@ -224,7 +223,8 @@ class FakeMsg:
 
 @pytest.mark.asyncio
 async def test_handlers(app: App) -> None:
-    from tezmafia.bot import (
+    from tezmafia.modules.chat.presentation.handlers import cmd_help
+    from tezmafia.modules.game.presentation.handlers import (
         cb_leave,
         cb_night,
         cb_start,
@@ -239,40 +239,39 @@ async def test_handlers(app: App) -> None:
         cmd_status,
         cmd_vote,
     )
-    from tezmafia.modules.chat.presentation.handlers import cmd_help
 
     user = User(id=100, is_bot=False, first_name="Host", username="host")
     chat = Chat(id=-50, type=ChatType.GROUP, title="T")
     msg = FakeMsg(user, chat, "/mafia", app.bot)
-    await cmd_mafia(msg)
-    await cmd_join(msg)
-    await cmd_status(msg)
-    await cmd_help(msg, botmod.app)
-    await cmd_cancel(msg)
-    await cmd_startgame(msg)
+    await cmd_mafia(msg, app)
+    await cmd_join(msg, app)
+    await cmd_status(msg, app)
+    await cmd_help(msg, app)
+    await cmd_cancel(msg, app)
+    await cmd_startgame(msg, app)
     priv = FakeMsg(user, Chat(id=100, type=ChatType.PRIVATE), "/start g_none", app.bot)
     # CommandObject passed separately
     from aiogram.filters import CommandObject
 
-    await cmd_start(priv, CommandObject(command="start", args="g_missing"))
-    await cmd_status(priv)
-    await cmd_action(priv, CommandObject(command="action", args="1"))
-    await cmd_vote(msg, CommandObject(command="vote", args="1"))
+    await cmd_start(priv, CommandObject(command="start", args="g_missing"), app)
+    await cmd_status(priv, app)
+    await cmd_action(priv, CommandObject(command="action", args="1"), app)
+    await cmd_vote(msg, CommandObject(command="vote", args="1"), app)
     q = SimpleNamespace(
         from_user=user,
         data="s:missing",
         message=msg,
         answer=AsyncMock(),
     )
-    await cb_start(q)
+    await cb_start(q, app)
     q.data = "l:missing"
-    await cb_leave(q)
+    await cb_leave(q, app)
     q.data = "nm:x:1"
-    await cb_night(q)
+    await cb_night(q, app)
     q.data = "v:x:1"
-    await cb_vote(q)
+    await cb_vote(q, app)
     q.data = "vx:x"
-    await cb_vote_clear(q)
+    await cb_vote_clear(q, app)
     assert router.name == "tezmafia"
 
 
@@ -348,7 +347,8 @@ def test_main(monkeypatch) -> None:
 async def test_setup_and_live_handlers(app: App) -> None:
     from aiogram.filters import CommandObject
 
-    from tezmafia.bot import (
+    from tezmafia.bot import setup_bot_profile
+    from tezmafia.modules.game.presentation.handlers import (
         cb_leave,
         cb_night,
         cb_start,
@@ -360,7 +360,6 @@ async def test_setup_and_live_handlers(app: App) -> None:
         cmd_start,
         cmd_startgame,
         cmd_vote,
-        setup_bot_profile,
     )
 
     bot = app.bot
@@ -375,22 +374,24 @@ async def test_setup_and_live_handlers(app: App) -> None:
     host = User(id=200, is_bot=False, first_name="H", username="h")
     chat = Chat(id=-77, type=ChatType.GROUP, title="G")
     msg = FakeMsg(host, chat, "/mafia", bot)
-    await cmd_mafia(msg)
+    await cmd_mafia(msg, app)
     game = await app.store.active_in_chat(-77)
     assert game
     for i in range(1, 5):
         u = User(id=200 + i, is_bot=False, first_name=f"P{i}", username=f"p{i}")
-        await cmd_join(FakeMsg(u, chat, "/join", bot))
+        await cmd_join(FakeMsg(u, chat, "/join", bot), app)
         await cmd_start(
             FakeMsg(u, Chat(id=200 + i, type=ChatType.PRIVATE), f"/start g_{game.id}", bot),
             CommandObject(command="start", args=f"g_{game.id}"),
+            app,
         )
     await cmd_start(
         FakeMsg(host, Chat(id=200, type=ChatType.PRIVATE), f"/start g_{game.id}", bot),
         CommandObject(command="start", args=f"g_{game.id}"),
+        app,
     )
     q = SimpleNamespace(from_user=host, data=f"s:{game.id}", message=msg, answer=AsyncMock())
-    await cb_start(q)
+    await cb_start(q, app)
     game = await app.store.load(game.id)
     assert game
     assert game.phase == Phase.NIGHT
@@ -402,14 +403,14 @@ async def test_setup_and_live_handlers(app: App) -> None:
         f"/action {town.seat}",
         bot,
     )
-    await cmd_action(priv, CommandObject(command="action", args=str(town.seat)))
+    await cmd_action(priv, CommandObject(command="action", args=str(town.seat)), app)
     nq = SimpleNamespace(
         from_user=User(id=mafia.user_id, is_bot=False, first_name="M", username="m"),
         data=f"nm:{game.id}:{town.seat}",
         message=priv,
         answer=AsyncMock(),
     )
-    await cb_night(nq)
+    await cb_night(nq, app)
     await app._timed_resolve_night(game.id)
     game = await app.store.load(game.id)
     if game.phase == Phase.DAY:
@@ -424,6 +425,7 @@ async def test_setup_and_live_handlers(app: App) -> None:
                 bot,
             ),
             CommandObject(command="vote", args="1"),
+            app,
         )
         vq = SimpleNamespace(
             from_user=User(id=voter.user_id, is_bot=False, first_name="V", username="v"),
@@ -431,14 +433,14 @@ async def test_setup_and_live_handlers(app: App) -> None:
             message=msg,
             answer=AsyncMock(),
         )
-        await cb_vote(vq)
+        await cb_vote(vq, app)
         await cb_vote_clear(
-            SimpleNamespace(from_user=vq.from_user, data=f"vx:{game.id}", message=msg, answer=AsyncMock())
+            SimpleNamespace(from_user=vq.from_user, data=f"vx:{game.id}", message=msg, answer=AsyncMock()), app
         )
         await app._timed_resolve_vote(game.id)
     # leftover lobby leave
     g2 = await app.store.active_in_chat(-77)
     if g2 and g2.phase == Phase.LOBBY:
-        await cb_leave(SimpleNamespace(from_user=host, data=f"l:{g2.id}", message=msg, answer=AsyncMock()))
-    await cmd_startgame(msg)
-    await cmd_mafia(FakeMsg(host, Chat(id=200, type=ChatType.PRIVATE), "/mafia", bot))
+        await cb_leave(SimpleNamespace(from_user=host, data=f"l:{g2.id}", message=msg, answer=AsyncMock()), app)
+    await cmd_startgame(msg, app)
+    await cmd_mafia(FakeMsg(host, Chat(id=200, type=ChatType.PRIVATE), "/mafia", bot), app)
