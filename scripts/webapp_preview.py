@@ -1,6 +1,6 @@
 """Local design preview of the Mini App page with sample data (no Telegram, no auth, no bot token).
 
-Usage (from the tezmafia directory):  python -m scripts.webapp_preview  -> http://127.0.0.1:8797
+Usage (from the tezmafia directory):  python -m scripts.webapp_preview  -> http://127.0.0.1:8798
 
 Preview only: ``/?lang=ru&theme=comic`` forces a language and a theme (the page's own /api/state call carries the
 query string in its Referer), so scripts/miniapp_matrix.py can walk every combination. The real server has no such hook.
@@ -21,7 +21,7 @@ from tezmafia.presentation.web.server import STATIC, asset, build_state, font
 from tezmafia.runtime.store import Store
 
 
-async def main(port: int = 8797) -> None:
+async def main(port: int = 8798) -> None:
     tmp = Path(tempfile.mkdtemp())
     store = Store(f"sqlite+aiosqlite:///{tmp}/preview.db")
     await store.init()

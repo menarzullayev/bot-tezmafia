@@ -568,6 +568,7 @@ async def test_run_recovers_and_polls(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("BOT_TOKEN", "1:TEST")
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path}/data/run.db")
     monkeypatch.setenv("WEBAPP_PORT", "0")  # never bind the production Mini App port from a test
+    monkeypatch.setenv("OPS_PORT", "0")  # nor the probe port
     monkeypatch.setenv("TEZMAFIA_PRODUCTION", "1")  # the dummies below stand in for Telegram
 
     class DummyBot:
@@ -581,6 +582,7 @@ async def test_run_recovers_and_polls(tmp_path, monkeypatch) -> None:
         def __init__(self) -> None:
             self.update = SimpleNamespace(outer_middleware=lambda _m: None)
             self.message = SimpleNamespace(middleware=lambda _m: None)
+            self.callback_query = SimpleNamespace(middleware=lambda _m: None)
 
         def include_router(self, _r):
             return None
