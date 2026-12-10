@@ -1,4 +1,4 @@
-# Generated from uz.json by scripts/locales_to_ftl.py. Do not edit by hand.
+# Mini App and bot texts, uz. Placeholders {name} are Fluent variables $name.
 
 lobby-title = Stol ochildi. Kim o‘ynaydi?
 lobby-slots = Stolda: <b>{$n}/{$max}</b> · boshlash uchun kamida {$min}
@@ -13,7 +13,9 @@ role-alone = (yolg‘izsiz. Xatoga o‘rin yo‘q)
 role-you = Bu o‘yinda siz — {$title}.
 night-prompt = Tun {$n}. Shahar uxladi — navbat sizda. Kimni tanlaysiz?
 night-idle = Tun {$n}. Ishingiz yo‘q. Eshikni qulflab, tongni kuting.
-night-group = Tun {$n}{"\u000A"}Chiroqlar o‘chdi. Ko‘chada faqat qadam tovushi.{"\u000A"}Harakatlar shaxsiy xabarda.
+night-group = Tun {$n}
+    Chiroqlar o‘chdi. Ko‘chada faqat qadam tovushi.
+    Harakatlar shaxsiy xabarda.
 last_words = Kimdir {$who} o‘limidan oldin qichqirdi: <i>Men o‘yin paytida boshqa uxlamayma-a-an!</i>
 day-miss = Tong tinch otdi: mafiya bir qarorga kelolmadi.
 day-saved = Kimdir bugun ikkinchi marta tug‘ildi — Doktorga rahmat.
@@ -34,7 +36,11 @@ elim-role = Cho‘ntagidan konvert chiqdi: <b>{$role}</b>
 card-unknown = Bunday rol Qorashaharda yo‘q.
 roles-catalog-title = Qorashahar — rollar
 roles-catalog-hint = Kimni yaqindan tanimoqchisiz?
-help-html = <b>Qorashahar — klassik Mafia</b>{"\u000A"}<details><summary>Qanday o‘ynaladi</summary>/mafia → «Men o‘ynayman» → mezbon boshlaydi. Tun: rol shaxsiy xabarda, nishon tanlanadi. Kun: muhokama → sud → tasdiq. 2 tun harakatsiz qolgan tungi rol o‘yindan chiqadi. Buyruqlar: /extend /next /stop /roles /profile /shop /buy /top /settings</details>{"\u000A"}<details><summary>Kim yutadi</summary>Shahar — dushman qolmasa. Mafiya — soni tenglashsa. Manyak, Afsungar, Firibgar — yolg‘iz qolsa. Ayg‘oqchi — Komissar bilan bitta nishon. Arsonist — 3 jon. Suitsid — sudda osilsa.</details>{"\u000A"}Botni guruhda admin qiling: cheklash, qadash, o‘chirish.{"\u000A"}@qorashahar_mafia_bot
+help-html = <b>Qorashahar — klassik Mafia</b>
+    <details><summary>Qanday o‘ynaladi</summary>/mafia → «Men o‘ynayman» → mezbon boshlaydi. Tun: rol shaxsiy xabarda, nishon tanlanadi. Kun: muhokama → sud → tasdiq. 2 tun harakatsiz qolgan tungi rol o‘yindan chiqadi. Buyruqlar: /extend /next /stop /roles /profile /shop /buy /top /settings</details>
+    <details><summary>Kim yutadi</summary>Shahar — dushman qolmasa. Mafiya — soni tenglashsa. Manyak, Afsungar, Firibgar — yolg‘iz qolsa. Ayg‘oqchi — Komissar bilan bitta nishon. Arsonist — 3 jon. Suitsid — sudda osilsa.</details>
+    Botni guruhda admin qiling: cheklash, qadash, o‘chirish.
+    @qorashahar_mafia_bot
 start-not_lobby = Bu stolda o‘yin ketyapti. Keyingisini kuting.
 start-too_few = Odam kam. Yana do‘stlarni chaqiring.
 start-dm_pending = Hali hamma tayyor emas: kimdir botga /start bosmagan.
@@ -98,10 +104,14 @@ top-empty = Shon-shuhrat taxtasi bo‘sh. Birinchi g‘olib kim bo‘ladi?
 top-title = Qorashahar afsonalari
 top-row = {$i}. {$name} — {$games} o‘yinda {$wins} g‘alaba
 settings-title = Til va sozlamalar
-settings-body = Hozirgi til: <b>{$label}</b>{"\u000A"}Bot siz bilan shu tilda gaplashadi.
+settings-body = Hozirgi til: <b>{$label}</b>
+    Bot siz bilan shu tilda gaplashadi.
 lang-switched = Til o‘zgardi: <b>{$label}</b>
-host-menu = <b>TezMafia</b> — Qorashaharning yagona hakami.{"\u000A"}O‘ynash uchun botni guruhga qo‘shing va /mafia yozing.{"\u000A"}Stol allaqachon ochiq bo‘lsa — Ochiq stollar.
-chats-empty = Hozir sizni hech qaysi stol kutmayapti.{"\u000A"}Botni guruhga qo‘shing yoki guruhda /mafia yozing.
+host-menu = <b>TezMafia</b> — Qorashaharning yagona hakami.
+    O‘ynash uchun botni guruhga qo‘shing va /mafia yozing.
+    Stol allaqachon ochiq bo‘lsa — Ochiq stollar.
+chats-empty = Hozir sizni hech qaysi stol kutmayapti.
+    Botni guruhga qo‘shing yoki guruhda /mafia yozing.
 chats-list = Sizni <b>{$n}</b> ta stol kutyapti. Birini tanlang:
 chats-table = Stol · {$phase} · {$n} kishi
 extended = Kutish vaqti +{$seconds} soniya. Kechikkanlar, shoshiling.
@@ -127,8 +137,10 @@ btn-lynch_no = Yo‘q — yashasin
 btn-vote_clear = Fikrimdan qaytdim
 btn-shortcuts = Qayerga boramiz?
 status-none = Faol o‘yin yo‘q. Guruhda /mafia yozing.
-status-phase = Stol holati: <b>{$phase}</b>{"\u000A"}O‘yinchilar: {$n}
-status-live = Bosqich: <b>{$phase}</b> · {$round}-raund{"\u000A"}Hali nafas olayotganlar: {$n}
+status-phase = Stol holati: <b>{$phase}</b>
+    O‘yinchilar: {$n}
+status-live = Bosqich: <b>{$phase}</b> · {$round}-raund
+    Hali nafas olayotganlar: {$n}
 leave-not_lobby = O‘yin boshlangan — stoldan turib bo‘lmaydi.
 leave-ok = Siz stoldan chiqdingiz.
 extend-no_lobby = Ochiq stol yo‘q — uzaytiradigan narsa yo‘q.
@@ -259,9 +271,15 @@ cmd-privacy = Maxfiylik siyosati
 cmd-terms = Foydalanish shartlari
 cmd-paysupport = To‘lov bo‘yicha yordam
 cmd-deletemydata = Ma’lumotlarimni o‘chirish
-legal-privacy = <b>Maxfiylik</b>{"\u000A"}Bot faqat o‘yin uchun keraklisini saqlaydi: Telegram ID, ism va username, o‘yin statistikasi, hamyon va til. Ma’lumot sotilmaydi va boshqalarga berilmaydi. Tugagan o‘yinlar {$days} kundan keyin o‘chiriladi.{"\u000A"}Hammasini o‘chirish: /deletemydata{"\u000A"}To‘liq matn: {$url}
-legal-terms = <b>Foydalanish shartlari</b>{"\u000A"}O‘yin bepul. Coin, olmos, VIP, pass va guruh premiumi — bot ichidagi raqamli imkoniyatlar, Telegram Stars orqali sotiladi. Raqamli mahsulot berilgandan keyin pul odatda qaytarilmaydi. To‘lov o‘tib, xarid tushmasa yoki texnik xato bo‘lsa: /paysupport — murojaat tekshiriladi va asosli bo‘lsa, Stars qaytariladi (berilgan coin yoki VIP olib qo‘yiladi). Bir nechta akkaunt bilan o‘ynash, coin uchun soxta o‘yinlar va haqorat taqiqlanadi.{"\u000A"}To‘liq matn: {$url}
-paysupport-help = <b>To‘lov bo‘yicha yordam</b>{"\u000A"}Muammoni bitta xabarda yozing: /paysupport va matn. Masalan: <code>/paysupport 100⭐ to‘ladim, coin tushmadi</code>. Javob shu chatga keladi.
+legal-privacy = <b>Maxfiylik</b>
+    Bot faqat o‘yin uchun keraklisini saqlaydi: Telegram ID, ism va username, o‘yin statistikasi, hamyon va til. Ma’lumot sotilmaydi va boshqalarga berilmaydi. Tugagan o‘yinlar {$days} kundan keyin o‘chiriladi.
+    Hammasini o‘chirish: /deletemydata
+    To‘liq matn: {$url}
+legal-terms = <b>Foydalanish shartlari</b>
+    O‘yin bepul. Coin, olmos, VIP, pass va guruh premiumi — bot ichidagi raqamli imkoniyatlar, Telegram Stars orqali sotiladi. Raqamli mahsulot berilgandan keyin pul odatda qaytarilmaydi. To‘lov o‘tib, xarid tushmasa yoki texnik xato bo‘lsa: /paysupport — murojaat tekshiriladi va asosli bo‘lsa, Stars qaytariladi (berilgan coin yoki VIP olib qo‘yiladi). Bir nechta akkaunt bilan o‘ynash, coin uchun soxta o‘yinlar va haqorat taqiqlanadi.
+    To‘liq matn: {$url}
+paysupport-help = <b>To‘lov bo‘yicha yordam</b>
+    Muammoni bitta xabarda yozing: /paysupport va matn. Masalan: <code>/paysupport 100⭐ to‘ladim, coin tushmadi</code>. Javob shu chatga keladi.
 paysupport-sent = Murojaatingiz qabul qilindi. Odatda 24 soat ichida javob beramiz.
 delete-ask = Ma’lumotlaringiz butunlay o‘chiriladi: statistika, hamyon (coin, olmos), buyumlar, navbatdagi rol va til sozlamasi. Buni qaytarib bo‘lmaydi. Davom etamizmi?
 delete-done = Ma’lumotlaringiz o‘chirildi.
@@ -272,7 +290,9 @@ btn-delete_no = Yo‘q
 dm-only = Bu buyruq faqat botning shaxsiy chatida ishlaydi.
 btn-my_role = Rolim
 role-not_playing = Siz bu o‘yinda ishtirok etmayapsiz.
-group-welcome = Salom! Men TezMafia — guruhingiz uchun Mafiya hakami.{"\u000A"}Yangi o‘yin: /game{"\u000A"}Qoidalar: /help
+group-welcome = Salom! Men TezMafia — guruhingiz uchun Mafiya hakami.
+    Yangi o‘yin: /game
+    Qoidalar: /help
 group-need_admin = To‘liq ishlashim uchun meni admin qiling: tunda chatni yopish, o‘lganlarni jim qilish va lobbini pin qilish uchun huquq kerak.
 btn-stars_pack = {$coins} coin — {$stars}⭐
 btn-vip = VIP 30 kun — {$stars}⭐
@@ -300,7 +320,11 @@ btn-badge_wear = {$icon} taqish
 btn-badge_off = Belgini olib tashlash
 cmd-config = Guruh sozlamalari
 config-title = Guruh sozlamalari
-config-body = Rejim: <b>{$mode}</b> — {$desc}{"\u000A"}Rol ochilishi: {$reveal}{"\u000A"}Tunda chat yopiladi: {$mute}{"\u000A"}Kunduz: {$day} s · Tun: {$night} s{"\u000A"}<i>O‘zgarishlar keyingi stoldan kuchga kiradi.</i>
+config-body = Rejim: <b>{$mode}</b> — {$desc}
+    Rol ochilishi: {$reveal}
+    Tunda chat yopiladi: {$mute}
+    Kunduz: {$day} s · Tun: {$night} s
+    <i>O‘zgarishlar keyingi stoldan kuchga kiradi.</i>
 config-admin_only = Sozlamalarni faqat guruh adminlari o‘zgartiradi.
 config-saved = Saqlandi
 mode-classic = Klassik
@@ -382,7 +406,9 @@ q-survive_1 = O‘yin oxirigacha tirik qoling
 q-win_town = Tinch tomonda yuting
 q-win_mafia = Mafiya tomonida yuting
 q-win_special = Maxsus rol bilan yuting
-invite-text = Do‘stlaringizni taklif qiling! Har bir yangi o‘yinchi birinchi o‘yinini tugatganda siz +{$you} coin, u esa +{$them} coin oladi.{"\u000A"}Taklif qilganlaringiz: {$n}{"\u000A"}Sizning havolangiz: {$link}
+invite-text = Do‘stlaringizni taklif qiling! Har bir yangi o‘yinchi birinchi o‘yinini tugatganda siz +{$you} coin, u esa +{$them} coin oladi.
+    Taklif qilganlaringiz: {$n}
+    Sizning havolangiz: {$link}
 invite-reward = Do‘stingiz {$name} birinchi o‘yinini tugatdi: +{$coins} coin!
 invite-welcome = Taklif bo‘yicha keldingiz: birinchi o‘yiningizni tugatsangiz +{$coins} coin olasiz.
 sched-usage = Foydalanish: /schedule 21:00 (bugun yoki ertaga shu vaqtda). Bekor qilish: /schedule off
@@ -485,7 +511,10 @@ cmd-skins = Rol kartasi uslublari
 app-tab_skins = Uslublar
 premium-title = ⭐ Guruh premium
 premium-active = Faol: {$date} gacha.
-premium-pitch = Oyiga {$stars} ⭐ — guruhning istalgan a‘zosi to‘lashi mumkin:{"\u000A"}• uzun taymerlar: kun 180 s, tun 120 s gacha{"\u000A"}• natija kartasida guruh nomi{"\u000A"}• /groupstats — oxirgi 3 oy bo‘yicha
+premium-pitch = Oyiga {$stars} ⭐ — guruhning istalgan a‘zosi to‘lashi mumkin:
+    • uzun taymerlar: kun 180 s, tun 120 s gacha
+    • natija kartasida guruh nomi
+    • /groupstats — oxirgi 3 oy bo‘yicha
 btn-premium_buy = ⭐ {$stars} — 30 kun
 premium-inv_desc = {$title}: 30 kunlik guruh premium (avtomatik yangilanadi).
 premium-link_sent = To‘lov havolasi shaxsiy xabaringizga yuborildi.
@@ -498,7 +527,8 @@ cmd-premium = Guruh premium
 pass-title = 🎟 Qorashahar pass — {$season}
 pass-soon = Mavsumiy pass {$season} dan boshlanadi.
 pass-progress = Bosqich {$tier}/{$tiers} · {$xp} XP (keyingisigacha {$left} XP)
-pass-tracks = Bepul yo‘lak: har bosqich coin, har 5-bosqich olmos.{"\u000A"}Pullik yo‘lak: olmos, coin, 10-bosqichda skin, 20-bosqichda 🎟 belgisi.
+pass-tracks = Bepul yo‘lak: har bosqich coin, har 5-bosqich olmos.
+    Pullik yo‘lak: olmos, coin, 10-bosqichda skin, 20-bosqichda 🎟 belgisi.
 pass-premium_on = ⭐ Pullik yo‘lak ochiq.
 btn-pass_claim = 🎁 Olish ({$n})
 btn-pass_buy = ⭐ {$stars} — pullik yo‘lak

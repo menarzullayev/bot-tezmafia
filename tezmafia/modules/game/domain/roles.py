@@ -62,7 +62,7 @@ ROLE_FACTION = {
     Role.SNITCH: Faction.NEUTRAL,
 }
 
-# Single source of truth is locales/uz.json; this mirror only exists for callers that want a dict.
+# Single source of truth is locales/uz/messages.ftl; this mirror only exists for callers that want a dict.
 ROLE_UZ = {role: role_title("uz", role.value) for role in Role}
 
 NIGHT_ROLES = {

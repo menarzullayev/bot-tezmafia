@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import io
-import json
 import time
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -274,11 +273,11 @@ def test_every_locale_has_the_g3_keys() -> None:
     from tezmafia.shared import i18n
 
     keys = ("card.win", "btn.share", "inline.invite_title", "clan.help", "tour.won", "cmd.clan", "cmd.tournament")
-    files = sorted(i18n._LOCALES.glob("*.json"))
-    assert files, "no locale files found: i18n._LOCALES is wrong or empty"
-    for path in files:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        assert all(k in data for k in keys), path.name
+    files = sorted(i18n._LOCALES.glob("*/messages.ftl"))
+    assert len(files) == len(i18n.LANGS), "no locale files found: i18n._LOCALES is wrong or empty"
+    for lang in i18n.LANGS:
+        texts = i18n._plain(lang)
+        assert all(k in texts for k in keys), lang
 
 
 @pytest.mark.asyncio

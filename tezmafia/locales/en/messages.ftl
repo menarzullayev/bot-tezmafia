@@ -1,4 +1,4 @@
-# Generated from en.json by scripts/locales_to_ftl.py. Do not edit by hand.
+# Mini App and bot texts, en. Placeholders {name} are Fluent variables $name.
 
 lobby-title = The table is open. Who's playing?
 lobby-slots = At the table: <b>{$n}/{$max}</b> · at least {$min} needed to start
@@ -13,7 +13,9 @@ role-alone = (you're on your own. No room for mistakes)
 role-you = Your role this game — {$title}.
 night-prompt = Night {$n}. The city is asleep — your move. Who do you pick?
 night-idle = Night {$n}. Nothing for you to do. Lock the door and wait for dawn.
-night-group = Night {$n}{"\u000A"}Lights out. Nothing in the street but footsteps.{"\u000A"}Moves are made in private chat.
+night-group = Night {$n}
+    Lights out. Nothing in the street but footsteps.
+    Moves are made in private chat.
 last_words = Someone cried out just before {$who} died: <i>I'll never fall asleep mid-game aga-a-ain!</i>
 day-miss = A quiet dawn: the Mafia couldn't make up its mind.
 day-saved = Someone was born a second time today — thank the Doctor.
@@ -34,7 +36,11 @@ elim-role = The envelope in the pocket read: <b>{$role}</b>
 card-unknown = No such role in Qorashahar.
 roles-catalog-title = Qorashahar — roles
 roles-catalog-hint = Who do you want a closer look at?
-help-html = <b>Qorashahar — classic Mafia</b>{"\u000A"}<details><summary>How to play</summary>/mafia → “I'm in” → the host starts. Night: your role arrives in private chat, you pick a target. Day: talk → trial → confirmation. A night role that sits idle for 2 nights is out of the game. Commands: /extend /next /stop /roles /profile /shop /buy /top /settings</details>{"\u000A"}<details><summary>Who wins</summary>The town — when no enemies are left. The Mafia — when its numbers draw level. Maniac, Enchanter, Swindler — as the last one standing. Informer — same target as the Detective. Arsonist — 3 lives. Suicide — hanged at the trial.</details>{"\u000A"}Make the bot a group admin: restrict, pin, delete.{"\u000A"}@qorashahar_mafia_bot
+help-html = <b>Qorashahar — classic Mafia</b>
+    <details><summary>How to play</summary>/mafia → “I'm in” → the host starts. Night: your role arrives in private chat, you pick a target. Day: talk → trial → confirmation. A night role that sits idle for 2 nights is out of the game. Commands: /extend /next /stop /roles /profile /shop /buy /top /settings</details>
+    <details><summary>Who wins</summary>The town — when no enemies are left. The Mafia — when its numbers draw level. Maniac, Enchanter, Swindler — as the last one standing. Informer — same target as the Detective. Arsonist — 3 lives. Suicide — hanged at the trial.</details>
+    Make the bot a group admin: restrict, pin, delete.
+    @qorashahar_mafia_bot
 start-not_lobby = A game is under way at this table. Wait for the next one.
 start-too_few = Not enough people. Call more friends.
 start-dm_pending = Not everyone's ready: someone hasn't pressed /start in the bot.
@@ -98,10 +104,14 @@ top-empty = The hall of fame is empty. Who'll be the first winner?
 top-title = Legends of Qorashahar
 top-row = {$i}. {$name} — wins: {$wins}, games: {$games}
 settings-title = Language and settings
-settings-body = Current language: <b>{$label}</b>{"\u000A"}The bot talks to you in this language.
+settings-body = Current language: <b>{$label}</b>
+    The bot talks to you in this language.
 lang-switched = Language changed: <b>{$label}</b>
-host-menu = <b>TezMafia</b> — the only referee in Qorashahar.{"\u000A"}To play, add the bot to a group and type /mafia.{"\u000A"}Table already open? Go to Open tables.
-chats-empty = No table is waiting for you right now.{"\u000A"}Add the bot to a group, or type /mafia in one.
+host-menu = <b>TezMafia</b> — the only referee in Qorashahar.
+    To play, add the bot to a group and type /mafia.
+    Table already open? Go to Open tables.
+chats-empty = No table is waiting for you right now.
+    Add the bot to a group, or type /mafia in one.
 chats-list = Tables waiting for you: <b>{$n}</b>. Pick one:
 chats-table = Table · {$phase} · players: {$n}
 extended = Waiting time +{$seconds} sec. Latecomers, get a move on.
@@ -127,8 +137,10 @@ btn-lynch_no = No — let them live
 btn-vote_clear = I changed my mind
 btn-shortcuts = Where to?
 status-none = No active game. Type /mafia in a group.
-status-phase = Table status: <b>{$phase}</b>{"\u000A"}Players: {$n}
-status-live = Stage: <b>{$phase}</b> · round {$round}{"\u000A"}Still breathing: {$n}
+status-phase = Table status: <b>{$phase}</b>
+    Players: {$n}
+status-live = Stage: <b>{$phase}</b> · round {$round}
+    Still breathing: {$n}
 leave-not_lobby = The game has started — you can't get up from the table now.
 leave-ok = You've left the table.
 extend-no_lobby = No open table — nothing to extend.
@@ -259,9 +271,15 @@ cmd-privacy = Privacy policy
 cmd-terms = Terms of service
 cmd-paysupport = Payment support
 cmd-deletemydata = Delete my data
-legal-privacy = <b>Privacy</b>{"\u000A"}The bot keeps only what the game needs: Telegram ID, name and username, game stats, wallet and language. Data is never sold or shared. Finished games are deleted after {$days} days.{"\u000A"}Delete everything: /deletemydata{"\u000A"}Full text: {$url}
-legal-terms = <b>Terms of use</b>{"\u000A"}The game is free. Coins, gems, VIP, the season pass and group premium are in-bot digital items sold for Telegram Stars. Once a digital item is delivered, payments are usually not refunded. If a payment went through but the purchase did not arrive, or something broke: /paysupport — we review the request and, if it is justified, refund the Stars (the coins or VIP it gave are taken back). Multiple accounts, fake games for coins and abuse are not allowed.{"\u000A"}Full text: {$url}
-paysupport-help = <b>Payment support</b>{"\u000A"}Describe the problem in one message: /paysupport followed by text. For example: <code>/paysupport paid 100⭐, no coins</code>. The answer comes to this chat.
+legal-privacy = <b>Privacy</b>
+    The bot keeps only what the game needs: Telegram ID, name and username, game stats, wallet and language. Data is never sold or shared. Finished games are deleted after {$days} days.
+    Delete everything: /deletemydata
+    Full text: {$url}
+legal-terms = <b>Terms of use</b>
+    The game is free. Coins, gems, VIP, the season pass and group premium are in-bot digital items sold for Telegram Stars. Once a digital item is delivered, payments are usually not refunded. If a payment went through but the purchase did not arrive, or something broke: /paysupport — we review the request and, if it is justified, refund the Stars (the coins or VIP it gave are taken back). Multiple accounts, fake games for coins and abuse are not allowed.
+    Full text: {$url}
+paysupport-help = <b>Payment support</b>
+    Describe the problem in one message: /paysupport followed by text. For example: <code>/paysupport paid 100⭐, no coins</code>. The answer comes to this chat.
 paysupport-sent = Your request has been received. We usually reply within 24 hours.
 delete-ask = Your data will be deleted for good: stats, wallet (coins, gems), items, queued role and language setting. This cannot be undone. Continue?
 delete-done = Your data has been deleted.
@@ -272,7 +290,9 @@ btn-delete_no = No
 dm-only = This command works only in a private chat with the bot.
 btn-my_role = My role
 role-not_playing = You are not playing in this game.
-group-welcome = Hi! I'm TezMafia, the Mafia game master for your group.{"\u000A"}New game: /game{"\u000A"}Rules: /help
+group-welcome = Hi! I'm TezMafia, the Mafia game master for your group.
+    New game: /game
+    Rules: /help
 group-need_admin = Make me an admin for the full game: I need rights to close the chat at night, mute the dead and pin the lobby.
 btn-stars_pack = {$coins} coins — {$stars}⭐
 btn-vip = VIP 30 days — {$stars}⭐
@@ -300,7 +320,11 @@ btn-badge_wear = Wear {$icon}
 btn-badge_off = Remove badge
 cmd-config = Group settings
 config-title = Group settings
-config-body = Mode: <b>{$mode}</b> — {$desc}{"\u000A"}Roles revealed on death: {$reveal}{"\u000A"}Chat closed at night: {$mute}{"\u000A"}Day: {$day} s · Night: {$night} s{"\u000A"}<i>Changes apply from the next table.</i>
+config-body = Mode: <b>{$mode}</b> — {$desc}
+    Roles revealed on death: {$reveal}
+    Chat closed at night: {$mute}
+    Day: {$day} s · Night: {$night} s
+    <i>Changes apply from the next table.</i>
 config-admin_only = Only group admins can change the settings.
 config-saved = Saved
 mode-classic = Classic
@@ -382,7 +406,9 @@ q-survive_1 = Survive to the end of a game
 q-win_town = Win on the town side
 q-win_mafia = Win on the Mafia side
 q-win_special = Win with a special role
-invite-text = Invite your friends! When a new player finishes their first game, you get +{$you} coins and they get +{$them}.{"\u000A"}Invited so far: {$n}{"\u000A"}Your link: {$link}
+invite-text = Invite your friends! When a new player finishes their first game, you get +{$you} coins and they get +{$them}.
+    Invited so far: {$n}
+    Your link: {$link}
 invite-reward = Your friend {$name} finished their first game: +{$coins} coins!
 invite-welcome = You came by invitation: finish your first game to get +{$coins} coins.
 sched-usage = Usage: /schedule 21:00 (today or tomorrow at that time). Cancel: /schedule off
@@ -485,7 +511,10 @@ cmd-skins = Role card styles
 app-tab_skins = Styles
 premium-title = ⭐ Group premium
 premium-active = Active until {$date}.
-premium-pitch = {$stars} ⭐ a month — any member can pay:{"\u000A"}• longer timers: day up to 180 s, night up to 120 s{"\u000A"}• the group name on result cards{"\u000A"}• /groupstats for the last 3 months
+premium-pitch = {$stars} ⭐ a month — any member can pay:
+    • longer timers: day up to 180 s, night up to 120 s
+    • the group name on result cards
+    • /groupstats for the last 3 months
 btn-premium_buy = ⭐ {$stars} — 30 days
 premium-inv_desc = {$title}: 30 days of group premium (renews automatically).
 premium-link_sent = The payment link is in your private chat.
@@ -498,7 +527,8 @@ cmd-premium = Group premium
 pass-title = 🎟 Qorashahar pass — {$season}
 pass-soon = The season pass starts in {$season}.
 pass-progress = Tier {$tier}/{$tiers} · {$xp} XP ({$left} XP to the next)
-pass-tracks = Free track: coins every tier, a gem every 5th.{"\u000A"}Paid track: gems, coins, a skin at tier 10, the 🎟 badge at tier 20.
+pass-tracks = Free track: coins every tier, a gem every 5th.
+    Paid track: gems, coins, a skin at tier 10, the 🎟 badge at tier 20.
 pass-premium_on = ⭐ Paid track unlocked.
 btn-pass_claim = 🎁 Claim ({$n})
 btn-pass_buy = ⭐ {$stars} — paid track

@@ -1,4 +1,4 @@
-# Generated from tr.json by scripts/locales_to_ftl.py. Do not edit by hand.
+# Mini App and bot texts, tr. Placeholders {name} are Fluent variables $name.
 
 lobby-title = Masa açıldı. Kim oynuyor?
 lobby-slots = Masada: <b>{$n}/{$max}</b> · başlamak için en az {$min}
@@ -13,7 +13,9 @@ role-alone = (yalnızsınız. Hataya yer yok)
 role-you = Bu oyunda rolünüz: {$title}.
 night-prompt = Gece {$n}. Şehir uyudu — sıra sizde. Kimi seçiyorsunuz?
 night-idle = Gece {$n}. İşiniz yok. Kapıyı kilitleyin, sabahı bekleyin.
-night-group = Gece {$n}{"\u000A"}Işıklar söndü. Sokakta yalnızca ayak sesleri.{"\u000A"}Hamleler özel mesajda.
+night-group = Gece {$n}
+    Işıklar söndü. Sokakta yalnızca ayak sesleri.
+    Hamleler özel mesajda.
 last_words = Ölmeden hemen önce bir çığlık duyuldu — {$who}: <i>Bir daha oyun sırasında uyumayacağı-ı-ım!</i>
 day-miss = Sabah sakin doğdu: Mafya bir karara varamadı.
 day-saved = Biri bugün ikinci kez doğdu — Doktor sağ olsun.
@@ -34,7 +36,11 @@ elim-role = Cebinden zarf çıktı: <b>{$role}</b>
 card-unknown = Qorashahar'da böyle bir rol yok.
 roles-catalog-title = Qorashahar — roller
 roles-catalog-hint = Kimi yakından tanımak istersiniz?
-help-html = <b>Qorashahar — klasik Mafia</b>{"\u000A"}<details><summary>Nasıl oynanır</summary>/mafia → «Ben varım» → ev sahibi başlatır. Gece: rol özel mesajda, hedef seçilir. Gündüz: tartışma → mahkeme → onay. 2 gece hamle yapmayan gece rolü oyundan çıkar. Komutlar: /extend /next /stop /roles /profile /shop /buy /top /settings</details>{"\u000A"}<details><summary>Kim kazanır</summary>Şehir — düşman kalmayınca. Mafya — sayılar eşitlenince. Manyak, Büyücü, Dolandırıcı — tek başına kalınca. Muhbir — Komiser ile aynı hedef. Kundakçı — 3 can. İntihar — mahkemede asılınca.</details>{"\u000A"}Botu grupta yönetici yapın: kısıtlama, sabitleme, silme.{"\u000A"}@qorashahar_mafia_bot
+help-html = <b>Qorashahar — klasik Mafia</b>
+    <details><summary>Nasıl oynanır</summary>/mafia → «Ben varım» → ev sahibi başlatır. Gece: rol özel mesajda, hedef seçilir. Gündüz: tartışma → mahkeme → onay. 2 gece hamle yapmayan gece rolü oyundan çıkar. Komutlar: /extend /next /stop /roles /profile /shop /buy /top /settings</details>
+    <details><summary>Kim kazanır</summary>Şehir — düşman kalmayınca. Mafya — sayılar eşitlenince. Manyak, Büyücü, Dolandırıcı — tek başına kalınca. Muhbir — Komiser ile aynı hedef. Kundakçı — 3 can. İntihar — mahkemede asılınca.</details>
+    Botu grupta yönetici yapın: kısıtlama, sabitleme, silme.
+    @qorashahar_mafia_bot
 start-not_lobby = Bu masada oyun sürüyor. Sonrakini bekleyin.
 start-too_few = Kişi az. Birkaç arkadaş daha çağırın.
 start-dm_pending = Henüz herkes hazır değil: biri bota /start göndermedi.
@@ -98,10 +104,14 @@ top-empty = Şöhret tahtası boş. İlk kazanan kim olacak?
 top-title = Qorashahar efsaneleri
 top-row = {$i}. {$name} — {$games} oyunda {$wins} galibiyet
 settings-title = Dil ve ayarlar
-settings-body = Geçerli dil: <b>{$label}</b>{"\u000A"}Bot sizinle bu dilde konuşur.
+settings-body = Geçerli dil: <b>{$label}</b>
+    Bot sizinle bu dilde konuşur.
 lang-switched = Dil değişti: <b>{$label}</b>
-host-menu = <b>TezMafia</b> — Qorashahar'ın tek hakemi.{"\u000A"}Oynamak için botu gruba ekleyin ve /mafia yazın.{"\u000A"}Masa zaten açıksa — Açık masalar.
-chats-empty = Şu an sizi bekleyen masa yok.{"\u000A"}Botu gruba ekleyin ya da grupta /mafia yazın.
+host-menu = <b>TezMafia</b> — Qorashahar'ın tek hakemi.
+    Oynamak için botu gruba ekleyin ve /mafia yazın.
+    Masa zaten açıksa — Açık masalar.
+chats-empty = Şu an sizi bekleyen masa yok.
+    Botu gruba ekleyin ya da grupta /mafia yazın.
 chats-list = Sizi <b>{$n}</b> masa bekliyor. Birini seçin:
 chats-table = Masa · {$phase} · {$n} kişi
 extended = Bekleme süresi +{$seconds} saniye. Geç kalanlar, acele edin.
@@ -127,8 +137,10 @@ btn-lynch_no = Hayır — yaşasın
 btn-vote_clear = Fikrimden döndüm
 btn-shortcuts = Nereye gidiyoruz?
 status-none = Aktif oyun yok. Grupta /mafia yazın.
-status-phase = Masanın durumu: <b>{$phase}</b>{"\u000A"}Oyuncular: {$n}
-status-live = Aşama: <b>{$phase}</b> · {$round}. tur{"\u000A"}Hâlâ nefes alanlar: {$n}
+status-phase = Masanın durumu: <b>{$phase}</b>
+    Oyuncular: {$n}
+status-live = Aşama: <b>{$phase}</b> · {$round}. tur
+    Hâlâ nefes alanlar: {$n}
 leave-not_lobby = Oyun başladı — masadan kalkmak yok.
 leave-ok = Masadan kalktınız.
 extend-no_lobby = Açık masa yok — uzatılacak bir şey de yok.
@@ -259,9 +271,15 @@ cmd-privacy = Gizlilik politikası
 cmd-terms = Kullanım koşulları
 cmd-paysupport = Ödeme desteği
 cmd-deletemydata = Verilerimi sil
-legal-privacy = <b>Gizlilik</b>{"\u000A"}Bot yalnızca oyunun ihtiyacı olanı saklar: Telegram ID, ad ve kullanıcı adı, oyun istatistikleri, cüzdan ve dil. Veriler satılmaz ve paylaşılmaz. Biten oyunlar {$days} gün sonra silinir.{"\u000A"}Hepsini sil: /deletemydata{"\u000A"}Tam metin: {$url}
-legal-terms = <b>Kullanım şartları</b>{"\u000A"}Oyun ücretsizdir. Coin, elmas, VIP, sezon pass ve grup premium, Telegram Stars ile satılan bot içi dijital ürünlerdir. Dijital ürün teslim edildikten sonra ödeme genellikle iade edilmez. Ödeme geçti ama satın alma gelmediyse ya da bir hata olduysa: /paysupport — talep incelenir ve haklıysa Stars iade edilir (verilen coin veya VIP geri alınır). Birden fazla hesapla oynamak, coin için sahte oyunlar ve hakaret yasaktır.{"\u000A"}Tam metin: {$url}
-paysupport-help = <b>Ödeme desteği</b>{"\u000A"}Sorunu tek mesajda yazın: /paysupport ve metin. Örneğin: <code>/paysupport 100⭐ ödedim, coin gelmedi</code>. Cevap bu sohbete gelir.
+legal-privacy = <b>Gizlilik</b>
+    Bot yalnızca oyunun ihtiyacı olanı saklar: Telegram ID, ad ve kullanıcı adı, oyun istatistikleri, cüzdan ve dil. Veriler satılmaz ve paylaşılmaz. Biten oyunlar {$days} gün sonra silinir.
+    Hepsini sil: /deletemydata
+    Tam metin: {$url}
+legal-terms = <b>Kullanım şartları</b>
+    Oyun ücretsizdir. Coin, elmas, VIP, sezon pass ve grup premium, Telegram Stars ile satılan bot içi dijital ürünlerdir. Dijital ürün teslim edildikten sonra ödeme genellikle iade edilmez. Ödeme geçti ama satın alma gelmediyse ya da bir hata olduysa: /paysupport — talep incelenir ve haklıysa Stars iade edilir (verilen coin veya VIP geri alınır). Birden fazla hesapla oynamak, coin için sahte oyunlar ve hakaret yasaktır.
+    Tam metin: {$url}
+paysupport-help = <b>Ödeme desteği</b>
+    Sorunu tek mesajda yazın: /paysupport ve metin. Örneğin: <code>/paysupport 100⭐ ödedim, coin gelmedi</code>. Cevap bu sohbete gelir.
 paysupport-sent = Talebiniz alındı. Genellikle 24 saat içinde yanıt veriyoruz.
 delete-ask = Verileriniz kalıcı olarak silinecek: istatistikler, cüzdan (coin, elmas), eşyalar, sıradaki rol ve dil ayarı. Bu geri alınamaz. Devam edilsin mi?
 delete-done = Verileriniz silindi.
@@ -272,7 +290,9 @@ btn-delete_no = Hayır
 dm-only = Bu komut yalnızca botla özel sohbette çalışır.
 btn-my_role = Rolüm
 role-not_playing = Bu oyunda oynamıyorsunuz.
-group-welcome = Merhaba! Ben TezMafia, grubunuzun Mafya oyun yöneticisiyim.{"\u000A"}Yeni oyun: /game{"\u000A"}Kurallar: /help
+group-welcome = Merhaba! Ben TezMafia, grubunuzun Mafya oyun yöneticisiyim.
+    Yeni oyun: /game
+    Kurallar: /help
 group-need_admin = Tam oyun için beni yönetici yapın: gece sohbeti kapatmak, ölenleri susturmak ve lobiyi sabitlemek için yetki gerekiyor.
 btn-stars_pack = {$coins} coin — {$stars}⭐
 btn-vip = VIP 30 gün — {$stars}⭐
@@ -300,7 +320,11 @@ btn-badge_wear = {$icon} tak
 btn-badge_off = Rozeti çıkar
 cmd-config = Grup ayarları
 config-title = Grup ayarları
-config-body = Mod: <b>{$mode}</b> — {$desc}{"\u000A"}Ölünce rol açılır: {$reveal}{"\u000A"}Gece sohbet kapanır: {$mute}{"\u000A"}Gündüz: {$day} sn · Gece: {$night} sn{"\u000A"}<i>Değişiklikler bir sonraki masadan itibaren geçerli.</i>
+config-body = Mod: <b>{$mode}</b> — {$desc}
+    Ölünce rol açılır: {$reveal}
+    Gece sohbet kapanır: {$mute}
+    Gündüz: {$day} sn · Gece: {$night} sn
+    <i>Değişiklikler bir sonraki masadan itibaren geçerli.</i>
 config-admin_only = Ayarları yalnızca grup yöneticileri değiştirebilir.
 config-saved = Kaydedildi
 mode-classic = Klasik
@@ -382,7 +406,9 @@ q-survive_1 = Bir oyunun sonuna kadar hayatta kal
 q-win_town = Kasaba tarafında kazan
 q-win_mafia = Mafya tarafında kazan
 q-win_special = Özel bir rolle kazan
-invite-text = Arkadaşlarını davet et! Yeni oyuncu ilk oyununu bitirdiğinde sen +{$you} coin, o +{$them} coin alır.{"\u000A"}Davet ettiklerin: {$n}{"\u000A"}Bağlantın: {$link}
+invite-text = Arkadaşlarını davet et! Yeni oyuncu ilk oyununu bitirdiğinde sen +{$you} coin, o +{$them} coin alır.
+    Davet ettiklerin: {$n}
+    Bağlantın: {$link}
 invite-reward = Arkadaşın {$name} ilk oyununu bitirdi: +{$coins} coin!
 invite-welcome = Davetle geldin: ilk oyununu bitirirsen +{$coins} coin alırsın.
 sched-usage = Kullanım: /schedule 21:00 (bugün ya da yarın o saatte). İptal: /schedule off
@@ -485,7 +511,10 @@ cmd-skins = Rol kartı stilleri
 app-tab_skins = Stiller
 premium-title = ⭐ Grup premium
 premium-active = {$date} tarihine kadar aktif.
-premium-pitch = Ayda {$stars} ⭐ — herhangi bir üye ödeyebilir:{"\u000A"}• uzun süreler: gündüz 180 sn, gece 120 sn'ye kadar{"\u000A"}• sonuç kartında grup adı{"\u000A"}• /groupstats — son 3 ay
+premium-pitch = Ayda {$stars} ⭐ — herhangi bir üye ödeyebilir:
+    • uzun süreler: gündüz 180 sn, gece 120 sn'ye kadar
+    • sonuç kartında grup adı
+    • /groupstats — son 3 ay
 btn-premium_buy = ⭐ {$stars} — 30 gün
 premium-inv_desc = {$title}: 30 günlük grup premium (otomatik yenilenir).
 premium-link_sent = Ödeme bağlantısı özel mesajında.
@@ -498,7 +527,8 @@ cmd-premium = Grup premium
 pass-title = 🎟 Qorashahar pass — {$season}
 pass-soon = Sezon pass {$season} başlıyor.
 pass-progress = Seviye {$tier}/{$tiers} · {$xp} XP (sonrakine {$left} XP)
-pass-tracks = Ücretsiz yol: her seviyede coin, her 5'te elmas.{"\u000A"}Ücretli: elmas, coin, 10'da skin, 20'de 🎟 rozeti.
+pass-tracks = Ücretsiz yol: her seviyede coin, her 5'te elmas.
+    Ücretli: elmas, coin, 10'da skin, 20'de 🎟 rozeti.
 pass-premium_on = ⭐ Ücretli yol açık.
 btn-pass_claim = 🎁 Al ({$n})
 btn-pass_buy = ⭐ {$stars} — ücretli yol

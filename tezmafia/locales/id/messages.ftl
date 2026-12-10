@@ -1,4 +1,4 @@
-# Generated from id.json by scripts/locales_to_ftl.py. Do not edit by hand.
+# Mini App and bot texts, id. Placeholders {name} are Fluent variables $name.
 
 lobby-title = Meja dibuka. Siapa ikut main?
 lobby-slots = Di meja: <b>{$n}/{$max}</b> · minimal {$min} untuk mulai
@@ -13,7 +13,9 @@ role-alone = (Anda sendirian. Tak ada ruang untuk salah)
 role-you = Di permainan ini Anda adalah {$title}.
 night-prompt = Malam {$n}. Kota sudah tidur — giliran Anda. Siapa yang Anda pilih?
 night-idle = Malam {$n}. Tak ada pekerjaan untuk Anda. Kunci pintu, tunggu pagi.
-night-group = Malam {$n}{"\u000A"}Lampu padam. Di jalan hanya terdengar langkah kaki.{"\u000A"}Aksi lewat pesan pribadi.
+night-group = Malam {$n}
+    Lampu padam. Di jalan hanya terdengar langkah kaki.
+    Aksi lewat pesan pribadi.
 last_words = Sebelum {$who} mati, terdengar teriakan: <i>Aku tak akan ketiduran lagi saat ma-a-ain!</i>
 day-miss = Pagi datang dengan tenang: Mafia tak mencapai kata sepakat.
 day-saved = Hari ini seseorang lahir untuk kedua kalinya — berkat Dokter.
@@ -34,7 +36,11 @@ elim-role = Dari sakunya keluar amplop: <b>{$role}</b>
 card-unknown = Peran seperti itu tidak ada di Qorashahar.
 roles-catalog-title = Qorashahar — daftar peran
 roles-catalog-hint = Siapa yang ingin Anda kenal lebih dekat?
-help-html = <b>Qorashahar — Mafia klasik</b>{"\u000A"}<details><summary>Cara bermain</summary>/mafia → «Saya ikut main» → tuan rumah memulai. Malam: peran lewat pesan pribadi, lalu pilih sasaran. Siang: diskusi → sidang → konfirmasi. Peran malam yang 2 malam tidak beraksi dikeluarkan dari permainan. Perintah: /extend /next /stop /roles /profile /shop /buy /top /settings</details>{"\u000A"}<details><summary>Siapa yang menang</summary>Kota — jika tak ada musuh tersisa. Mafia — jika jumlahnya seimbang. Maniak, Penyihir, Penipu — jika tinggal sendirian. Informan — jika sasarannya sama dengan Komisaris. Pembakar — 3 nyawa. Pencari Mati — jika digantung di sidang.</details>{"\u000A"}Jadikan bot admin di grup: membatasi, menyematkan, menghapus.{"\u000A"}@qorashahar_mafia_bot
+help-html = <b>Qorashahar — Mafia klasik</b>
+    <details><summary>Cara bermain</summary>/mafia → «Saya ikut main» → tuan rumah memulai. Malam: peran lewat pesan pribadi, lalu pilih sasaran. Siang: diskusi → sidang → konfirmasi. Peran malam yang 2 malam tidak beraksi dikeluarkan dari permainan. Perintah: /extend /next /stop /roles /profile /shop /buy /top /settings</details>
+    <details><summary>Siapa yang menang</summary>Kota — jika tak ada musuh tersisa. Mafia — jika jumlahnya seimbang. Maniak, Penyihir, Penipu — jika tinggal sendirian. Informan — jika sasarannya sama dengan Komisaris. Pembakar — 3 nyawa. Pencari Mati — jika digantung di sidang.</details>
+    Jadikan bot admin di grup: membatasi, menyematkan, menghapus.
+    @qorashahar_mafia_bot
 start-not_lobby = Di meja ini permainan sedang berjalan. Tunggu yang berikutnya.
 start-too_few = Orangnya kurang. Ajak teman lagi.
 start-dm_pending = Belum semua siap: masih ada yang belum menekan /start di bot.
@@ -98,10 +104,14 @@ top-empty = Papan kehormatan masih kosong. Siapa pemenang pertama?
 top-title = Legenda Qorashahar
 top-row = {$i}. {$name} — {$wins} kemenangan dalam {$games} permainan
 settings-title = Bahasa dan pengaturan
-settings-body = Bahasa saat ini: <b>{$label}</b>{"\u000A"}Bot berbicara dengan Anda dalam bahasa ini.
+settings-body = Bahasa saat ini: <b>{$label}</b>
+    Bot berbicara dengan Anda dalam bahasa ini.
 lang-switched = Bahasa diganti: <b>{$label}</b>
-host-menu = <b>TezMafia</b> — satu-satunya wasit di Qorashahar.{"\u000A"}Untuk bermain, tambahkan bot ke grup lalu ketik /mafia.{"\u000A"}Kalau meja sudah dibuka — Meja terbuka.
-chats-empty = Saat ini tak ada meja yang menunggu Anda.{"\u000A"}Tambahkan bot ke grup atau ketik /mafia di grup.
+host-menu = <b>TezMafia</b> — satu-satunya wasit di Qorashahar.
+    Untuk bermain, tambahkan bot ke grup lalu ketik /mafia.
+    Kalau meja sudah dibuka — Meja terbuka.
+chats-empty = Saat ini tak ada meja yang menunggu Anda.
+    Tambahkan bot ke grup atau ketik /mafia di grup.
 chats-list = Ada <b>{$n}</b> meja yang menunggu Anda. Pilih salah satu:
 chats-table = Meja · {$phase} · {$n} orang
 extended = Waktu tunggu +{$seconds} detik. Yang terlambat, cepatlah.
@@ -127,8 +137,10 @@ btn-lynch_no = Tidak — biarkan hidup
 btn-vote_clear = Saya berubah pikiran
 btn-shortcuts = Mau ke mana kita?
 status-none = Tak ada permainan aktif. Ketik /mafia di grup.
-status-phase = Status meja: <b>{$phase}</b>{"\u000A"}Pemain: {$n}
-status-live = Tahap: <b>{$phase}</b> · ronde {$round}{"\u000A"}Yang masih bernapas: {$n}
+status-phase = Status meja: <b>{$phase}</b>
+    Pemain: {$n}
+status-live = Tahap: <b>{$phase}</b> · ronde {$round}
+    Yang masih bernapas: {$n}
 leave-not_lobby = Permainan sudah dimulai — tak bisa meninggalkan meja.
 leave-ok = Anda meninggalkan meja.
 extend-no_lobby = Tak ada meja terbuka — tak ada yang bisa diperpanjang.
@@ -259,9 +271,15 @@ cmd-privacy = Kebijakan privasi
 cmd-terms = Ketentuan layanan
 cmd-paysupport = Bantuan pembayaran
 cmd-deletemydata = Hapus data saya
-legal-privacy = <b>Privasi</b>{"\u000A"}Bot hanya menyimpan yang dibutuhkan game: ID Telegram, nama dan username, statistik, dompet, dan bahasa. Data tidak dijual atau dibagikan. Game yang selesai dihapus setelah {$days} hari.{"\u000A"}Hapus semua: /deletemydata{"\u000A"}Teks lengkap: {$url}
-legal-terms = <b>Syarat penggunaan</b>{"\u000A"}Permainan ini gratis. Koin, permata, VIP, pass musim dan premium grup adalah item digital di dalam bot yang dijual dengan Telegram Stars. Setelah item digital diberikan, pembayaran biasanya tidak dikembalikan. Jika pembayaran berhasil tetapi pembelian tidak masuk, atau terjadi kesalahan: /paysupport — permintaan ditinjau dan, jika beralasan, Stars dikembalikan (koin atau VIP yang diberikan ditarik kembali). Banyak akun, permainan palsu demi koin, dan hinaan dilarang.{"\u000A"}Teks lengkap: {$url}
-paysupport-help = <b>Bantuan pembayaran</b>{"\u000A"}Jelaskan masalahnya dalam satu pesan: /paysupport lalu teks. Contoh: <code>/paysupport sudah bayar 100⭐, koin tidak masuk</code>. Jawaban akan dikirim ke chat ini.
+legal-privacy = <b>Privasi</b>
+    Bot hanya menyimpan yang dibutuhkan game: ID Telegram, nama dan username, statistik, dompet, dan bahasa. Data tidak dijual atau dibagikan. Game yang selesai dihapus setelah {$days} hari.
+    Hapus semua: /deletemydata
+    Teks lengkap: {$url}
+legal-terms = <b>Syarat penggunaan</b>
+    Permainan ini gratis. Koin, permata, VIP, pass musim dan premium grup adalah item digital di dalam bot yang dijual dengan Telegram Stars. Setelah item digital diberikan, pembayaran biasanya tidak dikembalikan. Jika pembayaran berhasil tetapi pembelian tidak masuk, atau terjadi kesalahan: /paysupport — permintaan ditinjau dan, jika beralasan, Stars dikembalikan (koin atau VIP yang diberikan ditarik kembali). Banyak akun, permainan palsu demi koin, dan hinaan dilarang.
+    Teks lengkap: {$url}
+paysupport-help = <b>Bantuan pembayaran</b>
+    Jelaskan masalahnya dalam satu pesan: /paysupport lalu teks. Contoh: <code>/paysupport sudah bayar 100⭐, koin tidak masuk</code>. Jawaban akan dikirim ke chat ini.
 paysupport-sent = Permintaanmu sudah diterima. Biasanya kami membalas dalam 24 jam.
 delete-ask = Datamu akan dihapus permanen: statistik, dompet (koin, permata), item, peran antrean, dan pengaturan bahasa. Ini tidak bisa dibatalkan. Lanjutkan?
 delete-done = Datamu sudah dihapus.
@@ -272,7 +290,9 @@ btn-delete_no = Tidak
 dm-only = Perintah ini hanya berfungsi di chat pribadi dengan bot.
 btn-my_role = Peranku
 role-not_playing = Kamu tidak ikut dalam game ini.
-group-welcome = Halo! Aku TezMafia, pemandu game Mafia untuk grupmu.{"\u000A"}Game baru: /game{"\u000A"}Aturan: /help
+group-welcome = Halo! Aku TezMafia, pemandu game Mafia untuk grupmu.
+    Game baru: /game
+    Aturan: /help
 group-need_admin = Jadikan aku admin untuk game lengkap: aku butuh hak menutup chat saat malam, membisukan pemain mati, dan menyematkan lobi.
 btn-stars_pack = {$coins} koin — {$stars}⭐
 btn-vip = VIP 30 hari — {$stars}⭐
@@ -300,7 +320,11 @@ btn-badge_wear = Pakai {$icon}
 btn-badge_off = Lepas lencana
 cmd-config = Pengaturan grup
 config-title = Pengaturan grup
-config-body = Mode: <b>{$mode}</b> — {$desc}{"\u000A"}Peran dibuka saat mati: {$reveal}{"\u000A"}Chat ditutup saat malam: {$mute}{"\u000A"}Siang: {$day} d · Malam: {$night} d{"\u000A"}<i>Perubahan berlaku mulai meja berikutnya.</i>
+config-body = Mode: <b>{$mode}</b> — {$desc}
+    Peran dibuka saat mati: {$reveal}
+    Chat ditutup saat malam: {$mute}
+    Siang: {$day} d · Malam: {$night} d
+    <i>Perubahan berlaku mulai meja berikutnya.</i>
 config-admin_only = Hanya admin grup yang bisa mengubah pengaturan.
 config-saved = Tersimpan
 mode-classic = Klasik
@@ -382,7 +406,9 @@ q-survive_1 = Bertahan hidup sampai akhir game
 q-win_town = Menang di pihak warga
 q-win_mafia = Menang di pihak Mafia
 q-win_special = Menang dengan peran khusus
-invite-text = Undang temanmu! Saat pemain baru menyelesaikan game pertamanya, kamu dapat +{$you} koin dan dia +{$them}.{"\u000A"}Sudah diundang: {$n}{"\u000A"}Tautanmu: {$link}
+invite-text = Undang temanmu! Saat pemain baru menyelesaikan game pertamanya, kamu dapat +{$you} koin dan dia +{$them}.
+    Sudah diundang: {$n}
+    Tautanmu: {$link}
 invite-reward = Temanmu {$name} menyelesaikan game pertamanya: +{$coins} koin!
 invite-welcome = Kamu datang lewat undangan: selesaikan game pertamamu untuk dapat +{$coins} koin.
 sched-usage = Cara pakai: /schedule 21:00 (hari ini atau besok di jam itu). Batal: /schedule off
@@ -485,7 +511,10 @@ cmd-skins = Gaya kartu peran
 app-tab_skins = Gaya
 premium-title = ⭐ Premium grup
 premium-active = Aktif sampai {$date}.
-premium-pitch = {$stars} ⭐ per bulan — anggota mana pun bisa bayar:{"\u000A"}• timer panjang: siang s.d. 180 dtk, malam s.d. 120 dtk{"\u000A"}• nama grup di kartu hasil{"\u000A"}• /groupstats 3 bulan terakhir
+premium-pitch = {$stars} ⭐ per bulan — anggota mana pun bisa bayar:
+    • timer panjang: siang s.d. 180 dtk, malam s.d. 120 dtk
+    • nama grup di kartu hasil
+    • /groupstats 3 bulan terakhir
 btn-premium_buy = ⭐ {$stars} — 30 hari
 premium-inv_desc = {$title}: premium grup 30 hari (diperpanjang otomatis).
 premium-link_sent = Tautan pembayaran ada di chat pribadimu.
@@ -498,7 +527,8 @@ cmd-premium = Premium grup
 pass-title = 🎟 Pass Qorashahar — {$season}
 pass-soon = Pass musim dimulai {$season}.
 pass-progress = Tingkat {$tier}/{$tiers} · {$xp} XP ({$left} XP lagi)
-pass-tracks = Jalur gratis: koin tiap tingkat, permata tiap ke-5.{"\u000A"}Berbayar: permata, koin, skin di tingkat 10, lencana 🎟 di 20.
+pass-tracks = Jalur gratis: koin tiap tingkat, permata tiap ke-5.
+    Berbayar: permata, koin, skin di tingkat 10, lencana 🎟 di 20.
 pass-premium_on = ⭐ Jalur berbayar terbuka.
 btn-pass_claim = 🎁 Ambil ({$n})
 btn-pass_buy = ⭐ {$stars} — jalur berbayar
