@@ -12,7 +12,6 @@ from aiogram.enums import ChatType
 from aiogram.types import Chat, User
 
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
-from tezmafia.bot import App
 from tezmafia.modules.game.domain import engine
 from tezmafia.modules.game.domain.engine import Phase, from_dict, kick, player_won, start, to_dict
 from tezmafia.modules.game.presentation import handlers as game_handlers
@@ -20,6 +19,7 @@ from tezmafia.modules.game.presentation import texts as game_texts
 from tezmafia.modules.moderation.presentation import handlers as moderation_handlers
 from tezmafia.modules.social.domain.social import FAIR_AFK_PENALTY, FAIR_GAME_BONUS
 from tezmafia.modules.stats.presentation import handlers as stats_handlers
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 

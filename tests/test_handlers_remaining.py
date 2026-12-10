@@ -14,8 +14,6 @@ from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.filters import CommandObject
 from aiogram.types import Chat, User
 
-from tezmafia import bot as botmod
-from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import (
     Phase,
     Winner,
@@ -29,7 +27,9 @@ from tezmafia.modules.game.domain.engine import (
 from tezmafia.modules.game.domain.engine import (
     start as eng_start,
 )
+from tezmafia.runtime import app as app_mod
 from tezmafia.runtime import app as runtime_app
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared.config import Settings
 
@@ -255,8 +255,8 @@ async def test_timed_guards_detective_and_wins(app: App, monkeypatch) -> None:
 
 @pytest.mark.asyncio
 async def test_recover_expired_gets_grace(app: App) -> None:
-    from tezmafia.bot import RECOVER_GRACE
     from tezmafia.modules.game.domain.engine import Phase, begin_night, start
+    from tezmafia.runtime.app import RECOVER_GRACE
 
     g = _ready()
     start(g)
@@ -520,7 +520,7 @@ async def test_all_command_and_callback_edges(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_setup_profile_branches(app: App, tmp_path, monkeypatch) -> None:
-    from tezmafia.bot import setup_bot_profile
+    from tezmafia.runtime.app import setup_bot_profile
 
     bot = FakeBot()
     bot.set_my_name = AsyncMock(side_effect=RuntimeError("flood"))
@@ -598,12 +598,12 @@ async def test_run_recovers_and_polls(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(runtime_app, "Dispatcher", DummyDP)
     monkeypatch.setattr(runtime_app, "setup_bot_profile", AsyncMock(side_effect=RuntimeError("skip")))
     monkeypatch.setattr(runtime_app, "DefaultBotProperties", lambda **k: None)
-    await botmod.run()
+    await app_mod.run()
 
 
 @pytest.mark.asyncio
 async def test_assert_polling_contract_ok_and_rejects_webhook() -> None:
-    from tezmafia.bot import assert_polling_contract
+    from tezmafia.runtime.app import assert_polling_contract
 
     ok = SimpleNamespace(get_webhook_info=AsyncMock(return_value=SimpleNamespace(url="")))
     await assert_polling_contract(ok)  # type: ignore[arg-type]

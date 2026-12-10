@@ -11,13 +11,13 @@ from aiogram.enums import ChatType
 from aiogram.types import Chat, User
 
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
-from tezmafia.bot import App
 from tezmafia.modules.chat.presentation import handlers as chat_handlers
 from tezmafia.modules.game.domain.engine import Phase, start
 from tezmafia.modules.legal.presentation import handlers as legal_handlers
 from tezmafia.modules.shop.domain.shop import GROUP_PREMIUM_STARS, PREMIUM_DAY_CHOICES
 from tezmafia.modules.shop.presentation import handlers as shop_handlers
 from tezmafia.modules.stats.presentation import handlers as stats_handlers
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 

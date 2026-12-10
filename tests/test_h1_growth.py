@@ -10,11 +10,11 @@ import pytest
 from aiogram.enums import ChatMemberStatus, ChatType
 
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
-from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, start
 from tezmafia.modules.game.presentation import handlers as game_handlers
 from tezmafia.modules.social.domain.social import FOUNDER_COINS, FOUNDER_GEMS, FOUNDER_MAX_GROUPS
 from tezmafia.modules.stats.presentation import handlers as stats_handlers
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 

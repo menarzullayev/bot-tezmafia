@@ -19,7 +19,6 @@ from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, Teleg
 from aiogram.filters import CommandObject
 from aiogram.types import Chat, User
 
-from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import (
     Phase,
     begin_night,
@@ -47,6 +46,7 @@ from tezmafia.modules.shop.domain.shop import ITEMS, empty_flags, resolve_item
 from tezmafia.modules.shop.presentation import texts as shop_texts
 from tezmafia.modules.shop.presentation.keyboards import shop_kb
 from tezmafia.qa_catalog import TICKETS, assert_complete
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared import i18n, texts
 from tezmafia.shared.config import Settings
@@ -260,11 +260,11 @@ async def qa_07(tmp, mp):
 
 async def qa_08(tmp, mp):
     import tezmafia
-    import tezmafia.bot
     import tezmafia.modules.game.domain.engine
+    import tezmafia.runtime.app
 
     assert tezmafia
-    assert tezmafia.bot
+    assert tezmafia.runtime.app
     assert tezmafia.modules.game.domain.engine
     app = await _app(tmp, mp)
     acc = await app.store.get_account(1)
@@ -1002,7 +1002,7 @@ async def qa_85(tmp, mp):
     await app.persist(g)
     with pytest.LogCaptureFixture if False else DummyLog():
         pass
-    logging.getLogger("tezmafia.bot").setLevel(logging.INFO)
+    logging.getLogger("tezmafia").setLevel(logging.INFO)
     await app.recover()
 
 

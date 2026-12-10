@@ -17,7 +17,6 @@ from aiogram.exceptions import TelegramAPIError, TelegramBadRequest, TelegramFor
 from aiogram.types import Chat
 
 from tests.test_bot_e2e import FakeBot, _settings
-from tezmafia.bot import App
 from tezmafia.modules.chat.presentation import handlers as chat_handlers
 from tezmafia.modules.legal.presentation import handlers as legal_handlers
 from tezmafia.modules.progress.presentation import handlers as progress_handlers
@@ -25,6 +24,7 @@ from tezmafia.modules.retention.presentation import handlers as retention_handle
 from tezmafia.modules.schedule.presentation import handlers as schedule_handlers
 from tezmafia.modules.season_pass.presentation import handlers as season_pass_handlers
 from tezmafia.modules.shop.presentation import handlers as shop_handlers
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 from tezmafia.shared.presentation import common as shared_common

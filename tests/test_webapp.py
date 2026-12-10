@@ -13,10 +13,10 @@ import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
 from tests.test_bot_e2e import FakeBot, _settings
-from tezmafia.bot import App
 from tezmafia.modules.chat.presentation import handlers as chat_handlers
 from tezmafia.modules.progress.domain.progress import ACHIEVEMENTS
 from tezmafia.modules.shop.domain.shop import STAR_PACKS, VIP_PERIOD
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.webapp.server import RateLimit, authenticate, build_app
 

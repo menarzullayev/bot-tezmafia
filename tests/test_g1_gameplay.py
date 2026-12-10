@@ -12,12 +12,12 @@ from aiogram.enums import ChatType
 from aiogram.types import Chat
 
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
-from tezmafia.bot import App
 from tezmafia.modules.chat.presentation import handlers as chat_handlers
 from tezmafia.modules.game.domain.engine import Phase, begin_night, begin_voting, cancel, set_vote, start
 from tezmafia.modules.game.domain.roles import SPECIALS, bag_for, chaos_bag, without
 from tezmafia.modules.game.presentation import handlers as game_handlers
 from tezmafia.modules.game.presentation import texts as game_texts
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 

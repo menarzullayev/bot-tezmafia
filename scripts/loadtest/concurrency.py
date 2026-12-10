@@ -80,7 +80,7 @@ def msg(bot, uid: int, chat_id: int, text: str, private: bool = False):
     return m
 
 
-async def play_one(app, botmod, meter: Meter, chat_id: int, players: list[int], rng: random.Random) -> str:
+async def play_one(app, meter: Meter, chat_id: int, players: list[int], rng: random.Random) -> str:
     from tezmafia.modules.game.domain.engine import Phase, set_lynch_vote, set_night_action, set_vote
 
     host = players[0]
@@ -152,7 +152,7 @@ async def play_one(app, botmod, meter: Meter, chat_id: int, players: list[int], 
     return "stuck"
 
 
-async def run_step(app, botmod, n_chats: int, rng: random.Random, latency: float) -> dict:
+async def run_step(app, n_chats: int, rng: random.Random, latency: float) -> dict:
     from sqlalchemy import text
 
     meter = Meter()
@@ -170,9 +170,7 @@ async def run_step(app, botmod, n_chats: int, rng: random.Random, latency: float
         )
         before = {r[0]: r[1] for r in rows}
     t0 = time.perf_counter()
-    outcomes = await asyncio.gather(
-        *(play_one(app, botmod, meter, c, ps, random.Random(rng.random())) for c, ps in tables)
-    )
+    outcomes = await asyncio.gather(*(play_one(app, meter, c, ps, random.Random(rng.random())) for c, ps in tables))
     wall = time.perf_counter() - t0
     for task in list(app.timers.values()):
         task.cancel()
@@ -218,8 +216,7 @@ async def main() -> None:
     args = ap.parse_args()
     args.db = checked_db(args.db)
 
-    from tezmafia import bot as botmod
-    from tezmafia.bot import App
+    from tezmafia.runtime.app import App
     from tezmafia.runtime.store import Store
     from tezmafia.shared.config import Settings
 
@@ -239,7 +236,7 @@ async def main() -> None:
     report = []
     for n in [int(x) for x in args.steps.split(",")]:
         print(f"--- {n} chats at once ---", flush=True)
-        r = await run_step(app, botmod, n, rng, args.latency)
+        r = await run_step(app, n, rng, args.latency)
         report.append(r)
         print(json.dumps({k: v for k, v in r.items() if k != "ops"}, ensure_ascii=False), flush=True)
         for k, v in sorted(r["ops"].items(), key=lambda kv: -kv[1]["p95"]):

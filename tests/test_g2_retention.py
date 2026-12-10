@@ -11,7 +11,6 @@ from aiogram.enums import ChatType
 from aiogram.types import Chat, User
 
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
-from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, start
 from tezmafia.modules.game.presentation import handlers as game_handlers
 from tezmafia.modules.progress.domain.progress import Outcome
@@ -26,6 +25,7 @@ from tezmafia.modules.retention.domain.retention import (
 )
 from tezmafia.modules.retention.presentation import texts as retention_texts
 from tezmafia.modules.schedule.presentation import handlers as schedule_handlers
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 

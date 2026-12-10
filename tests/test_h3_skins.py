@@ -8,12 +8,12 @@ from unittest.mock import AsyncMock
 import pytest
 
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
-from tezmafia.bot import App
 from tezmafia.modules.game.domain.cards import role_card
 from tezmafia.modules.game.domain.engine import Phase, start
 from tezmafia.modules.game.domain.roles import Role
 from tezmafia.modules.shop.domain.shop import SKIN_COST, SKINS
 from tezmafia.modules.shop.presentation import handlers as shop_handlers
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared.brand import ASSETS
 from tezmafia.shared.i18n import t

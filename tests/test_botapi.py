@@ -12,12 +12,12 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import Chat
 
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
-from tezmafia.bot import App
 from tezmafia.modules.activity.infrastructure.analytics import ActivityMiddleware, channel_of
 from tezmafia.modules.game.domain.engine import Phase, begin_night, join, new_game, start
 from tezmafia.modules.game.presentation import handlers as game_handlers
 from tezmafia.modules.game.presentation import texts as game_texts
 from tezmafia.modules.game.presentation.keyboards import lobby_kb, my_role_kb
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
