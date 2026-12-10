@@ -598,3 +598,25 @@ top-recruit_row = {$i}. {$name}{$tag} — {$n}
 funnel-source_row = {$source}: {$new} → {$played} → {$full}
 lang-title = Язык
 app-close = Закрыть
+
+# Operator alerts, HTTP errors and refund answers: Uzbek only in the code, copied here for ru and en.
+alert-handler_error = ⚠️ Handler xatosi: {$exc}
+alert-timer_error = ⚠️ Taymer xatosi, o'yin {$game}: {$exc}
+alert-stuck_game = ⚠️ Qotib qolgan o'yin qayta ishga tushirildi: {$game} ({$phase})
+alert-startup = ✅ TezMafia ishga tushdi ({$label})
+alert-tournament = 🏆 Turnir {$week}: {$names}
+alert-recruiters = 🏅 Recruiters {$month}: {$names}
+alert-paysupport = 💬 /paysupport
+    Kimdan: {$who} (id {$uid}, chat {$chat})
+    {""}
+    {$request}
+pay-not_found = Topilmadi yoki allaqachon qaytarilgan.
+pay-marked_not_refunded = Bazada belgilandi, lekin Telegram rad etdi: {$exc}
+pay-refunded = Qaytarildi: {$stars}⭐ → {$uid} ({$product})
+api-bad_init_data = bad init data
+api-unknown_theme = unknown theme
+api-unknown_language = unknown language
+api-unknown_product = unknown product
+api-unknown_badge = unknown badge
+api-unknown_skin = unknown skin
+api-bad_json = bad json

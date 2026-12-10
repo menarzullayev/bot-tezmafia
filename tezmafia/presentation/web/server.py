@@ -415,7 +415,7 @@ def _user(request: web.Request) -> dict[str, Any]:
     app = cast("App", request.app[APP_KEY])
     user = authenticate(app.settings.bot_token, request.headers.get("Authorization"))
     if not user:
-        raise web.HTTPUnauthorized(text="bad init data")
+        raise web.HTTPUnauthorized(text=t("uz", "api.bad_init_data"))
     return user
 
 
@@ -453,7 +453,7 @@ async def invoice(request: web.Request) -> web.Response:
             {},
         )
     else:
-        raise web.HTTPBadRequest(text="unknown product")
+        raise web.HTTPBadRequest(text=t("uz", "api.unknown_product"))
     link = await app.bot.create_invoice_link(
         title=title,
         description=desc,
@@ -478,7 +478,7 @@ async def badge(request: web.Request) -> web.Response:
     elif key in BADGES or key in SPECIAL_BADGES:
         result = await app.store.buy_badge(user["id"], user["first_name"], key)
     else:
-        raise web.HTTPBadRequest(text="unknown badge")
+        raise web.HTTPBadRequest(text=t("uz", "api.unknown_badge"))
     return web.json_response({"result": result, "state": await build_state(app, user)})
 
 
@@ -496,7 +496,7 @@ async def skin(request: web.Request) -> web.Response:
     elif key in SKINS:
         result = await app.store.buy_skin(user["id"], user["first_name"], key, SKIN_COST)
     else:
-        raise web.HTTPBadRequest(text="unknown skin")
+        raise web.HTTPBadRequest(text=t("uz", "api.unknown_skin"))
     return web.json_response({"result": result, "state": await build_state(app, user)})
 
 
@@ -508,10 +508,10 @@ async def theme(request: web.Request) -> web.Response:
     try:
         body = await request.json()
     except ValueError:
-        raise web.HTTPBadRequest(text="bad json") from None
+        raise web.HTTPBadRequest(text=t("uz", "api.bad_json")) from None
     key = body.get("theme") if isinstance(body, dict) else None
     if not isinstance(key, str) or key not in THEMES:
-        raise web.HTTPBadRequest(text="unknown theme")
+        raise web.HTTPBadRequest(text=t("uz", "api.unknown_theme"))
     await app.store.set_theme(user["id"], key)
     return web.json_response({"result": "ok", "state": await build_state(app, user)})
 
@@ -524,10 +524,10 @@ async def set_language(request: web.Request) -> web.Response:
     try:
         body = await request.json()
     except ValueError:
-        raise web.HTTPBadRequest(text="bad json") from None
+        raise web.HTTPBadRequest(text=t("uz", "api.bad_json")) from None
     code = body.get("lang") if isinstance(body, dict) else None
     if not isinstance(code, str) or code not in ALLOWED:
-        raise web.HTTPBadRequest(text="unknown language")
+        raise web.HTTPBadRequest(text=t("uz", "api.unknown_language"))
     await app.store.set_lang(user["id"], code)  # same store call as the bot's /lang buttons
     return web.json_response({"result": "ok", "state": await build_state(app, user)})
 

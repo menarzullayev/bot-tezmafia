@@ -4,7 +4,7 @@ from tezmafia.modules.game.domain.engine import Phase
 from tezmafia.modules.game.domain.roles import ROLE_UZ, Role
 from tezmafia.modules.game.presentation import texts as game_texts
 from tezmafia.shared import texts
-from tezmafia.shared.i18n import ALLOWED, LANGS, TG_LANG, _plain, cmd, missing_keys, phase_label, role_title, t
+from tezmafia.shared.i18n import ALLOWED, LANGS, TG_LANG, UZ_ONLY, _plain, cmd, missing_keys, phase_label, role_title, t
 
 
 def _shape(value: str) -> tuple[list[str], list[str]]:
@@ -27,7 +27,10 @@ def test_catalog_complete_for_all_langs() -> None:
 def test_catalog_shape_matches_uz_for_all_langs() -> None:
     source = _plain("uz")
     for lang in LANGS:
-        assert catalog_mismatches(source, _plain(lang)) == [], lang
+        expected = (
+            source if lang in ("uz", "ru", "en") else {k: v for k, v in source.items() if not k.startswith(UZ_ONLY)}
+        )
+        assert catalog_mismatches(expected, _plain(lang)) == [], lang
 
 
 def test_catalog_mismatches_catches_broken_entries() -> None:

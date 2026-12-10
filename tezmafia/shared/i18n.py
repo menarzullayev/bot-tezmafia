@@ -155,6 +155,11 @@ def item_desc(lang: str, key: str) -> str:
     return t(lang, f"item.{key}.desc")
 
 
+# Operator alerts, HTTP errors and refund answers exist in the code as Uzbek only; ru and en carry a copy, the other
+# languages fall back to uz in t() and are not reported as missing.
+UZ_ONLY = ("alert.", "api.", "pay.")
+
+
 def missing_keys(lang: str) -> list[str]:
     have = set(_plain(normalize_lang(lang)))
-    return sorted(catalog_keys() - have)
+    return sorted(k for k in catalog_keys() - have if not k.startswith(UZ_ONLY))

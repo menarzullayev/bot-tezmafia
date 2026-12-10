@@ -233,7 +233,9 @@ class App:
                 return
             except Exception as exc:
                 log.exception("timer failed game=%s", game_id)
-                await self.alerts.send(f"timer:{type(exc).__name__}", f"⚠️ Taymer xatosi, o'yin {game_id}: {exc!r}")
+                await self.alerts.send(
+                    f"timer:{type(exc).__name__}", t("uz", "alert.timer_error", game=game_id, exc=repr(exc))
+                )
 
         self.timers[game_id] = asyncio.create_task(_run())
 
@@ -723,7 +725,9 @@ class App:
             await self.store.grant_badge(uid, "trophy", emoji)
             await self.dm(uid, "🏆 " + t(await self.lang(uid), "tour.won", place=place, gems=gems))
         if winners:
-            await self.alerts.send(f"tour:{week}", f"🏆 Turnir {week}: " + ", ".join(n for _, n, _ in winners))
+            await self.alerts.send(
+                f"tour:{week}", t("uz", "alert.tournament", week=week, names=", ".join(n for _, n, _ in winners))
+            )
         return [uid for uid, _, _ in winners]
 
     async def reward_founder(self, game: Game) -> None:
@@ -812,7 +816,8 @@ class App:
                 await self.dm(uid, t(lang, "recruiter.month_won", month=month, place=place, gems=gems))
         if winners:
             await self.alerts.send(
-                f"recruit:{month}", f"🏅 Recruiters {month}: " + ", ".join(n for _, n, _, _ in winners)
+                f"recruit:{month}",
+                t("uz", "alert.recruiters", month=month, names=", ".join(n for _, n, _, _ in winners)),
             )
         return [uid for uid, _, _, _ in winners]
 
@@ -1128,9 +1133,7 @@ class App:
             log.warning("watchdog re-armed game=%s phase=%s", game.id, game.phase)
             self.schedule(game.id, 1.0, functools.partial(factory, game.id))
             rearmed.append(game.id)
-            await self.alerts.send(
-                f"stuck:{game.id}", f"⚠️ Qotib qolgan o'yin qayta ishga tushirildi: {game.id} ({game.phase})"
-            )
+            await self.alerts.send(f"stuck:{game.id}", t("uz", "alert.stuck_game", game=game.id, phase=game.phase))
         return rearmed
 
     async def watchdog(self, interval: float = 60.0) -> None:
@@ -1433,7 +1436,7 @@ async def run() -> None:
             )
         except TelegramAPIError:
             log.warning("menu button not set", exc_info=True)
-    await app.alerts.send("startup", f"✅ TezMafia ishga tushdi ({_build_label()})")
+    await app.alerts.send("startup", t("uz", "alert.startup", label=_build_label()))
     log.info(
         "DECISION-01 runtime=single-node store=sqlite polling=on lock=per-chat bot=@%s",
         settings.bot_username,
