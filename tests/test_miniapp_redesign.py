@@ -8,9 +8,9 @@ from yarl import URL
 
 from tests.test_bot_e2e import FakeBot, _settings
 from tests.test_webapp import init_data
-from tezmafia.bot import App
+from tezmafia.presentation.web.server import build_app, build_state
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
-from tezmafia.webapp.server import build_app, build_state
 
 
 @pytest.fixture

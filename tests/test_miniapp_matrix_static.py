@@ -6,10 +6,10 @@ import json
 import re
 from pathlib import Path
 
-from tezmafia.webapp.server import THEMES
+from tezmafia.presentation.web.server import THEMES
 
 ROOT = Path(__file__).resolve().parent.parent
-HTML = (ROOT / "tezmafia" / "webapp" / "static" / "index.html").read_text(encoding="utf-8")
+HTML = (ROOT / "tezmafia" / "presentation" / "web" / "static" / "index.html").read_text(encoding="utf-8")
 LOCALES = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (ROOT / "tezmafia" / "locales").glob("*.json")}
 assert LOCALES, "no locale files found under tezmafia/locales"
 FONTS = ROOT / "assets" / "fonts"

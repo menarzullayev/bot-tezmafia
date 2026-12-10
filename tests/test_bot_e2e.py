@@ -9,8 +9,9 @@ from aiogram.enums import ChatType
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from aiogram.types import Chat, User
 
-from tezmafia.bot import App, router
 from tezmafia.modules.game.domain.engine import Phase, Winner, begin_night, join, mark_dm_ok, new_game
+from tezmafia.runtime.app import App
+from tezmafia.runtime.routing import router
 from tezmafia.runtime.store import Store
 from tezmafia.shared.brand import media
 from tezmafia.shared.config import Settings
@@ -347,7 +348,6 @@ def test_main(monkeypatch) -> None:
 async def test_setup_and_live_handlers(app: App) -> None:
     from aiogram.filters import CommandObject
 
-    from tezmafia.bot import setup_bot_profile
     from tezmafia.modules.game.presentation.handlers import (
         cb_leave,
         cb_night,
@@ -361,6 +361,7 @@ async def test_setup_and_live_handlers(app: App) -> None:
         cmd_startgame,
         cmd_vote,
     )
+    from tezmafia.runtime.app import setup_bot_profile
 
     bot = app.bot
     bot.set_my_name = AsyncMock()

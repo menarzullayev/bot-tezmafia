@@ -11,9 +11,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
-from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, Winner, player_won, start, win_check
 from tezmafia.modules.game.presentation import texts as game_texts
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 

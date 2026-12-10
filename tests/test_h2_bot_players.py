@@ -12,7 +12,6 @@ from aiogram.enums import ChatType
 from aiogram.types import Chat, User
 
 from tests.test_bot_e2e import FakeBot, FakeMsg, _settings
-from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import (
     Phase,
     add_bot,
@@ -31,6 +30,7 @@ from tezmafia.modules.game.domain.engine import (
 )
 from tezmafia.modules.game.presentation import handlers as game_handlers
 from tezmafia.modules.social.domain.social import reward_tier, week_key
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 

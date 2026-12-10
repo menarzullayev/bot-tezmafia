@@ -9,11 +9,11 @@ from unittest.mock import AsyncMock
 import pytest
 
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
-from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, start
 from tezmafia.modules.legal.presentation import handlers as legal_handlers
 from tezmafia.modules.season_pass.domain import season_pass as sp
 from tezmafia.modules.season_pass.presentation import handlers as season_pass_handlers
+from tezmafia.runtime.app import App
 from tezmafia.shared.i18n import t
 
 SEASON = time.strftime("%Y-%m")

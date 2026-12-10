@@ -51,8 +51,8 @@ async def main() -> None:
     args = ap.parse_args()
     args.db = checked_db(args.db)
 
+    from tezmafia.presentation.web.server import build_app
     from tezmafia.runtime.store import Store
-    from tezmafia.webapp.server import build_app
 
     store = Store(f"sqlite+aiosqlite:///{args.db}")
     store.cache_ttl = 60.0  # as the running bot does

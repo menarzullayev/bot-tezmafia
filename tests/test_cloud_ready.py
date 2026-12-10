@@ -9,7 +9,7 @@ from aiohttp.test_utils import TestClient, TestServer
 
 from scripts.windows import autodeploy
 from scripts.windows.autodeploy import decide
-from tezmafia import bot as botmod
+from tezmafia.runtime import app as app_mod
 from tezmafia.runtime import app as runtime_app
 
 
@@ -21,8 +21,8 @@ async def test_bot_refuses_to_poll_without_the_production_flag(tmp_path, monkeyp
     polled = []
     monkeypatch.setattr(runtime_app, "Bot", lambda *a, **k: polled.append("bot"))
     with pytest.raises(SystemExit) as exit_info:
-        await botmod.run()
-    assert exit_info.value.code == botmod.NOT_PRODUCTION != botmod.ALREADY_RUNNING  # supervisor keeps retrying
+        await app_mod.run()
+    assert exit_info.value.code == app_mod.NOT_PRODUCTION != app_mod.ALREADY_RUNNING  # supervisor keeps retrying
     assert polled == []
     assert not (tmp_path / "data").exists()
 
@@ -30,9 +30,9 @@ async def test_bot_refuses_to_poll_without_the_production_flag(tmp_path, monkeyp
 @pytest.mark.asyncio
 async def test_health_reports_commit_and_uptime(tmp_path, monkeypatch) -> None:
     from tests.test_bot_e2e import FakeBot, _settings
-    from tezmafia.bot import App
+    from tezmafia.presentation.web.server import build_app
+    from tezmafia.runtime.app import App
     from tezmafia.runtime.store import Store
-    from tezmafia.webapp.server import build_app
 
     monkeypatch.chdir(tmp_path)
     store = Store(f"sqlite+aiosqlite:///{tmp_path}/t.db")

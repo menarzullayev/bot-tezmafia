@@ -4,7 +4,7 @@ Usage (from the tezmafia directory):  python -m scripts.fetch_fonts
 
 Reads the Google Fonts CSS2 API with a modern User-Agent (so it answers with woff2 + unicode-range subsets),
 keeps latin / latin-ext / cyrillic / cyrillic-ext, saves the files under assets/fonts/ and rewrites the region
-between the FONTS:BEGIN / FONTS:END markers in tezmafia/webapp/static/index.html. Only weights the themes use.
+between the FONTS:BEGIN / FONTS:END markers in tezmafia/presentation/web/static/index.html. Only weights the themes use.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "fonts"
-INDEX = ROOT / "tezmafia" / "webapp" / "static" / "index.html"
+INDEX = ROOT / "tezmafia" / "presentation" / "web" / "static" / "index.html"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
 SUBSETS = ("latin", "latin-ext", "cyrillic", "cyrillic-ext")
 

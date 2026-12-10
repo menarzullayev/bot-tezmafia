@@ -24,7 +24,7 @@ import pytest
 from aiogram import Bot, Dispatcher
 from aiogram.types import Update
 
-import tezmafia.bot as bot_mod
+from tezmafia.runtime import routing as bot_mod
 
 ROWS: list[tuple[str, str, str]] = [
     ("message", "cmd_mafia", "message(Command('mafia', 'newgame', 'game'))"),

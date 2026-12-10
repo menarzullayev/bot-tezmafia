@@ -12,10 +12,10 @@ from aiogram.enums import ChatType
 from aiogram.types import Chat, User
 
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
-from tezmafia import bot as botmod
-from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import cancel, join, new_game
 from tezmafia.modules.legal.presentation import handlers as legal_handlers
+from tezmafia.runtime import app as app_mod
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import LANGS, t
@@ -145,6 +145,6 @@ async def test_delete_cancel_keeps_everything(app: App) -> None:
 
 
 def test_legal_commands_are_in_the_private_menu() -> None:
-    _default, _group, private = botmod._bot_command_lists("uz")
+    _default, _group, private = app_mod._bot_command_lists("uz")
     names = {c.command for c in private}
     assert {"privacy", "terms", "paysupport", "deletemydata"} <= names

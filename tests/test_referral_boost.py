@@ -14,7 +14,6 @@ from aiogram.types import Chat, User
 from sqlalchemy import text
 
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
-from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, start
 from tezmafia.modules.game.presentation import handlers as game_handlers
 from tezmafia.modules.progress.presentation import handlers as progress_handlers
@@ -30,6 +29,7 @@ from tezmafia.modules.social.domain.social import week_key
 from tezmafia.modules.social.presentation import handlers as social_handlers
 from tezmafia.modules.social.presentation import texts as social_texts
 from tezmafia.modules.stats.presentation import handlers as stats_handlers
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared import texts
 from tezmafia.shared.i18n import t
@@ -465,7 +465,7 @@ async def test_delete_user_erases_source_and_preference(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_mini_app_state_has_recruiters_and_title(app: App) -> None:
-    from tezmafia.webapp.server import build_state
+    from tezmafia.presentation.web.server import build_state
 
     await _month_fixture(app)
     async with app.store.session() as s:

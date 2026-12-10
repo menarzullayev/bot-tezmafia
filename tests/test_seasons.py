@@ -11,11 +11,11 @@ from aiogram.enums import ChatType
 from aiogram.types import Chat
 
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
-from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import cancel, start
 from tezmafia.modules.game.presentation import handlers as game_handlers
 from tezmafia.modules.progress.presentation import handlers as progress_handlers
 from tezmafia.modules.progress.presentation import texts as progress_texts
+from tezmafia.runtime.app import App
 from tezmafia.shared.i18n import t
 
 

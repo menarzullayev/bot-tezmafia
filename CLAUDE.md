@@ -14,7 +14,7 @@ https://mafia.bugvector.uz, news channel @TezMafia. Owner: **Saidakbar aka**.
 ## Layout
 
 - `tezmafia/` — the bot (Python 3.14, aiogram 3, SQLAlchemy async + aiosqlite, single process, long polling).
-  - `engine.py` game rules · `bot.py` handlers/App · `runtime/store.py` Store (composes `modules/*/infrastructure` stores) · `webapp/` Mini App (aiohttp, served by the bot)
+  - `engine.py` game rules · `bot.py` handlers/App · `runtime/store.py` Store (composes `modules/*/infrastructure` stores) · `presentation/web/` Mini App (aiohttp, served by the bot)
   - `locales/*.json` — 11 locales: uz en ru az br id kg kz tj tr ua (uz is the source; o‘ g‘ ‘ apostrophes)
   - `scripts/` — load tests (`loadtest/`), channel publishing, Windows supervisor and auto-deploy (`windows/`)
   - `docs/decisions/DECISION-*.md` — accepted decisions; read the relevant one before changing a feature.

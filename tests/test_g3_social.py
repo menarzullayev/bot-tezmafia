@@ -14,12 +14,12 @@ from aiogram.types import Chat, User
 from PIL import Image
 
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
-from tezmafia.bot import App
 from tezmafia.modules.clans.presentation import handlers as clans_handlers
 from tezmafia.modules.game.domain.cards import result_card
 from tezmafia.modules.game.domain.engine import start
 from tezmafia.modules.social.domain.social import CLAN_COST, TOUR_GEMS, clean_clan_name, points, week_key
 from tezmafia.modules.social.presentation import handlers as social_handlers
+from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 
@@ -284,7 +284,7 @@ def test_every_locale_has_the_g3_keys() -> None:
 @pytest.mark.asyncio
 async def test_trophy_shows_in_shop_only_for_owners(app: App) -> None:
     from tezmafia.modules.shop.presentation.keyboards import gems_kb
-    from tezmafia.webapp.server import build_state
+    from tezmafia.presentation.web.server import build_state
 
     def keys(kb):
         return [row[0].callback_data for row in kb.inline_keyboard]
