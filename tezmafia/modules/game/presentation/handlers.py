@@ -674,7 +674,7 @@ async def on_error(event: ErrorEvent, app: GameApp) -> bool:
             await update.message.answer(t(await _lang(app, update.message.chat.id), "error.generic"))
     except Exception:
         log.debug("error reply failed", exc_info=True)
-    await app.alerts.send(f"handler:{type(exc).__name__}", f"⚠️ Handler xatosi: {exc!r}")
+    await app.alerts.send(f"handler:{type(exc).__name__}", t("uz", "alert.handler_error", exc=repr(exc)))
     return True
 
 

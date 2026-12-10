@@ -56,7 +56,7 @@ async def cmd_paysupport(message: Message, command: CommandObject, app: LegalApp
     who = f"@{user.username}" if user.username else user.first_name
     await app.alerts.send(
         f"paysupport:{user.id}:{message.message_id}",
-        f"💬 /paysupport\nKimdan: {who} (id {user.id}, chat {message.chat.id})\n\n{request[:3000]}",
+        t("uz", "alert.paysupport", who=who, uid=user.id, chat=message.chat.id, request=request[:3000]),
     )
     await message.answer(t(lang, "paysupport.sent"))
 
@@ -151,16 +151,18 @@ async def cmd_refund(message: Message, command: CommandObject, app: LegalApp) ->
     charge = (command.args or "").strip()
     pay = await app.store.refund(charge) if charge else None
     if not pay:
-        await message.answer("Topilmadi yoki allaqachon qaytarilgan.", parse_mode=None)
+        await message.answer(t("uz", "pay.not_found"), parse_mode=None)
         return
     try:
         await app.bot.refund_star_payment(pay.user_id, charge)
         if pay.product in ("vip", "gp"):
             await app.bot.edit_user_star_subscription(pay.user_id, charge, is_canceled=True)
     except TelegramAPIError as exc:
-        await message.answer(f"Bazada belgilandi, lekin Telegram rad etdi: {exc}", parse_mode=None)
+        await message.answer(t("uz", "pay.marked_not_refunded", exc=exc), parse_mode=None)
         return
-    await message.answer(f"Qaytarildi: {pay.stars}⭐ → {pay.user_id} ({pay.product})", parse_mode=None)
+    await message.answer(
+        t("uz", "pay.refunded", stars=pay.stars, uid=pay.user_id, product=pay.product), parse_mode=None
+    )
 
 
 async def _activate_premium(app: LegalApp, pay: Any, user: Any, lang: str, message: Message) -> None:

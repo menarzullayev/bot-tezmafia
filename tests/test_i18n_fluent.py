@@ -28,7 +28,8 @@ def _sha(text: str) -> str:
 @pytest.mark.parametrize("lang", LANGS)
 def test_every_key_and_argument_set_matches_the_old_output(lang: str) -> None:
     fixture = json.loads((FIXTURES / f"{lang}.json").read_text(encoding="utf-8"))
-    assert len(fixture) == len(catalog_keys()) == 568
+    assert len(fixture) == 568  # the texts of the old catalog
+    assert set(fixture) <= catalog_keys()
     bad = []
     for key, entry in fixture.items():
         digests = entry["sha256"]
@@ -42,8 +43,10 @@ def test_every_key_and_argument_set_matches_the_old_output(lang: str) -> None:
 
 def test_every_language_has_the_same_keys() -> None:
     uz = set(_plain("uz"))
-    for lang in LANGS:
+    for lang in ("ru", "en"):
         assert set(_plain(lang)) == uz, lang
+    for lang in LANGS:
+        assert set(_plain(lang)) <= uz, lang  # the other languages may lack the Uzbek-only keys (fallback to uz)
         assert missing_keys(lang) == []
 
 
