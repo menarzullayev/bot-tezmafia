@@ -8,7 +8,7 @@ import json
 import multiprocessing
 import socket
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock
 
 import pytest
@@ -291,7 +291,7 @@ def _dispatch_child(kind: str, handler_name: str, update: dict[str, Any], token:
     failing.__module__ = "tezmafia.modules.game.presentation.handlers"
     find(handler_name).callback = failing
     find("on_error").callback = on_error
-    dp = build_dispatcher(SimpleNamespace(store=_Store()))  # type: ignore[arg-type]
+    dp = build_dispatcher(cast(Any, SimpleNamespace(store=_Store())))
 
     async def main() -> None:
         await dp.feed_update(Bot(token), Update.model_validate(update))
