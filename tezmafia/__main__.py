@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 
-from tezmafia.bot import run
+from tezmafia.runtime.app import run
 
 
 def main() -> None:

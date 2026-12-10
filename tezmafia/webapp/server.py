@@ -26,7 +26,7 @@ from tezmafia.modules.shop.domain.shop import BADGES, SPECIAL_BADGES, STAR_PACKS
 from tezmafia.shared.i18n import ALLOWED, normalize_lang, t
 
 if TYPE_CHECKING:
-    from tezmafia.bot import App
+    from tezmafia.runtime.app import App
 
 log = logging.getLogger("tezmafia")
 STATIC = Path(__file__).with_name("static")

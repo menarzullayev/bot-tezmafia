@@ -10,6 +10,7 @@ from aiohttp.test_utils import TestClient, TestServer
 from scripts.windows import autodeploy
 from scripts.windows.autodeploy import decide
 from tezmafia import bot as botmod
+from tezmafia.runtime import app as runtime_app
 
 
 @pytest.mark.asyncio
@@ -18,7 +19,7 @@ async def test_bot_refuses_to_poll_without_the_production_flag(tmp_path, monkeyp
     monkeypatch.setenv("BOT_TOKEN", "1:TEST")
     monkeypatch.delenv("TEZMAFIA_PRODUCTION", raising=False)
     polled = []
-    monkeypatch.setattr(botmod, "Bot", lambda *a, **k: polled.append("bot"))
+    monkeypatch.setattr(runtime_app, "Bot", lambda *a, **k: polled.append("bot"))
     with pytest.raises(SystemExit) as exit_info:
         await botmod.run()
     assert exit_info.value.code == botmod.NOT_PRODUCTION != botmod.ALREADY_RUNNING  # supervisor keeps retrying
