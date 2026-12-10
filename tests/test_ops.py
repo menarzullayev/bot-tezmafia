@@ -69,7 +69,8 @@ async def test_probe_endpoints() -> None:
         r.started = True
         r.telegram_succeeded()
         resp = await client.get("/ready")
-        assert resp.status == 200 and (await resp.json()) == {"ready": True}
+        assert resp.status == 200
+        assert (await resp.json()) == {"ready": True}
         metrics = await client.get("/metrics")
         assert metrics.status == 200
         assert "bot_telegram_last_success_timestamp_seconds" in await metrics.text()
@@ -202,7 +203,8 @@ def test_one_event_without_token_user_id_or_message_text(sentry_collector: _Coll
 
 def test_password_in_url_is_redacted() -> None:
     cleaned = errors._redact("postgresql://user:hunter2@db.example/x")
-    assert "hunter2" not in cleaned and "[password]" in cleaned
+    assert "hunter2" not in cleaned
+    assert "[password]" in cleaned
 
 
 def test_empty_dsn_turns_error_reporting_off() -> None:
@@ -257,7 +259,7 @@ def _handler(router: Any, name: str) -> Any:
 def test_failing_handler_error_carries_update_and_user_ids(kind: str, handler_name: str) -> None:
     # aiogram attaches a router to one dispatcher only, so the real dispatcher is built in a fresh interpreter.
     code = _DISPATCH_CHECK.format(kind=kind, handler=handler_name, update=json.dumps(_update(kind)), token=TOKEN)
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False, timeout=120)
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False, timeout=120)  # noqa: S603 - this interpreter, a literal script
     assert result.returncode == 0, result.stderr[-2000:]
     seen = json.loads(result.stdout.strip().splitlines()[-1])
     for stage in ("handler", "error"):
