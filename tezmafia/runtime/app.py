@@ -8,7 +8,7 @@ import logging
 import random
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from html import escape
 from pathlib import Path
 from typing import Any, cast
@@ -39,6 +39,7 @@ from aiogram.types import (
     ReactionTypeEmoji,
     WebAppInfo,
 )
+from sqlalchemy import text
 
 from tezmafia.modules.activity.infrastructure.analytics import ActivityMiddleware
 from tezmafia.modules.game.domain import cards
@@ -107,6 +108,9 @@ from tezmafia.shared.emoji import FX
 from tezmafia.shared.i18n import LANGS, TG_LANG, cmd, role_title, t
 from tezmafia.shared.keyboards import add_group_url, link_kb, share_kb
 from tezmafia.shared.observability.context_aiogram import HandlerLogContext, UpdateLogContext
+from tezmafia.shared.observability.errors import init_error_reporting
+from tezmafia.shared.observability.health import Readiness, TelegramSuccessMiddleware, serve
+from tezmafia.shared.observability.heartbeat import REQUEST_TIMEOUT_S, start_heartbeat, stop_heartbeat
 from tezmafia.shared.observability.logging_setup import configure_logging
 from tezmafia.shared.presentation.common import (
     NO_PREVIEW,
@@ -1374,6 +1378,23 @@ async def _sync_profile_photo(bot: Bot) -> None:
     marker.write_text(digest + "\n", encoding="utf-8")
 
 
+def build_dispatcher(app: App) -> Dispatcher:
+    """Dispatcher with its middlewares and routers, in this order (L3 PR 9: the log context covers messages and callbacks)."""
+    dp = Dispatcher()
+    dp["app"] = app
+    dp.update.outer_middleware(UpdateLogContext())
+    dp.message.middleware(HandlerLogContext())
+    dp.callback_query.middleware(HandlerLogContext())
+    dp.update.outer_middleware(ActivityMiddleware(app.store))
+    dp.include_router(router)
+    return dp
+
+
+async def _ping_database(store: Store) -> None:
+    async with store.engine.connect() as conn:
+        await conn.execute(text("SELECT 1"))
+
+
 async def run() -> None:
     settings = Settings()
     configure_logging(settings.log_level)
@@ -1399,14 +1420,16 @@ async def run() -> None:
     await store.init()
     store.cache_ttl = 60.0  # rankings may lag up to a minute; at 1M users they cost 50 ms - 1 s uncached
     bot = Bot(settings.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    readiness = Readiness(lambda: _ping_database(store))
     bot.session.middleware(RetryAfterMiddleware())
+    bot.session.middleware(TelegramSuccessMiddleware(readiness))
+    init_error_reporting(
+        settings.sentry_dsn,
+        "production" if settings.tezmafia_production else "development",
+        settings.bot_token,
+    )
     app = App(settings, store, bot)
-    dp = Dispatcher()
-    dp["app"] = app
-    dp.update.outer_middleware(UpdateLogContext())
-    dp.message.middleware(HandlerLogContext())
-    dp.update.outer_middleware(ActivityMiddleware(store))
-    dp.include_router(router)
+    dp = build_dispatcher(app)
     try:
         await setup_bot_profile(bot)
     except Exception:
@@ -1421,6 +1444,13 @@ async def run() -> None:
         asyncio.create_task(app.tournament_loop()),
         asyncio.create_task(app.recruiter_loop()),
     ]
+    ops = AsyncExitStack()
+    await ops.enter_async_context(serve(readiness, settings.ops_port))
+
+    async def pulse() -> None:
+        await bot.get_me(request_timeout=int(REQUEST_TIMEOUT_S))
+
+    heartbeat = start_heartbeat(settings.hc_ping_key, is_ready=readiness.check, pulse=pulse)
     web_runner = None
     if settings.webapp_port:
         from tezmafia.presentation.web.server import start_server
@@ -1442,11 +1472,14 @@ async def run() -> None:
         settings.bot_username,
     )
     log.info("polling as @%s", settings.bot_username)
+    readiness.started = True
     try:
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
     finally:
+        await stop_heartbeat(heartbeat)
         for task in background:
             task.cancel()
         if web_runner:
             await web_runner.cleanup()
+        await ops.aclose()
         instance.release()

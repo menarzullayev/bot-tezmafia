@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     # Mini App: the API always listens on 127.0.0.1:<port>; webapp_url is its public HTTPS address
     # (a tunnel). Without a URL the server still runs, but no button points to it.
     webapp_port: int = 8796
+    # Operations (L3 PR 9): /health, /ready and /metrics on 127.0.0.1:<ops_port>; the Healthchecks.io ping key (empty:
+    # no pings, the minute loop still runs); the Sentry DSN (empty: no error reporting).
+    ops_port: int = 8797
+    hc_ping_key: str = ""
+    sentry_dsn: str = ""
     webapp_url: str = ""
     # Owner's daily report, local hour of the machine running the bot.
     report_hour: int = 9
