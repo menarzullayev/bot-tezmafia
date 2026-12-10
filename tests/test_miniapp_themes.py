@@ -10,9 +10,9 @@ from aiohttp.test_utils import TestClient, TestServer
 
 from tests.test_bot_e2e import FakeBot, _settings
 from tests.test_webapp import init_data
+from tezmafia.presentation.web.server import STATIC, THEMES, build_app, build_state
 from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
-from tezmafia.webapp.server import STATIC, THEMES, build_app, build_state
 
 LOCALES = Path(__file__).resolve().parent.parent / "tezmafia" / "locales"
 KEYS = ["theme.title", "theme.hint", *(f"theme.{t}" for t in THEMES)]
@@ -100,7 +100,7 @@ def test_a_stored_unknown_theme_falls_back_to_default() -> None:
             async def theme_of(_uid: int) -> str:
                 return "retired"
 
-    from tezmafia.webapp.server import theme_of
+    from tezmafia.presentation.web.server import theme_of
 
     assert asyncio.run(theme_of(Stub, 1)) == "dossier"
 

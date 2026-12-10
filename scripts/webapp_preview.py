@@ -17,8 +17,8 @@ from typing import Any, cast
 
 from aiohttp import web
 
+from tezmafia.presentation.web.server import STATIC, asset, build_state, font
 from tezmafia.runtime.store import Store
-from tezmafia.webapp.server import STATIC, asset, build_state, font
 
 
 async def main(port: int = 8797) -> None:
@@ -70,8 +70,8 @@ async def main(port: int = 8797) -> None:
     async def state(r: web.Request) -> web.Response:
         from urllib.parse import parse_qs, urlparse
 
+        from tezmafia.presentation.web.server import THEMES
         from tezmafia.shared.i18n import ALLOWED
-        from tezmafia.webapp.server import THEMES
 
         want = parse_qs(urlparse(r.headers.get("Referer", "")).query)
         lang, th = (want.get("lang") or [""])[0], (want.get("theme") or [""])[0]
@@ -83,7 +83,7 @@ async def main(port: int = 8797) -> None:
             return web.json_response(await build_state(cast(Any, fake_app), user))
 
     async def theme(r: web.Request) -> web.Response:
-        from tezmafia.webapp.server import THEMES
+        from tezmafia.presentation.web.server import THEMES
 
         key = (await r.json()).get("theme")
         if key not in THEMES:

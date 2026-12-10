@@ -99,7 +99,7 @@ async def test_role_dm_and_result_card_use_the_skin(app: App, monkeypatch) -> No
 @pytest.mark.asyncio
 async def test_skin_buttons_and_mini_app(app: App) -> None:
     from tezmafia.modules.shop.presentation.keyboards import skins_kb
-    from tezmafia.webapp.server import build_state
+    from tezmafia.presentation.web.server import build_state
 
     rows = [r[0].callback_data for r in skins_kb([], "").inline_keyboard]
     assert rows == [f"sk:{k}" for k in SKINS]

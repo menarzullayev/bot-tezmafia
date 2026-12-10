@@ -1420,7 +1420,7 @@ async def run() -> None:
     ]
     web_runner = None
     if settings.webapp_port:
-        from tezmafia.webapp.server import start_server
+        from tezmafia.presentation.web.server import start_server
 
         try:
             web_runner = await start_server(app, settings.webapp_port)

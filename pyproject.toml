@@ -48,7 +48,7 @@ build-backend = "setuptools.build_meta"
 include = ["tezmafia*"]
 
 [tool.setuptools.package-data]
-tezmafia = ["locales/*.json", "legal_urls.json", "webapp/static/*.html"]
+tezmafia = ["locales/*.json", "legal_urls.json", "presentation/web/static/*.html"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -147,7 +147,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–", "ℹ"]
 "tezmafia/shared/runtime.py" = ["SIM115"]
 "tezmafia/modules/shop/domain/shop.py" = ["C420"]
 "tezmafia/modules/progress/presentation/texts.py" = ["RUF001"]
-"tezmafia/webapp/server.py" = ["S607", "E501"]
+"tezmafia/presentation/web/server.py" = ["S607", "E501"]
 # shortcut: long legacy lines (CI extend-select re-enables E501); removed when the module is reformatted in PR2.
 
 
@@ -185,7 +185,7 @@ include_external_packages = true
 name = "Feature domain code is free of Telegram, storage, web, runtime and feature-infrastructure imports"
 type = "forbidden"
 source_modules = ["tezmafia.modules.game.domain", "tezmafia.modules.shop.domain", "tezmafia.modules.progress.domain", "tezmafia.modules.season_pass.domain", "tezmafia.modules.social.domain", "tezmafia.modules.retention.domain"]
-forbidden_modules = ["aiogram", "aiohttp", "tezmafia.webapp", "tezmafia.runtime", "tezmafia.shared.infrastructure", "tezmafia.shared.runtime", "tezmafia.modules.activity.infrastructure", "tezmafia.modules.chat.infrastructure", "tezmafia.modules.clans.infrastructure", "tezmafia.modules.game.infrastructure", "tezmafia.modules.moderation.infrastructure", "tezmafia.modules.progress.infrastructure", "tezmafia.modules.retention.infrastructure", "tezmafia.modules.schedule.infrastructure", "tezmafia.modules.season_pass.infrastructure", "tezmafia.modules.shop.infrastructure", "tezmafia.modules.social.infrastructure", "tezmafia.modules.stats.infrastructure"]
+forbidden_modules = ["aiogram", "aiohttp", "tezmafia.presentation.web", "tezmafia.runtime", "tezmafia.shared.infrastructure", "tezmafia.shared.runtime", "tezmafia.modules.activity.infrastructure", "tezmafia.modules.chat.infrastructure", "tezmafia.modules.clans.infrastructure", "tezmafia.modules.game.infrastructure", "tezmafia.modules.moderation.infrastructure", "tezmafia.modules.progress.infrastructure", "tezmafia.modules.retention.infrastructure", "tezmafia.modules.schedule.infrastructure", "tezmafia.modules.season_pass.infrastructure", "tezmafia.modules.shop.infrastructure", "tezmafia.modules.social.infrastructure", "tezmafia.modules.stats.infrastructure"]
 
 [[tool.importlinter.contracts]]
 # Known debt (tracked in PR #25, L3 PR 1b; PR 2/3 store_base imports game.domain.engine too): 16 imports from shared/ into
@@ -195,7 +195,7 @@ forbidden_modules = ["aiogram", "aiohttp", "tezmafia.webapp", "tezmafia.runtime"
 name = "Shared modules do not depend on features, the bot, web, the runtime or the app (L3 PR 5a)"
 type = "forbidden"
 source_modules = ["tezmafia.shared"]
-forbidden_modules = ["tezmafia.webapp", "tezmafia.runtime", "tezmafia.modules"]
+forbidden_modules = ["tezmafia.presentation.web", "tezmafia.runtime", "tezmafia.modules"]
 
 [[tool.importlinter.contracts]]
 name = "Feature modules do not import the runtime composition root"
@@ -249,12 +249,12 @@ ignore_imports = [
 ]
 
 # The runtime (App, routing, store) is the composition root: only the entry point imports it.
-# webapp is the Mini App adapter; it receives the App object and names it for typing only (see the webapp decision).
+# presentation/web (the Mini App server) receives the App object and names it for typing only.
 [[tool.importlinter.contracts]]
 name = "Only the entry point imports the runtime composition root (L3 PR 7)"
 type = "forbidden"
-source_modules = ["tezmafia.modules", "tezmafia.shared", "tezmafia.webapp", "tezmafia.qa_catalog", "tezmafia.qa_gate"]
+source_modules = ["tezmafia.modules", "tezmafia.shared", "tezmafia.presentation.web", "tezmafia.qa_catalog", "tezmafia.qa_gate"]
 forbidden_modules = ["tezmafia.runtime"]
-# shortcut: webapp/server.py names App for typing only (TYPE_CHECKING) and receives it from run(); a Protocol with its
+# shortcut: presentation/web/server.py names App for typing only (TYPE_CHECKING) and receives it from run(); a Protocol with its
 # ~50 store methods replaces this exception, when the Mini App is next changed.
-ignore_imports = ["tezmafia.webapp.server -> tezmafia.runtime.app"]
+ignore_imports = ["tezmafia.presentation.web.server -> tezmafia.runtime.app"]

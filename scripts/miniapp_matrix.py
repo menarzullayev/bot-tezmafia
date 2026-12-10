@@ -188,7 +188,7 @@ def load_cmaps() -> dict[str, list[tuple[list[tuple[int, int]], set[int]]]]:
         from fontTools.ttLib import TTFont
     except ImportError:
         return {}
-    html = (ROOT / "tezmafia" / "webapp" / "static" / "index.html").read_text(encoding="utf-8")
+    html = (ROOT / "tezmafia" / "presentation" / "web" / "static" / "index.html").read_text(encoding="utf-8")
     out: dict[str, list[tuple[list[tuple[int, int]], set[int]]]] = defaultdict(list)
     for m in re.finditer(r"@font-face\{(.*?)\}", html, re.S):
         body = m.group(1)

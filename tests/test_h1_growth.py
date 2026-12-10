@@ -144,7 +144,7 @@ async def test_weekly_command_is_owner_only(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_admin_tab_only_for_the_owner(app: App) -> None:
-    from tezmafia.webapp.server import build_state
+    from tezmafia.presentation.web.server import build_state
 
     app.settings.owner_id = OWNER
     assert (await build_state(app, {"id": 2, "first_name": "X"}))["admin"] is None

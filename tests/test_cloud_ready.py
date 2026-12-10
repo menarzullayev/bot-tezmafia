@@ -30,9 +30,9 @@ async def test_bot_refuses_to_poll_without_the_production_flag(tmp_path, monkeyp
 @pytest.mark.asyncio
 async def test_health_reports_commit_and_uptime(tmp_path, monkeypatch) -> None:
     from tests.test_bot_e2e import FakeBot, _settings
+    from tezmafia.presentation.web.server import build_app
     from tezmafia.runtime.app import App
     from tezmafia.runtime.store import Store
-    from tezmafia.webapp.server import build_app
 
     monkeypatch.chdir(tmp_path)
     store = Store(f"sqlite+aiosqlite:///{tmp_path}/t.db")

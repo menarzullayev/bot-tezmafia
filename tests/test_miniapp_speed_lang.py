@@ -11,10 +11,10 @@ from aiohttp.test_utils import TestClient, TestServer
 
 from tests.test_bot_e2e import FakeBot, _settings
 from tests.test_webapp import init_data
+from tezmafia.presentation.web.server import LANG_NAMES, STATIC, build_app, build_state
 from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import ALLOWED
-from tezmafia.webapp.server import LANG_NAMES, STATIC, build_app, build_state
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCALES = ROOT / "tezmafia" / "locales"
@@ -141,7 +141,7 @@ async def test_font_route_rejects_traversal_and_non_fonts(app: App) -> None:
     async with TestClient(TestServer(build_app(app))) as client:
         for bad in (
             "..%2fraven%2froles%2fmafia.jpg",
-            "%2e%2e/%2e%2e/tezmafia/webapp/server.py",
+            "%2e%2e/%2e%2e/tezmafia/presentation/web/server.py",
             "..%5c..%5cserver.py",
             "pt-mono-latin-400.woff",
             "pt-mono-latin-400.woff2.txt",

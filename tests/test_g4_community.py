@@ -285,7 +285,7 @@ async def test_group_stats_counts_results_and_players(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_mini_app_lists_my_games_with_chronicle(app: App) -> None:
-    from tezmafia.webapp.server import build_state
+    from tezmafia.presentation.web.server import build_state
 
     user = {"id": 100, "first_name": "P0"}
     state = await build_state(app, user)

@@ -465,7 +465,7 @@ async def test_delete_user_erases_source_and_preference(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_mini_app_state_has_recruiters_and_title(app: App) -> None:
-    from tezmafia.webapp.server import build_state
+    from tezmafia.presentation.web.server import build_state
 
     await _month_fixture(app)
     async with app.store.session() as s:
