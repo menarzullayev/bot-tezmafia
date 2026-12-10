@@ -170,7 +170,6 @@ async def test_pass_unknown_action_only_answers(app: App, monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_skins_command_sends_photo_with_skin_keyboard(app: App, monkeypatch) -> None:
     photo = AsyncMock()
-    monkeypatch.setattr(botmod, "_answer_with_photo", photo)
     monkeypatch.setattr(chat_handlers, "_answer_with_photo", photo)
     monkeypatch.setattr(progress_handlers, "_answer_with_photo", photo)
     monkeypatch.setattr(shop_handlers, "_answer_with_photo", photo)
