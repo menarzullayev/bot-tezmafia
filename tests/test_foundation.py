@@ -17,6 +17,7 @@ from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, begin_night, cancel, join, mark_dm_ok, new_game
 from tezmafia.modules.game.presentation import handlers as game_handlers
+from tezmafia.runtime import app as runtime_app
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
 from tezmafia.shared.runtime import Alerter, ChatLocks, InstanceLock, RetryAfterMiddleware
@@ -63,7 +64,7 @@ async def test_timer_is_armed_even_if_telegram_fails(app: App, monkeypatch) -> N
     async def broken(*a, **k):
         raise TelegramNetworkError(method=MagicMock(), message="down")
 
-    monkeypatch.setattr(botmod, "apply_phase_mutes", broken)
+    monkeypatch.setattr(runtime_app, "apply_phase_mutes", broken)
     with pytest.raises(TelegramNetworkError):
         await app.enter_night(g)
     task = app.timers[g.id]

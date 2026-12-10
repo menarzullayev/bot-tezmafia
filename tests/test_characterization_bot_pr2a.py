@@ -6,6 +6,7 @@ They run unchanged on the pre-L3 code and must keep passing after the move.
 
 from __future__ import annotations
 
+import asyncio
 import time
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -16,7 +17,6 @@ from aiogram.exceptions import TelegramAPIError, TelegramBadRequest, TelegramFor
 from aiogram.types import Chat
 
 from tests.test_bot_e2e import FakeBot, _settings
-from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.chat.presentation import handlers as chat_handlers
 from tezmafia.modules.legal.presentation import handlers as legal_handlers
@@ -306,7 +306,7 @@ def _no_sleep(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     async def fake_sleep(seconds: float, *a: object, **k: object) -> None:
         waits.append(seconds)
 
-    monkeypatch.setattr(botmod.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
     return waits
 
 

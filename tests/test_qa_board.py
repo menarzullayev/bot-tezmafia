@@ -404,13 +404,13 @@ async def qa_20(tmp, mp):
 
 
 async def qa_21(tmp, mp):
-    src = (ROOT / "tezmafia" / "bot.py").read_text(encoding="utf-8")
+    src = (ROOT / "tezmafia" / "runtime" / "app.py").read_text(encoding="utf-8")
     assert "start_polling" in src
     assert "set_webhook" not in src
 
 
 async def qa_22(tmp, mp):
-    src = (ROOT / "tezmafia" / "bot.py").read_text(encoding="utf-8")
+    src = (ROOT / "tezmafia" / "runtime" / "app.py").read_text(encoding="utf-8")
     assert "async def run" in src
     assert "Start polling" in src or "start_polling" in src
 

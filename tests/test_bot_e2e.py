@@ -9,10 +9,10 @@ from aiogram.enums import ChatType
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from aiogram.types import Chat, User
 
-from tezmafia import bot as botmod
 from tezmafia.bot import App, router
 from tezmafia.modules.game.domain.engine import Phase, Winner, begin_night, join, mark_dm_ok, new_game
 from tezmafia.runtime.store import Store
+from tezmafia.shared.brand import media
 from tezmafia.shared.config import Settings
 
 
@@ -331,7 +331,7 @@ async def test_app_edges(app: App) -> None:
     await app.react(1, 1, "👍")
     await app.safe_photo(1, "missing.png", "c")
     app.bot.send_photo = AsyncMock(side_effect=TelegramBadRequest(method=MagicMock(), message="ph"))  # type: ignore[method-assign]
-    await app.safe_photo(1, botmod.media("win_town"), "c")
+    await app.safe_photo(1, media("win_town"), "c")
     app.bot.send_message = AsyncMock(side_effect=TelegramBadRequest(method=MagicMock(), message="g"))  # type: ignore[method-assign]
     await app.safe_group(g, "x")
 

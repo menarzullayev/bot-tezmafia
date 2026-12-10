@@ -29,6 +29,7 @@ from tezmafia.modules.game.domain.engine import (
 from tezmafia.modules.game.domain.engine import (
     start as eng_start,
 )
+from tezmafia.runtime import app as runtime_app
 from tezmafia.runtime.store import Store
 from tezmafia.shared.config import Settings
 
@@ -245,7 +246,7 @@ async def test_timed_guards_detective_and_wins(app: App, monkeypatch) -> None:
     g = _ready()
     g.phase = Phase.FINISHED
     g.winner = Winner.MAFIA
-    monkeypatch.setattr(botmod, "unmute_all", AsyncMock(side_effect=RuntimeError("unmute")))
+    monkeypatch.setattr(runtime_app, "unmute_all", AsyncMock(side_effect=RuntimeError("unmute")))
     app.safe_photo = AsyncMock(return_value=None)  # type: ignore[method-assign]
     await app.finish(g)
     app.safe_photo = AsyncMock(side_effect=RuntimeError("photo-boom"))  # type: ignore[method-assign]
@@ -593,10 +594,10 @@ async def test_run_recovers_and_polls(tmp_path, monkeypatch) -> None:
         async def start_polling(self, *a, **k):
             return None
 
-    monkeypatch.setattr(botmod, "Bot", DummyBot)
-    monkeypatch.setattr(botmod, "Dispatcher", DummyDP)
-    monkeypatch.setattr(botmod, "setup_bot_profile", AsyncMock(side_effect=RuntimeError("skip")))
-    monkeypatch.setattr(botmod, "DefaultBotProperties", lambda **k: None)
+    monkeypatch.setattr(runtime_app, "Bot", DummyBot)
+    monkeypatch.setattr(runtime_app, "Dispatcher", DummyDP)
+    monkeypatch.setattr(runtime_app, "setup_bot_profile", AsyncMock(side_effect=RuntimeError("skip")))
+    monkeypatch.setattr(runtime_app, "DefaultBotProperties", lambda **k: None)
     await botmod.run()
 
 
