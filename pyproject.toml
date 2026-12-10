@@ -48,7 +48,7 @@ build-backend = "setuptools.build_meta"
 include = ["tezmafia*"]
 
 [tool.setuptools.package-data]
-tezmafia = ["locales/*.json", "legal_urls.json", "presentation/web/static/*.html"]
+tezmafia = ["locales/*.json", "locales/*.ftl", "legal_urls.json", "presentation/web/static/*.html"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -93,6 +93,7 @@ allowed-confusables = ["‘", "’", "ʻ", "ʼ", "´", "–", "ℹ"]
 "scripts/loadtest/fuzz.py" = ["T201"]
 "scripts/loadtest/generate.py" = ["S311", "S608", "SIM905", "T201", "E501"]
 "scripts/loadtest/sim.py" = ["S311"]
+"scripts/locales_to_ftl.py" = ["T201"]
 "scripts/loadtest/webapp_load.py" = ["ASYNC230", "S105", "S311", "T201"]
 "scripts/make_skins.py" = ["RUF022", "T201"]
 "scripts/make_sticker_set.py" = ["T201"]

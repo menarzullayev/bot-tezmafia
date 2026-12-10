@@ -3,8 +3,16 @@
 from __future__ import annotations
 
 import json
+import logging
 from functools import lru_cache
 from pathlib import Path
+
+from fluent.runtime import FluentBundle, FluentResource
+from fluent.runtime import resolver as _fluent_resolver
+
+log = logging.getLogger(__name__)
+# Arguments longer than 2500 characters become {???} in fluent.runtime; a title or a list can be longer (checklist 8).
+_fluent_resolver.MAX_PART_LENGTH = 1_000_000
 
 # Order matches @MafiaAzBot /start picker (2026-09-21).
 LANGS: dict[str, str] = {
@@ -70,17 +78,34 @@ def catalog_keys() -> frozenset[str]:
     return frozenset(_load("uz"))
 
 
+@lru_cache(maxsize=16)
+def _bundle(lang: str) -> FluentBundle:
+    # Babel (used by fluent.runtime) knows the Telegram codes (kz -> kk, ua -> uk), not the picker codes.
+    bundle = FluentBundle([TG_LANG[lang]], use_isolating=False)  # no isolation marks: output equals str.format's
+    bundle.add_resource(FluentResource((_LOCALES / f"{lang}.ftl").read_text(encoding="utf-8")))
+    return bundle
+
+
 def t(lang: str, key: str, **kwargs: object) -> str:
     lang = normalize_lang(lang)
-    table = _load(lang)
-    raw = table.get(key)
-    if raw is None and lang != "uz":
-        raw = _load("uz").get(key)
-    if raw is None:
-        raw = key
-    if kwargs:
-        return raw.format(**kwargs)
-    return raw
+    if not kwargs:
+        table = _load(lang)
+        raw = table.get(key)
+        if raw is None and lang != "uz":
+            raw = _load("uz").get(key)
+        return key if raw is None else raw
+    # Fallback order as before: the language, then uz, then the key itself.
+    message_id = key.replace(".", "-")
+    args = {name: format(value) for name, value in kwargs.items()}
+    for code in (lang,) if lang == "uz" else (lang, "uz"):
+        bundle = _bundle(code)
+        message = bundle.get_message(message_id) if bundle.has_message(message_id) else None
+        if message is not None and message.value is not None:
+            text, errors = bundle.format_pattern(message.value, args)
+            if errors:
+                log.warning("i18n format error key=%s lang=%s", key, code)
+            return str(text)
+    return key
 
 
 def role_title(lang: str, role: str) -> str:
