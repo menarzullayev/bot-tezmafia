@@ -5,9 +5,9 @@ Tests only: the bot is never started here.
 
 import asyncio
 import json
+import multiprocessing
 import socket
-import subprocess
-import sys
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -255,60 +255,66 @@ def _handler(router: Any, name: str) -> Any:
     raise AssertionError(name)
 
 
+def _dispatch_child(kind: str, handler_name: str, update: dict[str, Any], token: str, out: str) -> None:
+    """Runs in a spawned process: builds the real dispatcher, fails one handler, writes what the log context saw."""
+    import asyncio
+
+    import structlog
+    from aiogram import Bot
+    from aiogram.types import Update
+
+    from tezmafia.modules.game.presentation import handlers as game_handlers
+    from tezmafia.runtime.app import build_dispatcher
+
+    class _Store:
+        async def touch_activity(self, *_: Any) -> None:
+            raise OSError("no database in this test")
+
+    def find(name: str) -> Any:
+        for observer in game_handlers.router.observers.values():
+            for h in observer.handlers:
+                if h.callback.__qualname__ == name:
+                    return h
+        raise SystemExit("no handler " + name)
+
+    seen: dict[str, Any] = {}
+
+    async def failing(*_: Any, **__: Any) -> None:
+        seen["handler"] = dict(structlog.contextvars.get_contextvars())
+        raise RuntimeError("boom")
+
+    async def on_error(_event: Any, **__: Any) -> bool:
+        seen["error"] = dict(structlog.contextvars.get_contextvars())
+        return True
+
+    failing.__qualname__ = handler_name  # the log context names the handler it serves
+    failing.__module__ = "tezmafia.modules.game.presentation.handlers"
+    find(handler_name).callback = failing
+    find("on_error").callback = on_error
+    dp = build_dispatcher(SimpleNamespace(store=_Store()))  # type: ignore[arg-type]
+
+    async def main() -> None:
+        await dp.feed_update(Bot(token), Update.model_validate(update))
+
+    asyncio.run(main())
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump(seen, fh)
+
+
 @pytest.mark.parametrize(("kind", "handler_name"), [("message", "cmd_startgame"), ("callback", "cb_start")])
-def test_failing_handler_error_carries_update_and_user_ids(kind: str, handler_name: str) -> None:
-    # aiogram attaches a router to one dispatcher only, so the real dispatcher is built in a fresh interpreter.
-    code = _DISPATCH_CHECK.format(kind=kind, handler=handler_name, update=json.dumps(_update(kind)), token=TOKEN)
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False, timeout=120)  # noqa: S603 - this interpreter, a literal script
-    assert result.returncode == 0, result.stderr[-2000:]
-    seen = json.loads(result.stdout.strip().splitlines()[-1])
+def test_failing_handler_error_carries_update_and_user_ids(kind: str, handler_name: str, tmp_path: Any) -> None:
+    # aiogram attaches a router to one dispatcher only, so the real dispatcher is built in a spawned process.
+    out = tmp_path / "seen.json"
+    child = multiprocessing.get_context("spawn").Process(
+        target=_dispatch_child, args=(kind, handler_name, _update(kind), TOKEN, str(out))
+    )
+    child.start()
+    child.join(120)
+    assert child.exitcode == 0
+    seen = json.loads(out.read_text(encoding="utf-8"))
     for stage in ("handler", "error"):
         ctx = seen[stage]
         assert ctx["update_id"] == _update(kind)["update_id"], stage
         assert ctx["user_id"] == 4242, stage
         assert ctx["chat_id"] == -777, stage
         assert ctx["handler"].endswith(handler_name), (stage, ctx)
-
-
-_DISPATCH_CHECK = """
-import asyncio, json, sys
-from types import SimpleNamespace
-import structlog
-from aiogram import Bot
-from aiogram.types import Update
-from tezmafia.modules.game.presentation import handlers as game_handlers
-from tezmafia.runtime.app import build_dispatcher
-
-class Store:
-    async def touch_activity(self, *_):
-        raise OSError("no database in this test")
-
-def handler(name):
-    for observer in game_handlers.router.observers.values():
-        for h in observer.handlers:
-            if h.callback.__qualname__ == name:
-                return h
-    raise SystemExit("no " + name)
-
-seen = {{}}
-
-async def failing(*_, **__):
-    seen["handler"] = dict(structlog.contextvars.get_contextvars())
-    raise RuntimeError("boom")
-
-async def on_error(event, **_):
-    seen["error"] = dict(structlog.contextvars.get_contextvars())
-    return True
-
-failing.__qualname__ = "{handler}"  # the log context names the handler it serves
-failing.__module__ = "tezmafia.modules.game.presentation.handlers"
-handler("{handler}").callback = failing
-handler("on_error").callback = on_error
-dp = build_dispatcher(SimpleNamespace(store=Store()))
-
-async def main():
-    await dp.feed_update(Bot("{token}"), Update.model_validate(json.loads({update!r})))
-    print(json.dumps(seen))
-
-asyncio.run(main())
-"""
