@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
@@ -13,6 +12,7 @@ from tests.test_webapp import init_data
 from tezmafia.presentation.web.server import STATIC, THEMES, build_app, build_state
 from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
+from tezmafia.shared.i18n import LANGS, _plain
 
 LOCALES = Path(__file__).resolve().parent.parent / "tezmafia" / "locales"
 KEYS = ["theme.title", "theme.hint", *(f"theme.{t}" for t in THEMES)]
@@ -106,12 +106,11 @@ def test_a_stored_unknown_theme_falls_back_to_default() -> None:
 
 
 def test_every_locale_has_the_theme_strings() -> None:
-    files = sorted(LOCALES.glob("*.json"))
-    assert files, "no locale files found"
-    for f in files:
-        data = json.loads(f.read_text(encoding="utf-8"))
+    assert len(list(LOCALES.glob("*/messages.ftl"))) == len(LANGS), "no locale files found"
+    for lang in LANGS:
+        data = _plain(lang)
         for key in KEYS:
-            assert data.get(key, "").strip(), f"{f.name} missing {key}"
+            assert data.get(key, "").strip(), f"{lang} missing {key}"
 
 
 def test_page_defines_every_theme_and_the_early_bootstrap() -> None:

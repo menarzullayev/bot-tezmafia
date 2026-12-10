@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
 from tezmafia.presentation.web.server import THEMES
+from tezmafia.shared.i18n import _plain
 
 ROOT = Path(__file__).resolve().parent.parent
 HTML = (ROOT / "tezmafia" / "presentation" / "web" / "static" / "index.html").read_text(encoding="utf-8")
-LOCALES = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (ROOT / "tezmafia" / "locales").glob("*.json")}
+LOCALES = {p.parent.name: _plain(p.parent.name) for p in (ROOT / "tezmafia" / "locales").glob("*/messages.ftl")}
 assert LOCALES, "no locale files found under tezmafia/locales"
 FONTS = ROOT / "assets" / "fonts"
 # Letters that Kazakh, Kyrgyz and Tajik (and Ukrainian) text needs beyond basic Russian Cyrillic.

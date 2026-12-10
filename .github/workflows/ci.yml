@@ -17,7 +17,7 @@ jobs:
       coverage-source: "tezmafia"
       # Existing flat repo: no docs tier-A check and no Fluent until PR3/PR4.
       required-files: false
-      fluent-check: false
+      fluent-check: true
       logging-smoke-required: true
       # L3 PR 1b (0008.L3): feature domains are kept free of aiogram/db/web imports by the [tool.importlinter] contracts.
       import-linter: true

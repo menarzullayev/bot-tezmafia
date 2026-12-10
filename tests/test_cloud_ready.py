@@ -89,7 +89,7 @@ def _gate_env(monkeypatch, tmp_path, git_calls):
         ([".github/workflows/ci.yml"], False),
         (["tezmafia/engine.py"], True),
         (["pyproject.toml"], True),
-        (["docs/x.md", "tezmafia/locales/uz.json"], True),  # one code file is enough
+        (["docs/x.md", "tezmafia/locales/uz/messages.ftl"], True),  # one code file is enough
         (["scripts/windows/supervisor.py"], True),
         ([], False),
     ],

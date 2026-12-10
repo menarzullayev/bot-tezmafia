@@ -18,6 +18,7 @@ dependencies = [
   "alembic>=1.20.1,<2",
   "tenacity>=9.2.1,<10",
   "aiolimiter>=1.3.0,<2",
+  "fluent-runtime>=0.4,<1",
 ]
 
 [dependency-groups]
@@ -48,7 +49,7 @@ build-backend = "setuptools.build_meta"
 include = ["tezmafia*"]
 
 [tool.setuptools.package-data]
-tezmafia = ["locales/*.json", "legal_urls.json", "presentation/web/static/*.html"]
+tezmafia = ["locales/*/*.ftl", "legal_urls.json", "presentation/web/static/*.html"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

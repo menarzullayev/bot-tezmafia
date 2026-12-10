@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
@@ -14,7 +13,7 @@ from tests.test_webapp import init_data
 from tezmafia.presentation.web.server import LANG_NAMES, STATIC, build_app, build_state
 from tezmafia.runtime.app import App
 from tezmafia.runtime.store import Store
-from tezmafia.shared.i18n import ALLOWED
+from tezmafia.shared.i18n import ALLOWED, LANGS, _plain
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCALES = ROOT / "tezmafia" / "locales"
@@ -113,12 +112,11 @@ async def test_state_lists_all_languages_with_native_names(app: App) -> None:
 
 
 def test_every_locale_has_the_new_strings() -> None:
-    files = sorted(LOCALES.glob("*.json"))
-    assert files, "no locale files found"
-    for f in files:
-        data = json.loads(f.read_text(encoding="utf-8"))
+    assert len(list(LOCALES.glob("*/messages.ftl"))) == len(LANGS), "no locale files found"
+    for lang in LANGS:
+        data = _plain(lang)
         for key in ("lang.title", "app.close"):
-            assert data.get(key, "").strip(), f"{f.name} missing {key}"
+            assert data.get(key, "").strip(), f"{lang} missing {key}"
 
 
 # --- fonts -----------------------------------------------------------------------------------------------------
