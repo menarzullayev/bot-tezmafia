@@ -18,7 +18,7 @@ def test_brand_assets_directory_is_the_repository_assets_folder() -> None:
 
 def test_i18n_locales_directory_is_the_package_locales_folder() -> None:
     assert Path(i18n._LOCALES).resolve() == (ROOT / "tezmafia" / "locales").resolve()
-    assert any(Path(i18n._LOCALES).glob("*.json"))
+    assert any(Path(i18n._LOCALES).glob("*/messages.ftl"))
 
 
 def test_legal_urls_file_is_next_to_texts_and_loads() -> None:
