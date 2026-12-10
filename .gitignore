@@ -43,3 +43,7 @@ data/
 docs/qa/last-run.json
 assets/generated/
 channel/.state/
+
+# Coverage output (never committed)
+coverage.xml
+.coverage
