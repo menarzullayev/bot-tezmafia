@@ -266,3 +266,6 @@ forbidden_modules = ["tezmafia.runtime"]
 # shortcut: presentation/web/server.py names App for typing only (TYPE_CHECKING) and receives it from run(); a Protocol with its
 # ~50 store methods replaces this exception, when the Mini App is next changed.
 ignore_imports = ["tezmafia.presentation.web.server -> tezmafia.runtime.app"]
+
+[tool.coverage.report]
+fail_under = 80

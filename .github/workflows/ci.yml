@@ -13,10 +13,10 @@ jobs:
     uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.11.1
     with:
       # PR1 (0008.7, 0008.16): the legacy code is measured but not diff-gated yet; PR3 restores 80.
-      diff-cover-min: 0
+      diff-cover-min: 80
       coverage-source: "tezmafia"
       # Existing flat repo: no docs tier-A check and no Fluent until PR3/PR4.
-      required-files: false
+      required-files: true
       fluent-check: true
       logging-smoke-required: true
       # L3 PR 1b (0008.L3): feature domains are kept free of aiogram/db/web imports by the [tool.importlinter] contracts.

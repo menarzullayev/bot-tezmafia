@@ -1,0 +1,5 @@
+# sops: encrypt secret files (e.g. `*.secrets.env`) to the shared age public key. Public key only; the private key stays
+# with the owner and is never committed.
+creation_rules:
+  - path_regex: \.secrets\.(env|yaml|json)$
+    age: age1pq12pfzycz6kv2xtqa8f087adm2ya7yx3h28xhtfzqvgq9q44na5kp66u9vv7qqy0f7e3scja2gr
