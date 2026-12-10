@@ -11,7 +11,6 @@ from aiogram.enums import ChatType
 from aiogram.types import Chat
 
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
-from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.chat.presentation import handlers as chat_handlers
 from tezmafia.modules.game.domain.engine import begin_night, from_dict, start, to_dict
@@ -29,7 +28,6 @@ async def app(tmp_path, monkeypatch):
     store = Store(f"sqlite+aiosqlite:///{tmp_path}/data/t.db")
     await store.init()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
-    botmod.app = application
     yield application
     for task in application.timers.values():
         task.cancel()
@@ -114,7 +112,7 @@ async def test_config_outside_group_points_to_group(app: App) -> None:
         sent.append(text)
 
     msg.answer = answer  # type: ignore[method-assign]
-    await chat_handlers.cmd_config(msg, botmod.app)  # type: ignore[arg-type]
+    await chat_handlers.cmd_config(msg, app)  # type: ignore[arg-type]
     assert sent == [t("uz", "mafia.group_only")]
 
 
@@ -130,7 +128,7 @@ def _cfg_query(data: str, user_id: int = 100) -> SimpleNamespace:
 @pytest.mark.asyncio
 async def test_config_changes_need_an_admin(app: App) -> None:
     q = _cfg_query("cfg:mode:chaos")
-    await chat_handlers.cb_config(q, botmod.app)  # type: ignore[arg-type]
+    await chat_handlers.cb_config(q, app)  # type: ignore[arg-type]
     assert q.answer.await_args.args[0] == t("uz", "config.admin_only")
     assert (await app.chat_cfg(-77))["mode"] == "classic"
 
@@ -139,13 +137,13 @@ async def test_config_changes_need_an_admin(app: App) -> None:
 async def test_admin_edits_mode_toggles_and_timers(app: App) -> None:
     app.bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="administrator"))  # type: ignore[method-assign]
     for data in ("cfg:mode:chaos", "cfg:reveal", "cfg:mute", "cfg:day", "cfg:night"):
-        await chat_handlers.cb_config(_cfg_query(data), botmod.app)  # type: ignore[arg-type]
+        await chat_handlers.cb_config(_cfg_query(data), app)  # type: ignore[arg-type]
     cfg = await app.chat_cfg(-77)
     assert cfg == {"mode": "chaos", "reveal": False, "mute": False, "day": 120, "night": 60, "anon": False, "off": []}
-    await chat_handlers.cb_config(_cfg_query("cfg:day"), botmod.app)  # type: ignore[arg-type]
+    await chat_handlers.cb_config(_cfg_query("cfg:day"), app)  # type: ignore[arg-type]
     assert (await app.chat_cfg(-77))["day"] == 60  # cycles back
     bad = _cfg_query("cfg:mode:turbo")
-    await chat_handlers.cb_config(bad, botmod.app)  # type: ignore[arg-type]
+    await chat_handlers.cb_config(bad, app)  # type: ignore[arg-type]
     assert (await app.chat_cfg(-77))["mode"] == "chaos"
 
 

@@ -8,7 +8,6 @@ from unittest.mock import AsyncMock
 import pytest
 
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
-from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.cards import role_card
 from tezmafia.modules.game.domain.engine import Phase, start
@@ -27,7 +26,6 @@ async def app(tmp_path, monkeypatch):
     store = Store(f"sqlite+aiosqlite:///{tmp_path}/data/t.db")
     await store.init()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
-    botmod.app = application
     yield application
     for task in application.timers.values():
         task.cancel()
@@ -132,10 +130,10 @@ async def test_skin_callback(app: App) -> None:
             answer=AsyncMock(side_effect=lambda text=None, **k: answers.append(text)),
         )
 
-    await shop_handlers.cb_skin(query("sk:gold"), botmod.app)  # type: ignore[arg-type]
+    await shop_handlers.cb_skin(query("sk:gold"), app)  # type: ignore[arg-type]
     assert answers[-1] == t("uz", "skins.bought")
-    await shop_handlers.cb_skin(query("sk:noir"), botmod.app)  # type: ignore[arg-type]
+    await shop_handlers.cb_skin(query("sk:noir"), app)  # type: ignore[arg-type]
     assert answers[-1] == t("uz", "gems.no_gems")
-    await shop_handlers.cb_skin(query("sk:off"), botmod.app)  # type: ignore[arg-type]
+    await shop_handlers.cb_skin(query("sk:off"), app)  # type: ignore[arg-type]
     assert answers[-1] == t("uz", "skins.removed")
     assert (await app.store.skins_of(100))[0] == ""

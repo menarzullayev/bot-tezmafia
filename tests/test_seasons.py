@@ -11,9 +11,9 @@ from aiogram.enums import ChatType
 from aiogram.types import Chat
 
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
-from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import cancel, start
+from tezmafia.modules.game.presentation import handlers as game_handlers
 from tezmafia.modules.progress.presentation import handlers as progress_handlers
 from tezmafia.modules.progress.presentation import texts as progress_texts
 from tezmafia.shared.i18n import t
@@ -24,7 +24,6 @@ async def app(store, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "data").mkdir()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
-    botmod.app = application
     return application
 
 
@@ -75,13 +74,13 @@ def _top_query(view: str, chat_type: str) -> SimpleNamespace:
 async def test_top_views_switch_in_place(app: App) -> None:
     await app.store.bump_season(time.strftime("%Y-%m"), -5, 7, "A", True)
     q = _top_query("group", ChatType.SUPERGROUP)
-    await progress_handlers.cb_top(q, botmod.app)  # type: ignore[arg-type]
+    await progress_handlers.cb_top(q, app)  # type: ignore[arg-type]
     assert t("uz", "top.group") in q.message.edit_text.await_args.args[0]
     q = _top_query("group", ChatType.PRIVATE)  # no group ladder in a private chat
-    await progress_handlers.cb_top(q, botmod.app)  # type: ignore[arg-type]
+    await progress_handlers.cb_top(q, app)  # type: ignore[arg-type]
     assert t("uz", "top.group") not in q.message.edit_text.await_args.args[0]
     bad = _top_query("weekly", ChatType.SUPERGROUP)
-    await progress_handlers.cb_top(bad, botmod.app)  # type: ignore[arg-type]
+    await progress_handlers.cb_top(bad, app)  # type: ignore[arg-type]
     bad.message.edit_text.assert_not_awaited()
 
 
@@ -114,13 +113,13 @@ async def test_last_words_reach_the_group_once(app: App) -> None:
     assert app.dm.await_args.args[0] == 101
     app.bot.send_message = AsyncMock()  # type: ignore[method-assign]
     msg = _dm(101, "I was <the> doctor")
-    await botmod.on_last_words(msg)  # type: ignore[arg-type]
+    await game_handlers.on_last_words(msg, app)  # type: ignore[arg-type]
     posted = app.bot.send_message.await_args.args
     assert posted[0] == -100
     assert "&lt;the&gt;" in posted[1]
     msg.answer.assert_awaited_once()
     again = _dm(101, "one more")
-    await botmod.on_last_words(again)  # type: ignore[arg-type]
+    await game_handlers.on_last_words(again, app)  # type: ignore[arg-type]
     assert app.bot.send_message.await_count == 1
 
 
@@ -128,6 +127,6 @@ async def test_last_words_reach_the_group_once(app: App) -> None:
 async def test_late_or_uninvited_words_are_ignored(app: App) -> None:
     app.bot.send_message = AsyncMock()  # type: ignore[method-assign]
     app.pending_words[101] = (-100, "P1", time.time() - 1)
-    await botmod.on_last_words(_dm(101, "too late"))  # type: ignore[arg-type]
-    await botmod.on_last_words(_dm(555, "who am I"))  # type: ignore[arg-type]
+    await game_handlers.on_last_words(_dm(101, "too late"), app)  # type: ignore[arg-type]
+    await game_handlers.on_last_words(_dm(555, "who am I"), app)  # type: ignore[arg-type]
     app.bot.send_message.assert_not_awaited()

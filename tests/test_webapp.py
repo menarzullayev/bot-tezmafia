@@ -13,7 +13,6 @@ import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
 from tests.test_bot_e2e import FakeBot, _settings
-from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.chat.presentation import handlers as chat_handlers
 from tezmafia.modules.progress.domain.progress import ACHIEVEMENTS
@@ -44,7 +43,6 @@ async def app(tmp_path, monkeypatch):
     store = Store(f"sqlite+aiosqlite:///{tmp_path}/data/t.db")
     await store.init()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
-    botmod.app = application
     yield application
     await store.engine.dispose()
 
@@ -152,12 +150,12 @@ async def test_app_command_needs_a_public_url(app: App) -> None:
     msg = SimpleNamespace(
         chat=Chat(id=7, type=ChatType.PRIVATE), answer=AsyncMock(side_effect=lambda txt, **k: sent.append((txt, k)))
     )
-    await chat_handlers.cmd_app(msg, botmod.app)  # type: ignore[arg-type]
+    await chat_handlers.cmd_app(msg, app)  # type: ignore[arg-type]
     assert sent[-1][0] == t("uz", "app.error")
     app.settings.webapp_url = "https://mafia.example/"
-    await chat_handlers.cmd_app(msg, botmod.app)  # type: ignore[arg-type]
+    await chat_handlers.cmd_app(msg, app)  # type: ignore[arg-type]
     button = sent[-1][1]["reply_markup"].inline_keyboard[0][0]
     assert button.web_app.url == "https://mafia.example/"
     group = SimpleNamespace(chat=Chat(id=-1, type=ChatType.SUPERGROUP), answer=msg.answer)
-    await chat_handlers.cmd_app(group, botmod.app)  # type: ignore[arg-type]
+    await chat_handlers.cmd_app(group, app)  # type: ignore[arg-type]
     assert sent[-1][1]["reply_markup"].inline_keyboard[0][0].url.endswith("?start=app")

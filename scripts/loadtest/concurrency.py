@@ -29,6 +29,7 @@ from aiogram.types import Chat, User
 
 from scripts.loadtest.generate import FAKE_CHAT, FAKE_USER
 from scripts.loadtest.safety import DEFAULT_DB, checked_db
+from tezmafia.modules.game.presentation import handlers as game_handlers
 
 MAX_NIGHTS = 40
 
@@ -83,9 +84,9 @@ async def play_one(app, botmod, meter: Meter, chat_id: int, players: list[int], 
     from tezmafia.modules.game.domain.engine import Phase, set_lynch_vote, set_night_action, set_vote
 
     host = players[0]
-    await meter.time("cmd_mafia(open lobby)", botmod.cmd_mafia(msg(app.bot, host, chat_id, "/game")))
+    await meter.time("cmd_mafia(open lobby)", game_handlers.cmd_mafia(msg(app.bot, host, chat_id, "/game"), app))
     await asyncio.gather(
-        *(meter.time("cmd_join", botmod.cmd_join(msg(app.bot, u, chat_id, "/join"))) for u in players[1:])
+        *(meter.time("cmd_join", game_handlers.cmd_join(msg(app.bot, u, chat_id, "/join"), app)) for u in players[1:])
     )
     game = await app.store.active_in_chat(chat_id)
     if not game:
@@ -94,8 +95,8 @@ async def play_one(app, botmod, meter: Meter, chat_id: int, players: list[int], 
         *(
             meter.time(
                 "cmd_start(dm deep link)",
-                botmod.cmd_start(
-                    msg(app.bot, u, chat_id, f"/start g_{game.id}", True), SimpleNamespace(args=f"g_{game.id}")
+                game_handlers.cmd_start(
+                    msg(app.bot, u, chat_id, f"/start g_{game.id}", True), SimpleNamespace(args=f"g_{game.id}"), app
                 ),
             )
             for u in players
@@ -234,7 +235,6 @@ async def main() -> None:
     )
     store = Store(f"sqlite+aiosqlite:///{args.db}")
     app = App(settings, store, cast(Any, None))  # no live Bot in the load test
-    botmod.app = app
     rng = random.Random(42)
     report = []
     for n in [int(x) for x in args.steps.split(",")]:

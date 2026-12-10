@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
-from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import start
 from tezmafia.modules.progress.domain.progress import ACHIEVEMENTS, Outcome, earned, level_of, xp_for
@@ -22,7 +21,6 @@ async def app(tmp_path, monkeypatch):
     store = Store(f"sqlite+aiosqlite:///{tmp_path}/data/t.db")
     await store.init()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
-    botmod.app = application
     yield application
     await store.engine.dispose()
 

@@ -119,7 +119,6 @@ async def app(tmp_path, monkeypatch):
     await store.init()
     bot = FakeBot()
     application = App(_settings(), store, bot)  # type: ignore[arg-type]
-    botmod.app = application
     return application
 
 
@@ -275,7 +274,7 @@ async def test_recover_expired_gets_grace(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_recover_expired_day_vote_and_lonely_edges(app: App) -> None:
-    from tezmafia.bot import cb_night, cmd_start, cmd_startgame, cmd_status
+    from tezmafia.modules.game.presentation.handlers import cb_night, cmd_start, cmd_startgame, cmd_status
 
     g = _ready()
     g.phase = Phase.DAY
@@ -290,24 +289,25 @@ async def test_recover_expired_day_vote_and_lonely_edges(app: App) -> None:
     await app.recover()
 
     ghost = FakeMsg(_user(7777), Chat(id=7777, type=ChatType.PRIVATE), "/status", app.bot)
-    await cmd_status(ghost)
+    await cmd_status(ghost, app)
 
     host = _user(100)
     chat = Chat(id=-80, type=ChatType.GROUP, title="T")
-    await cmd_startgame(FakeMsg(host, chat, "/startgame", app.bot))
+    await cmd_startgame(FakeMsg(host, chat, "/startgame", app.bot), app)
     msg = FakeMsg(host, chat, "/mafia", app.bot)
-    from tezmafia.bot import cmd_mafia
+    from tezmafia.modules.game.presentation.handlers import cmd_mafia
 
-    await cmd_mafia(msg)
+    await cmd_mafia(msg, app)
     live = await app.store.active_in_chat(-80)
     assert live
-    await cmd_startgame(FakeMsg(host, chat, "/startgame", app.bot))
+    await cmd_startgame(FakeMsg(host, chat, "/startgame", app.bot), app)
 
     live.phase = Phase.NIGHT
     await app.persist(live)
     await cmd_start(
         FakeMsg(_user(8888), Chat(id=8888, type=ChatType.PRIVATE), f"/start g_{live.id}", app.bot),
         CommandObject(command="start", args=f"g_{live.id}"),
+        app,
     )
     await cb_night(
         SimpleNamespace(
@@ -315,7 +315,8 @@ async def test_recover_expired_day_vote_and_lonely_edges(app: App) -> None:
             data="nm:does-not-exist:1",
             message=FakeMsg(host, Chat(id=100, type=ChatType.PRIVATE), "x", app.bot),
             answer=AsyncMock(),
-        )
+        ),
+        app,
     )
     for gid in list(app.timers):
         app.cancel_timer(gid)
@@ -323,8 +324,8 @@ async def test_recover_expired_day_vote_and_lonely_edges(app: App) -> None:
 
 @pytest.mark.asyncio
 async def test_private_status_start_reason_and_vote_ok(app: App) -> None:
-    from tezmafia.bot import cb_vote, cmd_leave, cmd_startgame, cmd_status, cmd_vote
     from tezmafia.modules.game.domain.engine import set_vote
+    from tezmafia.modules.game.presentation.handlers import cb_vote, cmd_leave, cmd_startgame, cmd_status, cmd_vote
     from tezmafia.modules.progress.presentation.handlers import cb_role_card, cmd_roles
 
     chat = Chat(id=-4243, type=ChatType.GROUP, title="V")
@@ -336,9 +337,9 @@ async def test_private_status_start_reason_and_vote_ok(app: App) -> None:
     assert loaded
     assert loaded.host_id == 4242
     assert len(loaded.players) == 1
-    await cmd_status(FakeMsg(host, Chat(id=4242, type=ChatType.PRIVATE), "/status", app.bot))
+    await cmd_status(FakeMsg(host, Chat(id=4242, type=ChatType.PRIVATE), "/status", app.bot), app)
     start_msg = FakeMsg(host, chat, "/startgame", app.bot)
-    await cmd_startgame(start_msg)
+    await cmd_startgame(start_msg, app)
     assert start_msg.answers, "startgame should refuse too_few"
 
     for i in range(1, 5):
@@ -347,7 +348,7 @@ async def test_private_status_start_reason_and_vote_ok(app: App) -> None:
     mark_dm_ok(g, 4242)
     await app.persist(g)
     go = FakeMsg(host, chat, "/startgame", app.bot)
-    await cmd_startgame(go)
+    await cmd_startgame(go, app)
     live = await app.store.active_in_chat(-4243)
     assert live
     assert live.phase in {Phase.NIGHT, Phase.DAY, Phase.FINISHED}
@@ -360,6 +361,7 @@ async def test_private_status_start_reason_and_vote_ok(app: App) -> None:
     await cmd_vote(
         FakeMsg(voter, chat, "/vote 1", app.bot),
         CommandObject(command="vote", args="1"),
+        app,
     )
     set_vote(g, 4243, None)
     await app.persist(g)
@@ -369,9 +371,10 @@ async def test_private_status_start_reason_and_vote_ok(app: App) -> None:
             data=f"v:{g.id}:1",
             message=FakeMsg(voter, chat, "x", app.bot),
             answer=AsyncMock(),
-        )
+        ),
+        app,
     )
-    await cmd_roles(FakeMsg(host, chat, "/roles", app.bot), botmod.app)
+    await cmd_roles(FakeMsg(host, chat, "/roles", app.bot), app)
     await cb_role_card(
         SimpleNamespace(
             from_user=host,
@@ -379,19 +382,20 @@ async def test_private_status_start_reason_and_vote_ok(app: App) -> None:
             message=FakeMsg(host, chat, "x", app.bot),
             answer=AsyncMock(),
         ),
-        botmod.app,
+        app,
     )
     g3 = new_game(-4244, 4242)
     join(g3, 4242, "Host", "host4242")
     await app.persist(g3)
-    await cmd_leave(FakeMsg(host, Chat(id=-4244, type=ChatType.GROUP, title="L"), "/leave", app.bot))
+    await cmd_leave(FakeMsg(host, Chat(id=-4244, type=ChatType.GROUP, title="L"), "/leave", app.bot), app)
     for gid in list(app.timers):
         app.cancel_timer(gid)
 
 
 @pytest.mark.asyncio
 async def test_all_command_and_callback_edges(app: App) -> None:
-    from tezmafia.bot import (
+    from tezmafia.modules.chat.presentation.handlers import cmd_help
+    from tezmafia.modules.game.presentation.handlers import (
         cb_leave,
         cb_night,
         cb_start,
@@ -406,7 +410,6 @@ async def test_all_command_and_callback_edges(app: App) -> None:
         cmd_status,
         cmd_vote,
     )
-    from tezmafia.modules.chat.presentation.handlers import cmd_help
 
     host = _user(100)
     other = _user(999)
@@ -414,37 +417,37 @@ async def test_all_command_and_callback_edges(app: App) -> None:
     priv = Chat(id=100, type=ChatType.PRIVATE)
     bot = app.bot
     msg = FakeMsg(host, chat, "/mafia", bot)
-    await cmd_mafia(FakeMsg(None, chat, "/mafia", bot))
-    await cmd_mafia(msg)
-    await cmd_mafia(msg)  # existing lobby refresh
+    await cmd_mafia(FakeMsg(None, chat, "/mafia", bot), app)
+    await cmd_mafia(msg, app)
+    await cmd_mafia(msg, app)  # existing lobby refresh
     g = await app.store.active_in_chat(-80)
     assert g
 
-    await cmd_join(FakeMsg(None, chat, "/join", bot))
-    await cmd_join(FakeMsg(host, Chat(id=100, type=ChatType.PRIVATE), "/join", bot))
+    await cmd_join(FakeMsg(None, chat, "/join", bot), app)
+    await cmd_join(FakeMsg(host, Chat(id=100, type=ChatType.PRIVATE), "/join", bot), app)
     empty = FakeMsg(host, Chat(id=-81, type=ChatType.GROUP, title="E"), "/join", bot)
-    await cmd_join(empty)
+    await cmd_join(empty, app)
 
     g.max_players = 1
     await app.persist(g)
-    await cmd_join(FakeMsg(_user(101), chat, "/join", bot))
+    await cmd_join(FakeMsg(_user(101), chat, "/join", bot), app)
 
-    await cmd_cancel(FakeMsg(None, chat, "/cancel", bot))
-    await cmd_cancel(FakeMsg(host, Chat(id=100, type=ChatType.PRIVATE), "/cancel", bot))
-    await cmd_cancel(FakeMsg(other, chat, "/cancel", bot))
-    await cmd_cancel(FakeMsg(host, Chat(id=-81, type=ChatType.GROUP, title="E"), "/cancel", bot))
-    await cmd_cancel(FakeMsg(host, chat, "/cancel", bot))
+    await cmd_cancel(FakeMsg(None, chat, "/cancel", bot), app)
+    await cmd_cancel(FakeMsg(host, Chat(id=100, type=ChatType.PRIVATE), "/cancel", bot), app)
+    await cmd_cancel(FakeMsg(other, chat, "/cancel", bot), app)
+    await cmd_cancel(FakeMsg(host, Chat(id=-81, type=ChatType.GROUP, title="E"), "/cancel", bot), app)
+    await cmd_cancel(FakeMsg(host, chat, "/cancel", bot), app)
 
-    await cmd_status(FakeMsg(host, Chat(id=-81, type=ChatType.GROUP, title="E"), "/status", bot))
-    await cmd_status(FakeMsg(host, priv, "/status", bot))
-    await cmd_mafia(msg)
+    await cmd_status(FakeMsg(host, Chat(id=-81, type=ChatType.GROUP, title="E"), "/status", bot), app)
+    await cmd_status(FakeMsg(host, priv, "/status", bot), app)
+    await cmd_mafia(msg, app)
     g = await app.store.active_in_chat(-80)
     assert g
-    await cmd_status(FakeMsg(host, chat, "/status", bot))
+    await cmd_status(FakeMsg(host, chat, "/status", bot), app)
     g.phase = Phase.DAY
     await app.persist(g)
-    await cmd_status(FakeMsg(host, chat, "/status", bot))
-    await cmd_mafia(msg)  # existing not-lobby
+    await cmd_status(FakeMsg(host, chat, "/status", bot), app)
+    await cmd_mafia(msg, app)  # existing not-lobby
     g.phase = Phase.LOBBY
     await app.persist(g)
 
@@ -452,50 +455,54 @@ async def test_all_command_and_callback_edges(app: App) -> None:
     rich_fail.bot = SimpleNamespace(
         send_rich_message=AsyncMock(side_effect=TelegramAPIError(method=MagicMock(), message="no"))
     )
-    await cmd_help(rich_fail, botmod.app)
+    await cmd_help(rich_fail, app)
 
-    await cmd_startgame(FakeMsg(None, chat, "/startgame", bot))
-    await cmd_startgame(FakeMsg(host, priv, "/startgame", bot))
-    await cmd_startgame(FakeMsg(host, Chat(id=-81, type=ChatType.GROUP, title="E"), "/startgame", bot))
-    await cmd_startgame(FakeMsg(other, chat, "/startgame", bot))
-    await cmd_startgame(FakeMsg(host, chat, "/startgame", bot))  # too_few
+    await cmd_startgame(FakeMsg(None, chat, "/startgame", bot), app)
+    await cmd_startgame(FakeMsg(host, priv, "/startgame", bot), app)
+    await cmd_startgame(FakeMsg(host, Chat(id=-81, type=ChatType.GROUP, title="E"), "/startgame", bot), app)
+    await cmd_startgame(FakeMsg(other, chat, "/startgame", bot), app)
+    await cmd_startgame(FakeMsg(host, chat, "/startgame", bot), app)  # too_few
 
-    await cmd_action(FakeMsg(host, chat, "/action 1", bot), CommandObject(command="action", args="1"))
-    await cmd_action(FakeMsg(host, priv, "/action x", bot), CommandObject(command="action", args="x"))
-    await cmd_action(FakeMsg(host, priv, "/action 1", bot), CommandObject(command="action", args="1"))
+    await cmd_action(FakeMsg(host, chat, "/action 1", bot), CommandObject(command="action", args="1"), app)
+    await cmd_action(FakeMsg(host, priv, "/action x", bot), CommandObject(command="action", args="x"), app)
+    await cmd_action(FakeMsg(host, priv, "/action 1", bot), CommandObject(command="action", args="1"), app)
 
-    await cmd_vote(FakeMsg(None, chat, "/vote 1", bot), CommandObject(command="vote", args="1"))
-    await cmd_vote(FakeMsg(host, chat, "/vote x", bot), CommandObject(command="vote", args="x"))
+    await cmd_vote(FakeMsg(None, chat, "/vote 1", bot), CommandObject(command="vote", args="1"), app)
+    await cmd_vote(FakeMsg(host, chat, "/vote x", bot), CommandObject(command="vote", args="x"), app)
     await cmd_vote(
         FakeMsg(host, Chat(id=-81, type=ChatType.GROUP, title="E"), "/vote 1", bot),
         CommandObject(command="vote", args="1"),
+        app,
     )
-    await cmd_vote(FakeMsg(host, chat, "/vote 1", bot), CommandObject(command="vote", args="1"))
-    await cmd_vote(FakeMsg(host, priv, "/vote 1", bot), CommandObject(command="vote", args="1"))
+    await cmd_vote(FakeMsg(host, chat, "/vote 1", bot), CommandObject(command="vote", args="1"), app)
+    await cmd_vote(FakeMsg(host, priv, "/vote 1", bot), CommandObject(command="vote", args="1"), app)
 
-    await cmd_start(FakeMsg(None, priv, "/start", bot), CommandObject(command="start", args=""))
-    await cmd_start(FakeMsg(host, chat, "/start", bot), CommandObject(command="start", args=""))
-    await cmd_start(FakeMsg(host, priv, "/start", bot), CommandObject(command="start", args=""))
-    await cmd_start(FakeMsg(other, priv, f"/start g_{g.id}", bot), CommandObject(command="start", args=f"g_{g.id}"))
+    await cmd_start(FakeMsg(None, priv, "/start", bot), CommandObject(command="start", args=""), app)
+    await cmd_start(FakeMsg(host, chat, "/start", bot), CommandObject(command="start", args=""), app)
+    await cmd_start(FakeMsg(host, priv, "/start", bot), CommandObject(command="start", args=""), app)
+    await cmd_start(
+        FakeMsg(other, priv, f"/start g_{g.id}", bot), CommandObject(command="start", args=f"g_{g.id}"), app
+    )
 
     q = SimpleNamespace(from_user=None, data=None, message=msg, answer=AsyncMock())
-    await cb_start(q)
-    await cb_leave(q)
-    await cb_night(q)
-    await cb_vote(q)
-    await cb_vote_clear(q)
+    await cb_start(q, app)
+    await cb_leave(q, app)
+    await cb_night(q, app)
+    await cb_vote(q, app)
+    await cb_vote_clear(q, app)
     q = SimpleNamespace(from_user=other, data=f"s:{g.id}", message=msg, answer=AsyncMock())
-    await cb_start(q)
+    await cb_start(q, app)
     q = SimpleNamespace(from_user=host, data=f"s:{g.id}", message=msg, answer=AsyncMock())
-    await cb_start(q)  # too_few
-    await cb_leave(SimpleNamespace(from_user=host, data=f"l:{g.id}", message=msg, answer=AsyncMock()))
+    await cb_start(q, app)  # too_few
+    await cb_leave(SimpleNamespace(from_user=host, data=f"l:{g.id}", message=msg, answer=AsyncMock()), app)
     await cb_night(
         SimpleNamespace(
             from_user=host,
             data=f"nm:{g.id}:1",
             message=FakeMsg(host, chat, "x", bot),
             answer=AsyncMock(),
-        )
+        ),
+        app,
     )
     await cb_night(
         SimpleNamespace(
@@ -503,10 +510,11 @@ async def test_all_command_and_callback_edges(app: App) -> None:
             data=f"nm:{g.id}:1",
             message=FakeMsg(host, priv, "x", bot),
             answer=AsyncMock(),
-        )
+        ),
+        app,
     )
-    await cb_vote(SimpleNamespace(from_user=host, data=f"v:{g.id}:1", message=msg, answer=AsyncMock()))
-    await cb_vote_clear(SimpleNamespace(from_user=host, data=f"vx:{g.id}", message=msg, answer=AsyncMock()))
+    await cb_vote(SimpleNamespace(from_user=host, data=f"v:{g.id}:1", message=msg, answer=AsyncMock()), app)
+    await cb_vote_clear(SimpleNamespace(from_user=host, data=f"vx:{g.id}", message=msg, answer=AsyncMock()), app)
 
 
 @pytest.mark.asyncio
@@ -608,9 +616,9 @@ async def test_assert_polling_contract_ok_and_rejects_webhook() -> None:
 
 @pytest.mark.asyncio
 async def test_parity_commands_and_lynch(app: App) -> None:
-    from tezmafia.bot import cb_lynch, cmd_extend, cmd_next, night_delete
     from tezmafia.modules.chat.presentation.handlers import cb_lang, cb_menu, cmd_chats, cmd_settings
     from tezmafia.modules.game.domain.engine import Phase, begin_night, begin_voting, set_vote
+    from tezmafia.modules.game.presentation.handlers import cb_lynch, cmd_extend, cmd_next, night_delete
     from tezmafia.modules.progress.presentation.handlers import cmd_profile, cmd_top
     from tezmafia.modules.shop.presentation.handlers import cb_buy, cmd_buy, cmd_shop
 
@@ -619,22 +627,20 @@ async def test_parity_commands_and_lynch(app: App) -> None:
     g = new_game(-5001, 4242)
     join(g, 4242, "Host", "host4242")
     await app.persist(g)
-    await cmd_extend(FakeMsg(host, chat, "/extend", app.bot))
-    await cmd_extend(FakeMsg(host, Chat(id=1, type=ChatType.PRIVATE), "/extend", app.bot))
-    await cmd_top(FakeMsg(host, chat, "/top", app.bot), botmod.app)
-    await cmd_profile(FakeMsg(host, chat, "/profile", app.bot), botmod.app)
-    await cmd_shop(FakeMsg(host, chat, "/shop", app.bot), botmod.app)
-    await cmd_buy(FakeMsg(host, chat, "/buy", app.bot), CommandObject(command="buy", args=""), botmod.app)
-    await cmd_buy(FakeMsg(host, chat, "/buy yoq", app.bot), CommandObject(command="buy", args="yoq"), botmod.app)
-    await cmd_buy(
-        FakeMsg(host, chat, "/buy role yoq", app.bot), CommandObject(command="buy", args="role yoq"), botmod.app
-    )
+    await cmd_extend(FakeMsg(host, chat, "/extend", app.bot), app)
+    await cmd_extend(FakeMsg(host, Chat(id=1, type=ChatType.PRIVATE), "/extend", app.bot), app)
+    await cmd_top(FakeMsg(host, chat, "/top", app.bot), app)
+    await cmd_profile(FakeMsg(host, chat, "/profile", app.bot), app)
+    await cmd_shop(FakeMsg(host, chat, "/shop", app.bot), app)
+    await cmd_buy(FakeMsg(host, chat, "/buy", app.bot), CommandObject(command="buy", args=""), app)
+    await cmd_buy(FakeMsg(host, chat, "/buy yoq", app.bot), CommandObject(command="buy", args="yoq"), app)
+    await cmd_buy(FakeMsg(host, chat, "/buy role yoq", app.bot), CommandObject(command="buy", args="role yoq"), app)
     await app.store.credit_wallet(4242, "Host", coins=60)
-    await cmd_buy(FakeMsg(host, chat, "/buy maska", app.bot), CommandObject(command="buy", args="maska"), botmod.app)
+    await cmd_buy(FakeMsg(host, chat, "/buy maska", app.bot), CommandObject(command="buy", args="maska"), app)
     await cmd_buy(
         FakeMsg(host, chat, "/buy role komissar", app.bot),
         CommandObject(command="buy", args="role komissar"),
-        botmod.app,
+        app,
     )
     await cb_menu(
         SimpleNamespace(
@@ -643,7 +649,7 @@ async def test_parity_commands_and_lynch(app: App) -> None:
             message=FakeMsg(host, chat, "x", app.bot),
             answer=AsyncMock(),
         ),
-        botmod.app,
+        app,
     )
     await cb_menu(
         SimpleNamespace(
@@ -652,7 +658,7 @@ async def test_parity_commands_and_lynch(app: App) -> None:
             message=FakeMsg(host, chat, "x", app.bot),
             answer=AsyncMock(),
         ),
-        botmod.app,
+        app,
     )
     await cb_menu(
         SimpleNamespace(
@@ -661,7 +667,7 @@ async def test_parity_commands_and_lynch(app: App) -> None:
             message=FakeMsg(host, chat, "x", app.bot),
             answer=AsyncMock(),
         ),
-        botmod.app,
+        app,
     )
     await cb_menu(
         SimpleNamespace(
@@ -670,9 +676,9 @@ async def test_parity_commands_and_lynch(app: App) -> None:
             message=FakeMsg(host, chat, "x", app.bot),
             answer=AsyncMock(),
         ),
-        botmod.app,
+        app,
     )
-    await cb_menu(SimpleNamespace(from_user=host, data="m:shop", message=None, answer=AsyncMock()), botmod.app)
+    await cb_menu(SimpleNamespace(from_user=host, data="m:shop", message=None, answer=AsyncMock()), app)
     await cb_buy(
         SimpleNamespace(
             from_user=host,
@@ -680,7 +686,7 @@ async def test_parity_commands_and_lynch(app: App) -> None:
             message=FakeMsg(host, chat, "x", app.bot),
             answer=AsyncMock(),
         ),
-        botmod.app,
+        app,
     )
     await app.store.credit_wallet(4242, "Host", coins=40)
     await cb_buy(
@@ -690,7 +696,7 @@ async def test_parity_commands_and_lynch(app: App) -> None:
             message=FakeMsg(host, chat, "x", app.bot),
             answer=AsyncMock(),
         ),
-        botmod.app,
+        app,
     )
     await cb_menu(
         SimpleNamespace(
@@ -699,22 +705,22 @@ async def test_parity_commands_and_lynch(app: App) -> None:
             message=FakeMsg(host, chat, "x", app.bot),
             answer=AsyncMock(),
         ),
-        botmod.app,
+        app,
     )
-    await cmd_chats(FakeMsg(host, chat, "/chats", app.bot), botmod.app)
-    await cmd_settings(FakeMsg(host, chat, "/settings", app.bot), botmod.app)
+    await cmd_chats(FakeMsg(host, chat, "/chats", app.bot), app)
+    await cmd_settings(FakeMsg(host, chat, "/settings", app.bot), app)
     lang_query = SimpleNamespace(
         data="lang:ru", from_user=host, message=FakeMsg(host, chat, "x", app.bot), answer=AsyncMock()
     )
-    await cb_lang(lang_query, botmod.app)
+    await cb_lang(lang_query, app)
     assert await app.store.get_lang(chat.id) == "uz"  # the host is not a group admin
     assert lang_query.answer.await_args.kwargs.get("show_alert") is True
     app.bot.get_chat_member = AsyncMock(return_value=SimpleNamespace(status="administrator"))
-    await cb_lang(lang_query, botmod.app)
+    await cb_lang(lang_query, app)
     assert await app.store.get_lang(chat.id) == "ru"
     app.bot.get_chat_member = FakeBot.get_chat_member.__get__(app.bot, FakeBot)
-    await cmd_next(FakeMsg(host, chat, "/next", app.bot))
-    await cmd_next(FakeMsg(User(id=9, is_bot=False, first_name="X"), chat, "/next", app.bot))
+    await cmd_next(FakeMsg(host, chat, "/next", app.bot), app)
+    await cmd_next(FakeMsg(User(id=9, is_bot=False, first_name="X"), chat, "/next", app.bot), app)
 
     for i in range(1, 5):
         join(g, 4242 + i, f"P{i}", f"p{i}")
@@ -735,12 +741,14 @@ async def test_parity_commands_and_lynch(app: App) -> None:
             data=f"ly:{live.id}:1",
             message=FakeMsg(host, chat, "x", app.bot),
             answer=AsyncMock(),
-        )
+        ),
+        app,
     )
     await cb_lynch(
         SimpleNamespace(
             from_user=host, data="ly:missing:1", message=FakeMsg(host, chat, "x", app.bot), answer=AsyncMock()
-        )
+        ),
+        app,
     )
     await app._timed_resolve_lynch(live.id)
     await app._timed_resolve_lynch("missing")
@@ -757,9 +765,9 @@ async def test_parity_commands_and_lynch(app: App) -> None:
         mark_dm_ok(g3, 4242 + i)
     g3.phase = Phase.NIGHT
     await app.persist(g3)
-    await night_delete(FakeMsg(host, Chat(id=-5003, type=ChatType.GROUP, title="N"), "gap", app.bot))
-    await night_delete(FakeMsg(host, Chat(id=-5003, type=ChatType.GROUP, title="N"), "/status", app.bot))
-    await cmd_next(FakeMsg(host, Chat(id=-5003, type=ChatType.GROUP, title="N"), "/next", app.bot))
+    await night_delete(FakeMsg(host, Chat(id=-5003, type=ChatType.GROUP, title="N"), "gap", app.bot), app)
+    await night_delete(FakeMsg(host, Chat(id=-5003, type=ChatType.GROUP, title="N"), "/status", app.bot), app)
+    await cmd_next(FakeMsg(host, Chat(id=-5003, type=ChatType.GROUP, title="N"), "/next", app.bot), app)
 
     await app.store.bump_stat(1, "A", True)
     await app.store.bump_stat(1, "A", False)

@@ -12,7 +12,6 @@ from aiogram.enums import ChatType
 from aiogram.types import Chat, User
 
 from tests.test_bot_e2e import FakeBot, FakeMsg, _settings
-from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import (
     Phase,
@@ -30,6 +29,7 @@ from tezmafia.modules.game.domain.engine import (
     new_game,
     start,
 )
+from tezmafia.modules.game.presentation import handlers as game_handlers
 from tezmafia.modules.social.domain.social import reward_tier, week_key
 from tezmafia.runtime.store import Store
 from tezmafia.shared.i18n import t
@@ -42,7 +42,6 @@ async def app(tmp_path, monkeypatch):
     store = Store(f"sqlite+aiosqlite:///{tmp_path}/data/t.db")
     await store.init()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
-    botmod.app = application
     yield application
     for task in application.timers.values():
         task.cancel()
@@ -162,9 +161,9 @@ async def test_addbot_is_for_the_host_and_fills_the_lobby(app: App) -> None:
         m.answer = AsyncMock(side_effect=lambda text, **k: sent.append(text))  # type: ignore[method-assign]
         return m
 
-    await botmod.cmd_addbot(msg(555), SimpleNamespace(args="4"))  # type: ignore[arg-type]
+    await game_handlers.cmd_addbot(msg(555), SimpleNamespace(args="4"), app)  # type: ignore[arg-type]
     assert sent[-1] == t("uz", "next.host_only")
-    await botmod.cmd_addbot(msg(100), SimpleNamespace(args="4"))  # type: ignore[arg-type]
+    await game_handlers.cmd_addbot(msg(100), SimpleNamespace(args="4"), app)  # type: ignore[arg-type]
     lobby = await app.store.active_in_chat(-100)
     assert len(lobby.players) == 5
     assert sum(is_bot(p.user_id) for p in lobby.players) == 4

@@ -12,10 +12,10 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import Chat
 
 from tests.test_bot_e2e import FakeBot, _ready_game, _settings
-from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.activity.infrastructure.analytics import ActivityMiddleware, channel_of
 from tezmafia.modules.game.domain.engine import Phase, begin_night, join, new_game, start
+from tezmafia.modules.game.presentation import handlers as game_handlers
 from tezmafia.modules.game.presentation import texts as game_texts
 from tezmafia.modules.game.presentation.keyboards import lobby_kb, my_role_kb
 from tezmafia.runtime.store import Store
@@ -30,7 +30,6 @@ async def app(tmp_path, monkeypatch):
     store = Store(f"sqlite+aiosqlite:///{tmp_path}/data/t.db")
     await store.init()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
-    botmod.app = application
     yield application
     for task in application.timers.values():
         task.cancel()
@@ -54,7 +53,7 @@ async def test_my_role_is_sent_as_ephemeral(app: App) -> None:
     await app.persist(g)
     app.bot.send_message = AsyncMock()  # type: ignore[method-assign]
     q = _role_query(g.id, 101)
-    await botmod.cb_my_role(q)  # type: ignore[arg-type]
+    await game_handlers.cb_my_role(q, app)  # type: ignore[arg-type]
     kwargs = app.bot.send_message.await_args.kwargs
     eph = kwargs["ephemeral_message_parameters"]
     assert eph.receiver_user_id == 101
@@ -70,7 +69,7 @@ async def test_my_role_falls_back_to_private_alert(app: App) -> None:
     await app.persist(g)
     app.bot.send_message = AsyncMock(side_effect=TelegramBadRequest(method=MagicMock(), message="no"))  # type: ignore[method-assign]
     q = _role_query(g.id, 101)
-    await botmod.cb_my_role(q)  # type: ignore[arg-type]
+    await game_handlers.cb_my_role(q, app)  # type: ignore[arg-type]
     assert q.answer.await_args.kwargs["show_alert"] is True
     assert q.answer.await_args.args[0].startswith("🔒")
 
@@ -82,7 +81,7 @@ async def test_my_role_refuses_spectators(app: App) -> None:
     await app.persist(g)
     app.bot.send_message = AsyncMock()  # type: ignore[method-assign]
     q = _role_query(g.id, 999)
-    await botmod.cb_my_role(q)  # type: ignore[arg-type]
+    await game_handlers.cb_my_role(q, app)  # type: ignore[arg-type]
     app.bot.send_message.assert_not_awaited()
     assert q.answer.await_args.args[0] == t("uz", "role.not_playing")
 
@@ -155,12 +154,12 @@ def _member_update(old: str, new: str, chat_id: int = -100) -> SimpleNamespace:
 @pytest.mark.asyncio
 async def test_added_to_group_sends_welcome_with_admin_hint(app: App) -> None:
     app.bot.send_message = AsyncMock()  # type: ignore[method-assign]
-    await botmod.on_my_member(_member_update("left", "member"))  # type: ignore[arg-type]
+    await game_handlers.on_my_member(_member_update("left", "member"), app)  # type: ignore[arg-type]
     text = app.bot.send_message.await_args.args[1]
     assert t("uz", "group.welcome") in text
     assert t("uz", "group.need_admin") in text
     app.bot.send_message.reset_mock()
-    await botmod.on_my_member(_member_update("kicked", "administrator"))  # type: ignore[arg-type]
+    await game_handlers.on_my_member(_member_update("kicked", "administrator"), app)  # type: ignore[arg-type]
     assert t("uz", "group.need_admin") not in app.bot.send_message.await_args.args[1]
 
 
@@ -169,7 +168,7 @@ async def test_removed_from_group_cancels_the_table(app: App) -> None:
     g = _ready_game()
     begin_night(g, time.time(), 45)
     await app.persist(g)
-    await botmod.on_my_member(_member_update("member", "kicked"))  # type: ignore[arg-type]
+    await game_handlers.on_my_member(_member_update("member", "kicked"), app)  # type: ignore[arg-type]
     assert (await app.store.load(g.id)).phase == Phase.FINISHED
 
 

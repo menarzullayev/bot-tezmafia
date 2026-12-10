@@ -19,7 +19,6 @@ from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, Teleg
 from aiogram.filters import CommandObject
 from aiogram.types import Chat, User
 
-from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import (
     Phase,
@@ -157,7 +156,6 @@ async def _app(tmp_path, monkeypatch) -> App:
     await store.init()
     bot = FakeBot()
     application = App(_settings(), store, bot)
-    botmod.app = application
     return application
 
 
@@ -200,7 +198,7 @@ async def qa_02(tmp, mp):
 
 
 async def qa_03(tmp, mp):
-    from tezmafia.bot import cmd_status
+    from tezmafia.modules.game.presentation.handlers import cmd_status
 
     app = await _app(tmp, mp)
     g = _ready(5)
@@ -208,7 +206,7 @@ async def qa_03(tmp, mp):
     user = User(id=100, is_bot=False, first_name="H")
     chat = Chat(id=-10, type=ChatType.GROUP, title="T")
     msg = FakeMsg(user, chat, "/status", app.bot)
-    await cmd_status(msg)
+    await cmd_status(msg, app)
     assert msg.answers or any(c[0] == "send_message" for c in app.bot.calls)
 
 
@@ -418,7 +416,7 @@ async def qa_22(tmp, mp):
 
 
 async def qa_23(tmp, mp):
-    from tezmafia.bot import cb_vote
+    from tezmafia.modules.game.presentation.handlers import cb_vote
 
     app = await _app(tmp, mp)
     g = _mafia_vote_game()
@@ -429,7 +427,7 @@ async def qa_23(tmp, mp):
         message=FakeMsg(User(id=101, is_bot=False, first_name="P1"), Chat(id=-10, type=ChatType.GROUP), "x", app.bot),
         answer=AsyncMock(),
     )
-    await cb_vote(q)
+    await cb_vote(q, app)
     live = await app.store.load(g.id)
     assert live
     assert live.by_user(101)
@@ -459,7 +457,7 @@ async def qa_24(tmp, mp):
 
 
 async def qa_25(tmp, mp):
-    from tezmafia.bot import night_delete
+    from tezmafia.modules.game.presentation.handlers import night_delete
 
     app = await _app(tmp, mp)
     g = _ready(5)
@@ -469,19 +467,19 @@ async def qa_25(tmp, mp):
     user = User(id=100, is_bot=False, first_name="H")
     chat = Chat(id=g.chat_id, type=ChatType.GROUP, title="T")
     msg = FakeMsg(user, chat, "gap", app.bot)
-    await night_delete(msg)
+    await night_delete(msg, app)
     assert ("delete",) in msg.answers
 
 
 async def qa_26(tmp, mp):
-    from tezmafia.bot import cmd_start
+    from tezmafia.modules.game.presentation.handlers import cmd_start
 
     app = await _app(tmp, mp)
     g = _ready(5)
     await app.persist(g)
     extra = User(id=999, is_bot=False, first_name="N")
     priv = FakeMsg(extra, Chat(id=999, type=ChatType.PRIVATE), f"/start g_{g.id}", app.bot)
-    await cmd_start(priv, CommandObject(command="start", args=f"g_{g.id}"))
+    await cmd_start(priv, CommandObject(command="start", args=f"g_{g.id}"), app)
     live = await app.store.load(g.id)
     assert live
     assert live.by_user(999)
@@ -494,7 +492,7 @@ async def qa_27(tmp, mp):
 
 
 async def qa_28(tmp, mp):
-    from tezmafia.bot import cmd_action
+    from tezmafia.modules.game.presentation.handlers import cmd_action
 
     app = await _app(tmp, mp)
     g = _ready(5)
@@ -507,7 +505,7 @@ async def qa_28(tmp, mp):
         "/action 2",
         app.bot,
     )
-    await cmd_action(group, CommandObject(command="action", args="2"))
+    await cmd_action(group, CommandObject(command="action", args="2"), app)
     assert g.players[0].night_action is None
 
 
@@ -541,16 +539,16 @@ async def qa_32(tmp, mp):
 
 
 async def qa_33(tmp, mp):
-    from tezmafia.bot import cb_vote
+    from tezmafia.modules.game.presentation.handlers import cb_vote
 
-    await _app(tmp, mp)
+    app = await _app(tmp, mp)
     q = SimpleNamespace(
         from_user=User(id=1, is_bot=False, first_name="X"),
         data="v:not-a-game:1",
         message=None,
         answer=AsyncMock(),
     )
-    await cb_vote(q)
+    await cb_vote(q, app)
 
 
 async def qa_34(tmp, mp):
@@ -888,20 +886,20 @@ async def qa_72(tmp, mp):
 
 
 async def qa_73(tmp, mp):
-    from tezmafia.bot import cb_night, cb_vote
+    from tezmafia.modules.game.presentation.handlers import cb_night, cb_vote
 
-    await _app(tmp, mp)
+    app = await _app(tmp, mp)
     rng = random.Random(9)
     for raw in [rng.randbytes(8).hex(), "::::", "v:", "nm:x:999", ""]:
         q = SimpleNamespace(
             from_user=User(id=1, is_bot=False, first_name="X"), data=raw or "v:x:1", message=None, answer=AsyncMock()
         )
         try:
-            await cb_vote(q)
+            await cb_vote(q, app)
         except Exception:
             pass
         try:
-            await cb_night(q)
+            await cb_night(q, app)
         except Exception:
             pass
 
@@ -1139,7 +1137,6 @@ async def qa_98(tmp, mp):
     await app.start_game(g)
     gid = g.id
     app2 = App(_settings(), app.store, FakeBot())
-    botmod.app = app2
     await app2.recover()
     live = await app2.store.load(gid)
     assert live
@@ -1147,7 +1144,7 @@ async def qa_98(tmp, mp):
 
 
 async def qa_99(tmp, mp):
-    from tezmafia.bot import cb_vote
+    from tezmafia.modules.game.presentation.handlers import cb_vote
 
     app = await _app(tmp, mp)
     g = _mafia_vote_game()
@@ -1160,7 +1157,8 @@ async def qa_99(tmp, mp):
                 data=f"v:{g.id}:1",
                 message=FakeMsg(user, Chat(id=-10, type=ChatType.GROUP), "x", app.bot),
                 answer=AsyncMock(),
-            )
+            ),
+            app,
         )
     live = await app.store.load(g.id)
     assert live.by_user(101).vote == 1

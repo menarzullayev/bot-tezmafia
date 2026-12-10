@@ -10,9 +10,9 @@ import pytest
 from aiogram.enums import ChatMemberStatus, ChatType
 
 from tests.test_bot_e2e import FakeBot, FakeMsg, _ready_game, _settings
-from tezmafia import bot as botmod
 from tezmafia.bot import App
 from tezmafia.modules.game.domain.engine import Phase, start
+from tezmafia.modules.game.presentation import handlers as game_handlers
 from tezmafia.modules.social.domain.social import FOUNDER_COINS, FOUNDER_GEMS, FOUNDER_MAX_GROUPS
 from tezmafia.modules.stats.presentation import handlers as stats_handlers
 from tezmafia.runtime.store import Store
@@ -28,7 +28,6 @@ async def app(tmp_path, monkeypatch):
     store = Store(f"sqlite+aiosqlite:///{tmp_path}/data/t.db")
     await store.init()
     application = App(_settings(), store, FakeBot())  # type: ignore[arg-type]
-    botmod.app = application
     application.dm = AsyncMock(return_value=True)  # type: ignore[method-assign]
     yield application
     for task in application.timers.values():
@@ -55,8 +54,8 @@ def _joined(chat_id: int, user_id: int) -> SimpleNamespace:
 
 @pytest.mark.asyncio
 async def test_founder_paid_once_after_first_full_game(app: App) -> None:
-    await botmod.on_my_member(_joined(-10, 77))  # type: ignore[arg-type]
-    await botmod.on_my_member(_joined(-10, 88))  # a re-add by someone else keeps the first founder
+    await game_handlers.on_my_member(_joined(-10, 77), app)  # type: ignore[arg-type]
+    await game_handlers.on_my_member(_joined(-10, 88), app)  # a re-add by someone else keeps the first founder
     small = _finished(-10)
     small.players = small.players[:4]
     await app.record_stats(small)  # too small: no reward yet
@@ -138,7 +137,7 @@ async def test_weekly_command_is_owner_only(app: App) -> None:
             User(id=uid, is_bot=False, first_name="U"), Chat(id=uid, type=ChatType.PRIVATE), "/weekly", app.bot
         )
         msg.answer = AsyncMock(side_effect=lambda text, **k: sent.append(text))  # type: ignore[method-assign]
-        await stats_handlers.cmd_weekly(msg, SimpleNamespace(args=None), botmod.app)  # type: ignore[arg-type]
+        await stats_handlers.cmd_weekly(msg, SimpleNamespace(args=None), app)  # type: ignore[arg-type]
     assert len(sent) == 1
     assert t("uz", "funnel.title") in sent[0]
 
