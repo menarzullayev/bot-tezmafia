@@ -207,9 +207,12 @@ def test_password_in_url_is_redacted() -> None:
     assert "[password]" in cleaned
 
 
-def test_empty_dsn_turns_error_reporting_off() -> None:
-    errors.init_error_reporting("", "test", TOKEN)
-    assert sentry_sdk.get_client().dsn is None
+def test_empty_dsn_turns_error_reporting_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    def no_init(**_: Any) -> None:
+        raise AssertionError("sentry must not start without a DSN")
+
+    monkeypatch.setattr(sentry_sdk, "init", no_init)
+    errors.init_error_reporting("", "test", TOKEN)  # returns without starting Sentry
 
 
 # --- log context on the real dispatcher -------------------------------------------------------------------------
