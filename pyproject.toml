@@ -8,7 +8,7 @@ dependencies = [
   "aiogram>=3.34.0,<4",
   "aiosqlite>=0.22.1,<1",
   "asyncpg==0.32.0",
-  "asyncmy==0.2.18",
+  "asyncmy==0.3.0",
   "sqlalchemy[asyncio]>=2.1.10,<3",
   "pydantic-settings>=2.16.4,<3",
   "pydantic>=2.14.4,<3",
@@ -26,7 +26,7 @@ dependencies = [
 [dependency-groups]
 dev = [
   "diff-cover==12.0.0",
-  "hypothesis==6.170.34",
+  "hypothesis==6.170.35",
   "pytest-socket==0.8.1",
   "time-machine==3.6.0",
   "mypy==2.4.1",
